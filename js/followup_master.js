@@ -143,24 +143,38 @@ function switchFollowupView(view) {
 
   const tabExec = document.getElementById('tabExecutiveView');
   const tabDb = document.getElementById('tabDatabaseView');
+  const tabRadar = document.getElementById('tabRadarView');
   const secExec = document.getElementById('sectionExecutiveDashboard');
   const secDb = document.getElementById('sectionCustomerDatabase');
+  const secRadar = document.getElementById('sectionRadarMap');
+
+  if (tabExec) tabExec.classList.toggle('active', view === 'executive');
+  if (tabDb) tabDb.classList.toggle('active', view === 'database');
+  if (tabRadar) tabRadar.classList.toggle('active', view === 'radar');
+
+  if (secExec) secExec.style.display = view === 'executive' ? 'block' : 'none';
+  if (secDb) secDb.style.display = view === 'database' ? 'block' : 'none';
+  if (secRadar) secRadar.style.display = view === 'radar' ? 'block' : 'none';
 
   if (view === 'executive') {
-    if (tabExec) tabExec.classList.add('active');
-    if (tabDb) tabDb.classList.remove('active');
-    if (secExec) secExec.style.display = 'block';
-    if (secDb) secDb.style.display = 'none';
     if (!executiveState.analytics) {
       loadExecutiveAnalytics();
     }
-  } else {
-    if (tabExec) tabExec.classList.remove('active');
-    if (tabDb) tabDb.classList.add('active');
-    if (secExec) secExec.style.display = 'none';
-    if (secDb) secDb.style.display = 'block';
+  } else if (view === 'radar') {
+    if (typeof SalesSuperpowers !== 'undefined') {
+      const role = isKacabPortal() ? 'kacab' : 'spv';
+      const containerId = isKacabPortal() ? 'kacabRadarContainer' : 'spvRadarContainer';
+      const spvName = role === 'spv' ? getLoggedInSpvName() : '';
+      SalesSuperpowers.renderRadarCockpit(containerId, 'all', 999, { role, spv: spvName });
+      setTimeout(() => {
+        if (SalesSuperpowers.leafletMap) {
+          SalesSuperpowers.leafletMap.invalidateSize();
+        }
+      }, 220);
+    }
   }
 }
+window.switchFollowupView = switchFollowupView;
 
 // -------------------------------------------------------------
 // MODEL FILTER BUTTONS (Semua Model, Veloz Hybrid, Others)
@@ -1275,6 +1289,8 @@ function renderStatsTiles() {
   const elDeal = document.getElementById('kpiDeal');
 
   if (elTotal) elTotal.textContent = (s.total || 0).toLocaleString('id-ID');
+  const badgeTotal = document.getElementById('badgeTotalCust');
+  if (badgeTotal) badgeTotal.textContent = (s.total || 0).toLocaleString('id-ID');
   if (elPending) elPending.textContent = (byStatus['Belum Dihubungi'] || 0).toLocaleString('id-ID');
   if (elWaiting) elWaiting.textContent = (byStatus['Menunggu Respon'] || 0).toLocaleString('id-ID');
   if (elInterested) elInterested.textContent = (byStatus['Tertarik / Jadwal Servis'] || 0).toLocaleString('id-ID');

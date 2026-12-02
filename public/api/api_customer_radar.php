@@ -38,16 +38,57 @@ $salesLng = isset($_GET['lng']) ? floatval($_GET['lng']) : 107.6472;
 $maxRadius = isset($_GET['radius']) ? floatval($_GET['radius']) : 50.0;
 $salesId = isset($_GET['sales_id']) ? intval($_GET['sales_id']) : 0;
 $salesNameParam = isset($_GET['sales_name']) ? trim($_GET['sales_name']) : '';
+$roleParam = isset($_GET['role']) ? strtolower(trim($_GET['role'])) : 'sales';
+$spvParam = isset($_GET['spv']) ? trim($_GET['spv']) : '';
+$spvFilterParam = isset($_GET['spv_filter']) ? trim($_GET['spv_filter']) : '';
 $targetDistrict = isset($_GET['district']) ? strtolower(trim($_GET['district'])) : 'all';
 $targetCar = isset($_GET['car_model']) ? strtolower(trim($_GET['car_model'])) : 'all';
+
+function radar_normalize_spv($spv) {
+    $raw = trim((string)$spv);
+    if ($raw === '') return '';
+    $lower = strtolower($raw);
+    if (in_array($lower, ['all', 'semua', 'master', 'kacab'], true)) return '';
+    $clean = trim(preg_replace('/^(spv|supervisor|pak|bpk|bapak)\s+/i', '', $lower));
+    if (strpos($clean, 'ryan') !== false) return 'Pak Ryan';
+    if (strpos($clean, 'alvin') !== false) return 'Pak Alvin';
+    if (strpos($clean, 'riva') !== false) return 'Pak Riva';
+    return stripos($raw, 'pak ') === 0 ? ucwords($raw) : ('Pak ' . ucwords($clean ?: $raw));
+}
+
+function radar_build_spv_scope_clause($spvName) {
+    $normSpv = radar_normalize_spv($spvName);
+    if ($normSpv === '') return ['', []];
+    $shortSpv = strtolower(trim(str_ireplace('Pak ', '', $normSpv)));
+    $spvSales = get_sales_list($normSpv);
+    $spvSalesIds = array_values(array_filter(array_map(fn($s) => (int)$s['id'], $spvSales), fn($id) => $id > 0));
+    $spvSalesNames = array_values(array_filter(array_map(fn($s) => strtolower(trim($s['name'] ?? '')), $spvSales), fn($n) => $n !== ''));
+
+    $parts = ["LOWER(TRIM(COALESCE(assigned_spv, ''))) = ?", "LOWER(TRIM(COALESCE(assigned_spv, ''))) = ?"];
+    $params = [strtolower($normSpv), $shortSpv];
+
+    if (!empty($spvSalesIds)) {
+        $idList = implode(',', $spvSalesIds);
+        $parts[] = "assigned_sales_id IN ($idList)";
+    }
+    if (!empty($spvSalesNames)) {
+        $ph = implode(',', array_fill(0, count($spvSalesNames), '?'));
+        $parts[] = "LOWER(TRIM(COALESCE(sales_fu, ''))) IN ($ph)";
+        foreach ($spvSalesNames as $sn) $params[] = $sn;
+    }
+
+    return ['(' . implode(' OR ', $parts) . ')', $params];
+}
 
 try {
     $GLOBALS['SKIP_REMOTE_GEOCODE'] = true;
 
     $salesList = get_sales_list();
     $salesMap = [];
+    $salesSpvMap = [];
     foreach ($salesList as $s) {
         $salesMap[(int)$s['id']] = $s['name'];
+        $salesSpvMap[(int)$s['id']] = radar_normalize_spv($s['spv'] ?? '');
     }
 
     $latDelta = ($maxRadius + 0.5) / 111.0;
@@ -56,17 +97,48 @@ try {
     $where = [];
     $params = [];
 
-    // Strict Ownership Visibility Filter:
-    // Sales can ONLY see customers explicitly assigned to / owned by THIS sales!
-    // Unassigned pool leads and other sales' leads are strictly hidden from Radar GPS.
-    if ($salesId > 0 || $salesNameParam !== '') {
+    // Role-based Ownership Visibility Filter:
+    // - Kacab (`role=kacab` or `show_all`): sees ALL database rows across branch (can filter by spv_filter/sales_id)
+    // - SPV (`role=spv`): ONLY sees rows allocated by Kacab to their SPV team
+    // - Sales (`role=sales`): ONLY sees rows explicitly assigned to THIS sales
+    if ($roleParam === 'kacab' || !empty($_GET['show_all'])) {
+        if ($spvFilterParam !== '' && $spvFilterParam !== 'all') {
+            if ($spvFilterParam === 'unassigned_spv') {
+                $where[] = "(assigned_spv IS NULL OR assigned_spv = '') AND (assigned_sales_id IS NULL OR assigned_sales_id = 0) AND (sales_fu IS NULL OR sales_fu = '' OR sales_fu = '-' OR sales_fu = '0')";
+            } else {
+                list($spvClause, $spvParams) = radar_build_spv_scope_clause($spvFilterParam);
+                if ($spvClause !== '') {
+                    $where[] = $spvClause;
+                    foreach ($spvParams as $sp) $params[] = $sp;
+                }
+            }
+        }
+        if ($salesId > 0 || $salesNameParam !== '') {
+            list($salesOwnerClause, $salesOwnerParams) = get_sales_filter_clause($salesId, $salesNameParam);
+            $where[] = "($salesOwnerClause)";
+            foreach ($salesOwnerParams as $sp) $params[] = $sp;
+        }
+    } elseif ($roleParam === 'spv' && $spvParam !== '') {
+        $normSpv = radar_normalize_spv($spvParam);
+        list($spvClause, $spvParams) = radar_build_spv_scope_clause($normSpv);
+        if ($spvClause !== '') {
+            $where[] = $spvClause;
+            foreach ($spvParams as $sp) $params[] = $sp;
+        } else {
+            $where[] = "1 = 0";
+        }
+        if ($salesId > 0 || $salesNameParam !== '') {
+            list($salesOwnerClause, $salesOwnerParams) = get_sales_filter_clause($salesId, $salesNameParam);
+            $where[] = "($salesOwnerClause)";
+            foreach ($salesOwnerParams as $sp) $params[] = $sp;
+        }
+    } elseif ($salesId > 0 || $salesNameParam !== '') {
         list($salesOwnerClause, $salesOwnerParams) = get_sales_filter_clause($salesId, $salesNameParam);
         $where[] = "($salesOwnerClause)";
         foreach ($salesOwnerParams as $sp) {
             $params[] = $sp;
         }
-    } elseif (empty($_GET['show_all'])) {
-        // Guard: If no sales identity is provided and show_all is not requested, return empty
+    } else {
         $where[] = "1 = 0";
     }
 
@@ -125,7 +197,8 @@ try {
     $sql = "
         SELECT id, name, phone, district, geo_district, address, geo_address, city,
                car_model, last_car_model, car_age, car_year, priority, followup_status,
-               cluster_name, outlet_do, notes, assigned_sales_id, sales_fu, sync_source,
+               cluster_name, outlet_do, notes, assigned_sales_id, assigned_spv, sales_fu, sync_source,
+               remarks, sales_fu_status, followup_date, connected, contacted, prospect, spk,
                visit_photo, reason_followup, plate_number, vin, kilometer, pkb_no, pkb_date,
                operation_desc, ths_type, booking_type, service_advisor, foreman, lat, lng
         FROM followup_customers
@@ -216,7 +289,12 @@ try {
                 } elseif ($sFu !== '' && $sFu !== '-' && $sFu !== '0') {
                     $salesName = $sFu;
                 } else {
-                    $salesName = 'Terbuka (Belum Di-FU)';
+                    $salesName = 'Belum Ditugaskan';
+                }
+
+                $effSpv = radar_normalize_spv($row['assigned_spv'] ?? '');
+                if ($effSpv === '' && $sid > 0 && isset($salesSpvMap[$sid])) {
+                    $effSpv = $salesSpvMap[$sid];
                 }
 
                 $phoneClean = clean_phone_number($row['phone'] ?? '');
@@ -245,9 +323,17 @@ try {
                     'foreman' => $row['foreman'] ?? '',
                     'priority' => $row['priority'] ?? '',
                     'status' => $row['followup_status'] ?: 'Belum Dihubungi',
+                    'remarks' => $row['remarks'] ?: '',
+                    'sales_fu_status' => $row['sales_fu_status'] ?: 'Open',
+                    'followup_date' => $row['followup_date'] ?: '',
+                    'connected' => $row['connected'] ?: 'FALSE',
+                    'contacted' => $row['contacted'] ?: 'FALSE',
+                    'prospect' => $row['prospect'] ?: 'FALSE',
+                    'spk' => $row['spk'] ?: 'FALSE',
                     'assigned_sales_id' => $sid,
                     'sales_fu' => $sFu,
                     'sales_name' => $salesName,
+                    'effective_spv' => $effSpv,
                     'visit_photo' => $row['visit_photo'] ?: '',
                     'reason_followup' => $row['reason_followup'] ?: '',
                     'lat' => $rLat,

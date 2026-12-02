@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="/css/style_kacab.css?v={{ time() }}">
   <link rel="stylesheet" href="/css/followup.css?v=20260922_searchable_filter">
+  <link rel="stylesheet" href="/css/radar.css?v=20261202_radar">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 
@@ -129,6 +130,9 @@
           </button>
           <button class="fu-view-tab" id="tabDatabaseView" onclick="switchFollowupView('database')">
             <i class="fa-solid fa-table-list"></i> Data Customer &amp; Penugasan <span class="badge-count" id="badgeTotalCust">0</span>
+          </button>
+          <button class="fu-view-tab" id="tabRadarView" onclick="switchFollowupView('radar')">
+            <i class="fa-solid fa-satellite-dish"></i> Mapping Radar GPS &amp; Wilayah
           </button>
         </div>
       </div>
@@ -748,6 +752,13 @@
         <!-- PAGINATION BAR -->
         <div id="paginationContainer" class="fu-pagination-bar"></div>
       </div>
+
+      <!-- ============================================================== -->
+      <!-- SECTION 3: MAPPING RADAR GPS & WILAYAH (KACAB MONITORING)       -->
+      <!-- ============================================================== -->
+      <div id="sectionRadarMap" style="display:none;">
+        <div id="kacabRadarContainer"></div>
+      </div>
     </main>
   </div>
 
@@ -755,7 +766,8 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="/custom_alert.js?v=26"></script>
   <script src="/js/kacab_global.js?v=20260824_dendi"></script>
-  <script src="/js/followup_master.js?v=20261202_spv_hierarchy"></script>
+  <script src="/js/sales_superpowers.js?v=20261202_radar"></script>
+  <script src="/js/followup_master.js?v=20261202_radar"></script>
   <script src="/js/pwa-app.js?v=20261021_v20"></script>
 </body>
 </html>

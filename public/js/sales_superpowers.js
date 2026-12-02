@@ -57,6 +57,11 @@ const SalesSuperpowers = {
   radarCanvasRenderer: null,
   currentDistrict: 'all',
   radarCarFilter: 'all',
+  radarSalesFilter: 'all',
+  radarSpvFilter: 'all',
+  radarRole: 'sales',
+  radarSpv: '',
+  radarContainerId: 'followupDataContainer',
   leafletMap: null,
   leafletMarkers: [],
   radarStatusFilter: 'all',
@@ -67,6 +72,55 @@ const SalesSuperpowers = {
   radarMode: 'radius', // 'radius' (Opsi 1: Radar Radius GPS) or 'polreg' (Opsi 2: Peta Polreg Wilayah Polygon)
   polregDistricts: [],
   polregPolygonGroup: null,
+
+  getRadarContext(options = null) {
+    const path = (window.location && window.location.pathname ? window.location.pathname : '').toLowerCase();
+    let role = (options && options.role) ? String(options.role).toLowerCase().trim() : '';
+    if (!role) {
+      if (path.includes('pages_kacab')) role = 'kacab';
+      else if (path.includes('pages_spv')) role = 'spv';
+      else role = 'sales';
+    }
+    let spv = (options && options.spv) ? String(options.spv).trim() : '';
+    if (role === 'spv' && !spv) {
+      if (typeof getLoggedInSpvName === 'function') {
+        spv = getLoggedInSpvName() || '';
+      } else {
+        spv = localStorage.getItem('spvName') || localStorage.getItem('namaSpv') || localStorage.getItem('userName') || localStorage.getItem('namaUser') || '';
+      }
+    }
+    return { role, spv };
+  },
+
+  isLeadFollowedUp(c) {
+    if (!c) return false;
+    const st = String(c.status || '').trim();
+    const sfu = String(c.sales_fu_status || '').trim();
+    const hasNonDefaultStatus = (st !== '' && st !== 'Belum Dihubungi' && st !== 'belum_fu');
+    const hasSalesFuStatus = (sfu !== '' && sfu !== 'Belum Dihubungi');
+    const hasRemarks = Boolean((c.remarks && String(c.remarks).trim()) || (c.reason_followup && String(c.reason_followup).trim()));
+    return hasNonDefaultStatus || hasSalesFuStatus || Boolean(c.followup_date) || hasRemarks;
+  },
+
+  handleRadarSalesFilter(salesVal) {
+    this.radarSalesFilter = (salesVal || 'all').trim();
+    this.radarRenderLimit = 48;
+    const sel = document.getElementById('radarFilterSalesSelect');
+    if (sel && sel.value !== this.radarSalesFilter) {
+      sel.value = this.radarSalesFilter;
+    }
+    this.applyRadarFilter();
+  },
+
+  handleRadarSpvFilter(spvVal) {
+    this.radarSpvFilter = (spvVal || 'all').trim();
+    this.radarRenderLimit = 48;
+    const sel = document.getElementById('radarFilterSpvSelect');
+    if (sel && sel.value !== this.radarSpvFilter) {
+      sel.value = this.radarSpvFilter;
+    }
+    this.applyRadarFilter();
+  },
 
   calculateDistance(lat1, lon1, lat2, lon2) {
     const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -703,6 +757,8 @@ const SalesSuperpowers = {
   resetAllRadarFilters() {
     this.currentDistrict = 'all';
     this.radarCarFilter = 'all';
+    this.radarSalesFilter = 'all';
+    this.radarSpvFilter = 'all';
     this.radarStatusFilter = 'all';
     this.radarQuery = '';
     this.radarRenderLimit = 48;
@@ -718,6 +774,12 @@ const SalesSuperpowers = {
 
     const carSel = document.getElementById('radarFilterCarSelect');
     if (carSel) carSel.value = 'all';
+
+    const salesSel = document.getElementById('radarFilterSalesSelect');
+    if (salesSel) salesSel.value = 'all';
+
+    const spvSel = document.getElementById('radarFilterSpvSelect');
+    if (spvSel) spvSel.value = 'all';
 
     document.querySelectorAll('.radar-zone-chip').forEach(c => {
       if (c.getAttribute('data-zone') === 'all') c.classList.add('active');
@@ -761,9 +823,17 @@ const SalesSuperpowers = {
     }
   },
 
-  async renderRadarCockpit(containerId = 'followupDataContainer', district = 'all', radiusKm = 1) {
+  async renderRadarCockpit(containerId = 'followupDataContainer', district = 'all', radiusKm = 1, options = null) {
+    const ctx = this.getRadarContext(options);
+    this.radarRole = ctx.role;
+    this.radarSpv = ctx.spv || '';
+    this.radarContainerId = containerId;
+    this.radarSalesFilter = 'all';
+    this.radarSpvFilter = 'all';
+    this.radarStatusFilter = (options && options.defaultStatusFilter) ? options.defaultStatusFilter : 'all';
+
     this.radarMode = localStorage.getItem('savedRadarMode') || 'radius';
-    this.currentRadius = parseFloat(radiusKm) || 1;
+    this.currentRadius = parseFloat(radiusKm) || (this.radarRole === 'sales' ? 1 : 999);
     this.currentDistrict = district && district !== 'all' ? district : (this.radarMode === 'polreg' ? 'buahbatu' : 'all');
 
     // Pre-load Polreg polygon districts data early so geometry is ready for point-in-polygon
@@ -774,7 +844,7 @@ const SalesSuperpowers = {
     // Ensure CSS styles are injected
     this.ensureRadarStyles();
 
-    // Check saved user GPS coordinates (never hardcode Dealer Kircon as user position)
+    // Check saved user GPS coordinates (fallback to dealer center for desktop Kacab/SPV monitoring)
     const savedLat = localStorage.getItem('savedSalesLat');
     const savedLng = localStorage.getItem('savedSalesLng');
     const isUserGps = localStorage.getItem('savedSalesIsUserGps') === 'true';
@@ -783,15 +853,33 @@ const SalesSuperpowers = {
       this.salesCoords = { lat: parseFloat(savedLat), lng: parseFloat(savedLng) };
       this.gpsAccuracy = parseFloat(localStorage.getItem('savedSalesAccuracy')) || null;
     } else {
-      // Temporary initial coordinate while browser geolocation resolves user's real position
-      this.salesCoords = { lat: -6.9175, lng: 107.6191 };
+      this.salesCoords = (this.radarRole === 'sales')
+        ? { lat: -6.9175, lng: 107.6191 }
+        : { lat: -6.9448, lng: 107.6452 };
       this.gpsAccuracy = null;
     }
 
     const container = document.getElementById(containerId);
     if (!container) return;
 
-    const currentLocLabel = (isUserGps && localStorage.getItem('savedSalesLocLabel')) || 'Mendeteksi Lokasi Anda...';
+    const currentLocLabel = (isUserGps && localStorage.getItem('savedSalesLocLabel'))
+      || (this.radarRole === 'sales' ? 'Mendeteksi Lokasi Anda...' : 'Dealer Tunas Toyota Kircon');
+
+    const headerBadgeText = this.radarRole === 'kacab'
+      ? 'Monitoring Radar Cabang (Kacab)'
+      : (this.radarRole === 'spv'
+        ? `Monitoring Radar Tim (${escapeHtml(this.radarSpv || 'SPV')})`
+        : 'Live Radar Pelanggan');
+    const headerTitleText = this.radarRole === 'kacab'
+      ? 'Peta Radar Seluruh Pelanggan &amp; Hasil Follow-Up'
+      : (this.radarRole === 'spv'
+        ? `Peta Radar Pelanggan Tim ${escapeHtml(this.radarSpv || 'SPV')}`
+        : 'Peta Radar Pelanggan Saya');
+    const headerSubText = this.radarRole === 'kacab'
+      ? 'Menampilkan seluruh database pelanggan cabang beserta nama Sales yang telah follow-up &amp; Tim SPV penanggung jawabnya.'
+      : (this.radarRole === 'spv'
+        ? `Menampilkan database pelanggan yang dibagikan Kacab ke tim ${escapeHtml(this.radarSpv || 'Anda')} beserta nama Sales yang telah follow-up.`
+        : 'Memetakan database pelanggan yang dibagikan kepada Anda langsung di peta secara interaktif.');
 
     // Render Cockpit Shell with Executive Tactical Radar Interface & Canvasing Zone Bar
     container.innerHTML = `
@@ -808,10 +896,10 @@ const SalesSuperpowers = {
             </div>
             <div>
               <div class="radar-micro-badge">
-                <i class="fa-solid fa-bolt"></i> Live Radar Pelanggan
+                <i class="fa-solid fa-bolt"></i> ${headerBadgeText}
               </div>
-              <h3 class="radar-header-title">Peta Radar Pelanggan Saya</h3>
-              <p class="radar-header-sub">Memetakan database pelanggan yang dibagikan kepada Anda langsung di peta secara interaktif.</p>
+              <h3 class="radar-header-title">${headerTitleText}</h3>
+              <p class="radar-header-sub">${headerSubText}</p>
             </div>
           </div>
           
@@ -1387,9 +1475,25 @@ const SalesSuperpowers = {
     if (!listContainer) return;
 
     try {
-      const salesId = localStorage.getItem('idSales') || localStorage.getItem('salesId') || 0;
-      const salesName = localStorage.getItem('namaSales') || localStorage.getItem('salesName') || localStorage.getItem('userName') || '';
-      const res = await fetch(`${this.getApiPrefix()}api_customer_radar.php?lat=${lat}&lng=${lng}&radius=999&district=${encodeURIComponent(district)}&db_source=all&sales_id=${salesId}&sales_name=${encodeURIComponent(salesName)}&limit=0`);
+      const ctx = this.getRadarContext({ role: this.radarRole, spv: this.radarSpv });
+      const role = ctx.role || 'sales';
+      const spv = ctx.spv || '';
+      const salesId = role === 'sales' ? (localStorage.getItem('idSales') || localStorage.getItem('salesId') || 0) : 0;
+      const salesName = role === 'sales' ? (localStorage.getItem('namaSales') || localStorage.getItem('salesName') || localStorage.getItem('userName') || '') : '';
+      const params = new URLSearchParams({
+        lat: String(lat),
+        lng: String(lng),
+        radius: '999',
+        district: String(district || 'all'),
+        db_source: 'all',
+        role: role,
+        spv: spv,
+        sales_id: String(salesId),
+        sales_name: salesName,
+        show_all: role === 'kacab' ? '1' : '0',
+        limit: '0'
+      });
+      const res = await fetch(`${this.getApiPrefix()}api_customer_radar.php?${params.toString()}`);
       const result = await res.json();
 
       if (result.districts_list && Array.isArray(result.districts_list)) {
@@ -1646,26 +1750,26 @@ const SalesSuperpowers = {
     this.updateRadarMapPins();
   },
 
-  getFilteredRadarLeads() {
+  getRadarSegmentLeads() {
     const currentRadiusKm = this.currentRadius || 1;
-    const status = this.radarStatusFilter || 'all';
     const query = (this.radarQuery || '').toLowerCase().trim();
     const currentDist = (this.currentDistrict || 'all').toLowerCase().trim();
     const carFilter = (this.radarCarFilter || 'all').toLowerCase().trim();
+    const salesFilter = (this.radarSalesFilter || 'all').toLowerCase().trim();
+    const spvFilter = (this.radarSpvFilter || 'all').toLowerCase().trim();
     const mode = this.radarMode || 'radius';
 
     return (this.radarData || []).filter(c => {
-      // 1. Polreg Mode: Strict District Filter (Shows all customers belonging to this district)
+      // 1. Polreg Mode: Strict District Filter
       if (mode === 'polreg') {
         if (currentDist !== 'all' && currentDist !== '') {
-          // Strictly check customer district matches selected zone
           if (!this.isCustomerInDistrict(c, currentDist)) {
             return false;
           }
         }
       }
 
-      // 2. Radius GPS Mode: Strict Distance Filter (District is ignored)
+      // 2. Radius GPS Mode: Strict Distance Filter
       if (mode === 'radius') {
         if (currentRadiusKm < 500 && c.distance_km !== undefined && c.distance_km !== null) {
           if (c.distance_km > currentRadiusKm) return false;
@@ -1679,25 +1783,29 @@ const SalesSuperpowers = {
         }
       }
 
-      // 4. Status filter
-      if (status !== 'all') {
-        const itemStatus = (c.status || 'Belum Dihubungi').trim();
-        if (status === 'Belum Dihubungi') {
-          if (itemStatus !== 'Belum Dihubungi' && itemStatus !== 'belum_fu' && itemStatus !== '') return false;
-        } else if (status === 'Menunggu Respon') {
-          if (!itemStatus.toLowerCase().includes('menunggu')) return false;
-        } else if (status === 'Tertarik / Jadwal Servis') {
-          if (!itemStatus.toLowerCase().includes('tertarik') && !itemStatus.toLowerCase().includes('servis')) return false;
-        } else if (status === 'Deal / Selesai') {
-          if (!itemStatus.toLowerCase().includes('deal') && !itemStatus.toLowerCase().includes('selesai') && !itemStatus.toLowerCase().includes('spk')) return false;
-        } else if (status === 'Tidak Tertarik') {
-          if (!itemStatus.toLowerCase().includes('tidak') && !itemStatus.toLowerCase().includes('batal') && !itemStatus.toLowerCase().includes('menolak')) return false;
+      // 4. SPV team filter (Kacab monitoring)
+      if (spvFilter !== 'all' && spvFilter !== '') {
+        const effSpv = String(c.effective_spv || c.assigned_spv || '').toLowerCase().trim();
+        if (spvFilter === '__unassigned__') {
+          if (effSpv !== '') return false;
         } else {
-          if (itemStatus !== status) return false;
+          if (!effSpv.includes(spvFilter)) return false;
         }
       }
 
-      // 5. Comprehensive search filter (Nama, Alamat, Kendaraan, Plat, Telp)
+      // 5. Sales FU / PIC filter (Kacab & SPV monitoring)
+      if (salesFilter !== 'all' && salesFilter !== '') {
+        const sName = String(c.sales_name || '').toLowerCase().trim();
+        if (salesFilter === '__assigned__') {
+          if (!sName) return false;
+        } else if (salesFilter === '__unassigned__') {
+          if (sName !== '') return false;
+        } else {
+          if (sName !== salesFilter) return false;
+        }
+      }
+
+      // 6. Comprehensive search filter (Nama, Alamat, Kendaraan, Plat, Telp, Sales FU, SPV, Remarks)
       if (query) {
         const tokens = query.split(/\s+/).filter(Boolean);
         const combinedText = [
@@ -1707,13 +1815,40 @@ const SalesSuperpowers = {
           c.car_model || '',
           c.last_car_model || '',
           c.plate_number || '',
-          c.phone || ''
+          c.phone || '',
+          c.sales_name || '',
+          c.effective_spv || c.assigned_spv || '',
+          c.remarks || '',
+          c.reason_followup || ''
         ].join(' ').toLowerCase();
 
-        const allMatch = tokens.every(tok => combinedText.includes(tok));
-        if (!allMatch) return false;
+        if (!tokens.every(tok => combinedText.includes(tok))) return false;
       }
       return true;
+    });
+  },
+
+  getFilteredRadarLeads() {
+    const status = this.radarStatusFilter || 'all';
+    const segment = this.getRadarSegmentLeads();
+    if (status === 'all') return segment;
+
+    return segment.filter(c => {
+      const itemStatus = (c.status || 'Belum Dihubungi').trim();
+      if (status === '__sudah_fu__') {
+        return this.isLeadFollowedUp(c);
+      } else if (status === 'Belum Dihubungi') {
+        return itemStatus === 'Belum Dihubungi' || itemStatus === 'belum_fu' || itemStatus === '';
+      } else if (status === 'Menunggu Respon') {
+        return itemStatus.toLowerCase().includes('menunggu');
+      } else if (status === 'Tertarik / Jadwal Servis') {
+        return itemStatus.toLowerCase().includes('tertarik') || itemStatus.toLowerCase().includes('servis');
+      } else if (status === 'Deal / Selesai') {
+        return itemStatus.toLowerCase().includes('deal') || itemStatus.toLowerCase().includes('selesai') || itemStatus.toLowerCase().includes('spk');
+      } else if (status === 'Tidak Tertarik') {
+        return itemStatus.toLowerCase().includes('tidak') || itemStatus.toLowerCase().includes('batal') || itemStatus.toLowerCase().includes('menolak');
+      }
+      return itemStatus === status;
     });
   },
 
@@ -1725,6 +1860,8 @@ const SalesSuperpowers = {
       pinBg = '#8b5cf6';
     } else if (c.status === 'Menunggu Respon') {
       pinBg = '#f59e0b';
+    } else if (c.status === 'Tidak Tertarik') {
+      pinBg = '#64748b';
     }
 
     const initials = (c.name || 'C').split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
@@ -1733,6 +1870,12 @@ const SalesSuperpowers = {
     const waHref = c.phone && c.phone !== '-'
       ? `https://wa.me/${c.phone}?text=${encodeURIComponent('Halo Bapak/Ibu ' + c.name + ', perkenalkan saya dari Tunas Toyota Kiara Condong. Kebetulan saya sedang ada agenda kanvasing di sekitar ' + (c.district || 'area Bapak/Ibu') + '. Apakah ada waktu luang sebentar jika saya mampir untuk update info promo atau konsultasi unit Toyota?')}`
       : '';
+
+    const hasFollowedUp = this.isLeadFollowedUp(c);
+    const salesLabelPrefix = hasFollowedUp ? 'Sales FU' : 'PIC';
+    const salesDisplayName = c.sales_name || (hasFollowedUp ? 'Sales Cabang' : 'Belum Dibagi / Terbuka');
+    const spvDisplayName = c.effective_spv || c.assigned_spv || '';
+    const noteText = (c.remarks && String(c.remarks).trim()) || (c.reason_followup && String(c.reason_followup).trim()) || '';
 
     return `
       <div class="radar-popup-card">
@@ -1762,9 +1905,15 @@ const SalesSuperpowers = {
             <span style="color:#64748b;">Status: <b style="color:${pinBg};">${escapeHtml(c.status || 'Belum Dihubungi')}</b></span>
             ${/^Priority [1-4]$/i.test(c.priority || '') ? `<span style="color:#b91c1c; background:#fee2e2; padding:1px 6px; border-radius:4px; font-weight:800; font-size:10px;">${escapeHtml(c.priority)}</span>` : ''}
           </div>
-          <div style="font-size:10.5px; color:#475569; margin-top:4px;">
-            <i class="fa-solid fa-user-tag" style="color:#0284c7;"></i> PIC: <b>${escapeHtml(c.sales_name || 'Terbuka (Belum Di-FU)')}</b>
+          <div style="font-size:10.5px; color:#1e3a8a; margin-top:5px; padding:4px 7px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+            <span><i class="fa-solid fa-user-check" style="color:#0284c7;"></i> ${salesLabelPrefix}: <b>${escapeHtml(salesDisplayName)}</b></span>
+            ${(this.radarRole === 'kacab' && spvDisplayName) ? `<span style="background:#dcfce7; color:#15803d; padding:0 5px; border-radius:4px; font-weight:700; font-size:9.5px;">SPV: ${escapeHtml(spvDisplayName)}</span>` : ''}
           </div>
+          ${noteText ? `
+            <div style="font-size:10px; color:#475569; margin-top:4px; line-height:1.3;">
+              <i class="fa-solid fa-comment-dots" style="color:#64748b;"></i> ${escapeHtml(noteText)}
+            </div>
+          ` : ''}
         </div>
 
         <div class="radar-popup-actions">
@@ -1786,15 +1935,25 @@ const SalesSuperpowers = {
 
   _renderGroupPopupSlice(items, filtered, slice) {
     const hasMultiCustomers = (new Set(items.map(x => String(x.name || '').toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean))).size > 1;
+    const isKacabView = this.radarRole === 'kacab';
     const cards = slice.map((item, idx) => {
       const st = item.status || 'Belum Dihubungi';
       let stColor = '#ef4444';
       if (st === 'Deal / Selesai') stColor = '#10b981';
       else if (st === 'Tertarik / Jadwal Servis') stColor = '#8b5cf6';
       else if (st === 'Menunggu Respon') stColor = '#f59e0b';
+      else if (st === 'Tidak Tertarik') stColor = '#64748b';
 
       const waItemHref = item.phone && item.phone !== '-'
         ? `https://wa.me/${item.phone}?text=${encodeURIComponent('Halo Bapak/Ibu ' + item.name + ', perkenalkan saya dari Tunas Toyota Kiara Condong.')}`
+        : '';
+
+      const hasFu = this.isLeadFollowedUp(item);
+      const salesTag = item.sales_name
+        ? `${hasFu ? 'Sales FU' : 'PIC'}: ${item.sales_name}`
+        : (hasFu ? 'Sudah Di-FU' : 'Belum Dibagi');
+      const spvTag = isKacabView && (item.effective_spv || item.assigned_spv)
+        ? ` • SPV: ${item.effective_spv || item.assigned_spv}`
         : '';
 
       return `
@@ -1809,7 +1968,7 @@ const SalesSuperpowers = {
             <div style="font-size:10px; color:#475569; margin-top:2px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
               <span style="font-weight:700; color:${stColor};">${escapeHtml(st)}</span>
               ${/^Priority [1-4]$/i.test(item.priority || '') ? `<span style="color:#b91c1c; background:#fee2e2; padding:0 4px; border-radius:3px; font-weight:800;">${escapeHtml(item.priority)}</span>` : ''}
-              <span>• ${escapeHtml(item.sales_name || 'Terbuka (Belum Di-FU)')}</span>
+              <span style="color:#1e40af; font-weight:700;">• ${escapeHtml(salesTag + spvTag)}</span>
             </div>
           </div>
           <div style="display:flex; gap:4px; flex-shrink:0;">
@@ -1831,7 +1990,7 @@ const SalesSuperpowers = {
   buildGroupedPopupItemsHtml(items, filterText = '', limit = 40) {
     const q = (filterText || '').toLowerCase().trim();
     const filtered = q
-      ? items.filter(it => [it.name || '', it.car_model || '', it.plate_number || '', it.status || '', it.sales_name || ''].join(' ').toLowerCase().includes(q))
+      ? items.filter(it => [it.name || '', it.car_model || '', it.plate_number || '', it.status || '', it.sales_name || '', it.effective_spv || '', it.remarks || ''].join(' ').toLowerCase().includes(q))
       : items;
 
     if (filtered.length === 0) {
@@ -2014,7 +2173,8 @@ const SalesSuperpowers = {
         red: makeIcon('#ef4444'),
         green: makeIcon('#10b981'),
         purple: makeIcon('#8b5cf6'),
-        yellow: makeIcon('#f59e0b')
+        yellow: makeIcon('#f59e0b'),
+        slate: makeIcon('#64748b')
       };
     }
     if (!this.cachedGroupIcons) {
@@ -2035,14 +2195,17 @@ const SalesSuperpowers = {
         if (anchor.status === 'Deal / Selesai') icon = icons.green;
         else if (anchor.status === 'Tertarik / Jadwal Servis') icon = icons.purple;
         else if (anchor.status === 'Menunggu Respon') icon = icons.yellow;
+        else if (anchor.status === 'Tidak Tertarik') icon = icons.slate || icons.red;
 
+        const salesHint = anchor.sales_name ? ` • FU: ${anchor.sales_name}` : '';
         marker = L.marker([anchor.lat, anchor.lng], {
           icon: icon,
-          title: `${anchor.name || 'Customer'} • ${anchor.district || ''}`
+          title: `${anchor.name || 'Customer'} • ${anchor.district || ''}${salesHint}`
         });
         marker.bindPopup(() => this.getRadarPopupHtml(anchor));
       } else {
-        let color = '#10b981';
+        let color = '#64748b';
+        if (items.some(x => x.status === 'Deal / Selesai')) color = '#10b981';
         if (items.some(x => !x.status || x.status === 'Belum Dihubungi' || x.status === 'belum_fu')) color = '#ef4444';
         else if (items.some(x => x.status === 'Menunggu Respon')) color = '#f59e0b';
         else if (items.some(x => x.status === 'Tertarik / Jadwal Servis')) color = '#8b5cf6';
@@ -2084,8 +2247,9 @@ const SalesSuperpowers = {
       this.leafletMap.addLayer(this.radarMarkersLayer);
     }
 
-    // Auto-fit bounds if a specific territory or car filter is selected so all territory markers are nicely framed
-    if ((this.currentDistrict !== 'all' || this.radarCarFilter !== 'all') && markersToBatch.length > 0 && this.leafletMap) {
+    // Auto-fit bounds if a specific territory, car, status, sales, or SPV filter is selected
+    const hasFilterFit = (this.currentDistrict !== 'all' || this.radarCarFilter !== 'all' || this.radarSalesFilter !== 'all' || this.radarSpvFilter !== 'all' || this.radarStatusFilter !== 'all');
+    if (hasFilterFit && markersToBatch.length > 0 && this.leafletMap) {
       try {
         const groupBounds = L.featureGroup(markersToBatch).getBounds();
         if (groupBounds.isValid()) {
@@ -2142,13 +2306,25 @@ const SalesSuperpowers = {
       const currentRadiusKm = this.currentRadius || 1;
       const isZoneSelected = this.currentDistrict && this.currentDistrict !== 'all';
       const isCarSelected = this.radarCarFilter && this.radarCarFilter !== 'all';
+      const isSalesSelected = this.radarSalesFilter && this.radarSalesFilter !== 'all';
+      const isSpvSelected = this.radarSpvFilter && this.radarSpvFilter !== 'all';
       const zoneLabel = this.getZoneLabel(this.currentDistrict);
       const carLabel = isCarSelected ? (this.radarCarFilter.toUpperCase()) : '';
 
       let filterDesc = [];
       if (isZoneSelected) filterDesc.push(`Wilayah: <b>${escapeHtml(zoneLabel)}</b>`);
       if (isCarSelected) filterDesc.push(`Unit: <b>${escapeHtml(carLabel)}</b>`);
-      if (this.radarStatusFilter !== 'all') filterDesc.push(`Status: <b>${escapeHtml(this.radarStatusFilter)}</b>`);
+      if (isSpvSelected) filterDesc.push(`SPV: <b>${escapeHtml(this.radarSpvFilter === '__unassigned__' ? 'Pool Cabang' : this.radarSpvFilter)}</b>`);
+      if (isSalesSelected) {
+        const sLbl = this.radarSalesFilter === '__assigned__'
+          ? 'Sudah Ada Sales'
+          : (this.radarSalesFilter === '__unassigned__' ? 'Belum Dibagi' : this.radarSalesFilter);
+        filterDesc.push(`Sales FU: <b>${escapeHtml(sLbl)}</b>`);
+      }
+      if (this.radarStatusFilter !== 'all') {
+        const stLbl = this.radarStatusFilter === '__sudah_fu__' ? 'Sudah Di-FU Sales' : this.radarStatusFilter;
+        filterDesc.push(`Status: <b>${escapeHtml(stLbl)}</b>`);
+      }
       if (this.radarQuery) filterDesc.push(`Cari: "<b>${escapeHtml(this.radarQuery)}</b>"`);
 
       sub.innerHTML = filterDesc.length > 0
@@ -2156,34 +2332,10 @@ const SalesSuperpowers = {
         : `Diurutkan dari jarak terdekat ke posisi GPS Anda (${currentRadiusKm < 500 ? 'Radius: ' + currentRadiusKm + ' km' : 'Semua Wilayah'}).`;
     }
 
-    // 3. Update status pills counts based on active District + Car + Query segment
-    const currentRadiusKm = this.currentRadius || 1;
-    const currentDist = (this.currentDistrict || 'all').toLowerCase().trim();
-    const carFilter = (this.radarCarFilter || 'all').toLowerCase().trim();
-    const query = (this.radarQuery || '').toLowerCase().trim();
-
-    const segmentLeads = (this.radarData || []).filter(c => {
-      if (currentDist !== 'all' && currentDist !== '') {
-        const itemDist = (c.district || '').toLowerCase();
-        const itemAddr = (c.address || '').toLowerCase();
-        const aliases = (this.ZONE_PRESETS[currentDist] && this.ZONE_PRESETS[currentDist].aliases) ? this.ZONE_PRESETS[currentDist].aliases : [currentDist];
-        if (!aliases.some(a => itemDist.includes(a) || itemAddr.includes(a))) return false;
-      }
-      if (carFilter !== 'all' && carFilter !== '') {
-        if (!this.matchCarModel((c.car_model || '') + ' ' + (c.last_car_model || ''), carFilter)) return false;
-      }
-      if (currentDist === 'all' && currentRadiusKm < 500 && c.distance_km !== undefined && c.distance_km !== null) {
-        if (c.distance_km > currentRadiusKm) return false;
-      }
-      if (query) {
-        const tokens = query.split(/\s+/).filter(Boolean);
-        const combinedText = [c.name||'', c.address||'', c.district||'', c.car_model||'', c.last_car_model||'', c.plate_number||'', c.phone||''].join(' ').toLowerCase();
-        if (!tokens.every(tok => combinedText.includes(tok))) return false;
-      }
-      return true;
-    });
-
+    // 3. Update status pills counts based on active segment
+    const segmentLeads = this.getRadarSegmentLeads();
     const countAll = segmentLeads.length;
+    const countSudahFu = segmentLeads.filter(c => this.isLeadFollowedUp(c)).length;
     const countBelum = segmentLeads.filter(c => !c.status || c.status === 'Belum Dihubungi' || c.status === 'belum_fu').length;
     const countMenunggu = segmentLeads.filter(c => c.status === 'Menunggu Respon' || (c.status && c.status.toLowerCase().includes('menunggu'))).length;
     const countTertarik = segmentLeads.filter(c => c.status === 'Tertarik / Jadwal Servis' || (c.status && c.status.toLowerCase().includes('tertarik'))).length;
@@ -2191,6 +2343,9 @@ const SalesSuperpowers = {
 
     const pillAll = document.querySelector('.radar-status-pill[data-status="all"]');
     if (pillAll) pillAll.innerHTML = `Semua (${countAll.toLocaleString('id-ID')})`;
+
+    const pillSudahFu = document.querySelector('.radar-status-pill[data-status="__sudah_fu__"]');
+    if (pillSudahFu) pillSudahFu.innerHTML = `<span class="status-dot" style="background:#0284c7;"></span> Sudah Di-FU Sales (${countSudahFu.toLocaleString('id-ID')})`;
 
     const pillBelum = document.querySelector('.radar-status-pill[data-status="Belum Dihubungi"]');
     if (pillBelum) pillBelum.innerHTML = `<span class="status-dot dot-red"></span> Belum Dihubungi (${countBelum.toLocaleString('id-ID')})`;
@@ -2217,32 +2372,11 @@ const SalesSuperpowers = {
 
     this.radarRenderLimit = 48;
     const currentRadiusKm = this.currentRadius || 1;
-    const currentDist = (this.currentDistrict || 'all').toLowerCase().trim();
-    const carFilter = (this.radarCarFilter || 'all').toLowerCase().trim();
-    const query = (this.radarQuery || '').toLowerCase().trim();
+    const isSupervisorView = (this.radarRole === 'kacab' || this.radarRole === 'spv');
 
-    const segmentLeads = (this.radarData || []).filter(c => {
-      if (currentDist !== 'all' && currentDist !== '') {
-        const itemDist = (c.district || '').toLowerCase();
-        const itemAddr = (c.address || '').toLowerCase();
-        const aliases = (this.ZONE_PRESETS[currentDist] && this.ZONE_PRESETS[currentDist].aliases) ? this.ZONE_PRESETS[currentDist].aliases : [currentDist];
-        if (!aliases.some(a => itemDist.includes(a) || itemAddr.includes(a))) return false;
-      }
-      if (carFilter !== 'all' && carFilter !== '') {
-        if (!this.matchCarModel((c.car_model || '') + ' ' + (c.last_car_model || ''), carFilter)) return false;
-      }
-      if (currentDist === 'all' && currentRadiusKm < 500 && c.distance_km !== undefined && c.distance_km !== null) {
-        if (c.distance_km > currentRadiusKm) return false;
-      }
-      if (query) {
-        const tokens = query.split(/\s+/).filter(Boolean);
-        const combinedText = [c.name||'', c.address||'', c.district||'', c.car_model||'', c.last_car_model||'', c.plate_number||'', c.phone||''].join(' ').toLowerCase();
-        if (!tokens.every(tok => combinedText.includes(tok))) return false;
-      }
-      return true;
-    });
-
+    const segmentLeads = this.getRadarSegmentLeads();
     const countAll = segmentLeads.length;
+    const countSudahFu = segmentLeads.filter(c => this.isLeadFollowedUp(c)).length;
     const countBelum = segmentLeads.filter(c => !c.status || c.status === 'Belum Dihubungi' || c.status === 'belum_fu').length;
     const countMenunggu = segmentLeads.filter(c => c.status === 'Menunggu Respon' || (c.status && c.status.toLowerCase().includes('menunggu'))).length;
     const countTertarik = segmentLeads.filter(c => c.status === 'Tertarik / Jadwal Servis' || (c.status && c.status.toLowerCase().includes('tertarik'))).length;
@@ -2252,23 +2386,74 @@ const SalesSuperpowers = {
 
     const isZoneSelected = this.currentDistrict && this.currentDistrict !== 'all';
     const isCarSelected = this.radarCarFilter && this.radarCarFilter !== 'all';
+    const isSalesSelected = this.radarSalesFilter && this.radarSalesFilter !== 'all';
+    const isSpvSelected = this.radarSpvFilter && this.radarSpvFilter !== 'all';
     const zoneLabel = this.getZoneLabel(this.currentDistrict);
     const carLabel = isCarSelected ? (this.radarCarFilter.toUpperCase()) : '';
 
     let filterDesc = [];
     if (isZoneSelected) filterDesc.push(`Wilayah: <b>${escapeHtml(zoneLabel)}</b>`);
     if (isCarSelected) filterDesc.push(`Unit: <b>${escapeHtml(carLabel)}</b>`);
-    if (this.radarStatusFilter !== 'all') filterDesc.push(`Status: <b>${escapeHtml(this.radarStatusFilter)}</b>`);
+    if (isSpvSelected) filterDesc.push(`SPV: <b>${escapeHtml(this.radarSpvFilter === '__unassigned__' ? 'Pool Cabang' : this.radarSpvFilter)}</b>`);
+    if (isSalesSelected) {
+      const sLbl = this.radarSalesFilter === '__assigned__'
+        ? 'Sudah Ada Sales'
+        : (this.radarSalesFilter === '__unassigned__' ? 'Belum Dibagi' : this.radarSalesFilter);
+      filterDesc.push(`Sales FU: <b>${escapeHtml(sLbl)}</b>`);
+    }
+    if (this.radarStatusFilter !== 'all') {
+      const stLbl = this.radarStatusFilter === '__sudah_fu__' ? 'Sudah Di-FU Sales' : this.radarStatusFilter;
+      filterDesc.push(`Status: <b>${escapeHtml(stLbl)}</b>`);
+    }
     if (this.radarQuery) filterDesc.push(`Cari: "<b>${escapeHtml(this.radarQuery)}</b>"`);
 
-    const hasAnyActiveFilter = isZoneSelected || isCarSelected || this.radarStatusFilter !== 'all' || !!this.radarQuery;
+    const hasAnyActiveFilter = isZoneSelected || isCarSelected || isSalesSelected || isSpvSelected || this.radarStatusFilter !== 'all' || !!this.radarQuery;
+
+    // Build Sales & SPV dynamic options from full loaded radarData
+    let salesOptionsHtml = '';
+    let spvOptionsHtml = '';
+    if (isSupervisorView) {
+      const salesStats = new Map();
+      const spvStats = new Map();
+      (this.radarData || []).forEach(c => {
+        const sn = String(c.sales_name || '').trim();
+        if (sn) {
+          if (!salesStats.has(sn)) salesStats.set(sn, { total: 0, fu: 0 });
+          const entry = salesStats.get(sn);
+          entry.total++;
+          if (this.isLeadFollowedUp(c)) entry.fu++;
+        }
+        const spvn = String(c.effective_spv || c.assigned_spv || '').trim();
+        if (spvn) {
+          if (!spvStats.has(spvn)) spvStats.set(spvn, 0);
+          spvStats.set(spvn, spvStats.get(spvn) + 1);
+        }
+      });
+
+      const sortedSales = Array.from(salesStats.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+      salesOptionsHtml = `
+        <option value="all" ${this.radarSalesFilter === 'all' ? 'selected' : ''}>👤 Semua Sales FU</option>
+        <option value="__assigned__" ${this.radarSalesFilter === '__assigned__' ? 'selected' : ''}>✅ Sudah Dibagikan ke Sales</option>
+        <option value="__unassigned__" ${this.radarSalesFilter === '__unassigned__' ? 'selected' : ''}>⏳ Belum Dibagikan ke Sales</option>
+        ${sortedSales.map(([name, st]) => `<option value="${escapeHtml(name.toLowerCase())}" ${this.radarSalesFilter === name.toLowerCase() ? 'selected' : ''}>👤 ${escapeHtml(name)} (${st.total.toLocaleString('id-ID')} • ${st.fu.toLocaleString('id-ID')} Di-FU)</option>`).join('')}
+      `;
+
+      if (this.radarRole === 'kacab') {
+        const sortedSpv = Array.from(spvStats.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+        spvOptionsHtml = `
+          <option value="all" ${this.radarSpvFilter === 'all' ? 'selected' : ''}>🛡️ Semua Tim SPV</option>
+          <option value="__unassigned__" ${this.radarSpvFilter === '__unassigned__' ? 'selected' : ''}>🏢 Pool Cabang (Belum Dibagi SPV)</option>
+          ${sortedSpv.map(([name, cnt]) => `<option value="${escapeHtml(name.toLowerCase())}" ${this.radarSpvFilter === name.toLowerCase() ? 'selected' : ''}>🛡️ ${escapeHtml(name)} (${cnt.toLocaleString('id-ID')} data)</option>`).join('')}
+        `;
+      }
+    }
 
     let html = `
       <div class="radar-leads-header-bar" style="margin-bottom:12px;">
         <div>
           <h4 style="font-size:15px; font-weight:800; color:#0f172a; margin:0; display:flex; align-items:center; gap:8px;">
             <i class="fa-solid fa-bullseye" style="color:#d7123a;"></i> 
-            Daftar Pelanggan Terdekat 
+            ${isSupervisorView ? 'Daftar Pelanggan &amp; Sales Follow-Up' : 'Daftar Pelanggan Terdekat'}
             <span class="radar-count-badge" id="radarCountBadge">${filtered.length.toLocaleString('id-ID')} Customer</span>
           </h4>
           <p style="font-size:12px; color:#64748b; margin:3px 0 0 0;" id="radarRadiusSubtitle">
@@ -2279,14 +2464,14 @@ const SalesSuperpowers = {
         </div>
       </div>
 
-      <!-- Comprehensive Multi-Filter Bar: Search + Wilayah + Unit Mobil -->
+      <!-- Comprehensive Multi-Filter Bar: Search + Wilayah + Unit Mobil + (Sales FU / SPV) -->
       <div class="radar-filter-panel">
         <div style="display:flex; flex-direction:column; gap:10px;">
           <!-- Search Input & Reset Button -->
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
             <div style="position:relative; flex:1; min-width:240px;">
               <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:12px; color:#64748b;"></i>
-              <input type="text" id="radarCardFilterInput" placeholder="Cari nama customer, alamat, jalan, unit mobil (misal: Avanza), plat..." class="radar-card-filter-input" style="padding-left:34px; padding-right:32px; height:38px; border-radius:10px; border:1.5px solid #cbd5e1; font-size:12.5px; width:100%; box-sizing:border-box;" value="${escapeHtml(this.radarQuery || '')}" oninput="SalesSuperpowers.filterRadarLeads(this.value)">
+              <input type="text" id="radarCardFilterInput" placeholder="${isSupervisorView ? 'Cari nama customer, nama sales FU, alamat, unit mobil, plat...' : 'Cari nama customer, alamat, jalan, unit mobil (misal: Avanza), plat...'}" class="radar-card-filter-input" style="padding-left:34px; padding-right:32px; height:38px; border-radius:10px; border:1.5px solid #cbd5e1; font-size:12.5px; width:100%; box-sizing:border-box;" value="${escapeHtml(this.radarQuery || '')}" oninput="SalesSuperpowers.filterRadarLeads(this.value)">
               ${this.radarQuery ? `
                 <button type="button" onclick="SalesSuperpowers.clearRadarQuery()" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); border:none; background:transparent; color:#94a3b8; cursor:pointer; font-size:14px; padding:2px;" title="Hapus pencarian">
                   <i class="fa-solid fa-circle-xmark"></i>
@@ -2302,7 +2487,7 @@ const SalesSuperpowers = {
             ` : ''}
           </div>
 
-          <!-- Dropdowns for Wilayah & Model Kendaraan -->
+          <!-- Dropdowns for Wilayah & Model Kendaraan & Sales/SPV -->
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
             <!-- Filter Wilayah Dropdown -->
             <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:180px;">
@@ -2358,6 +2543,28 @@ const SalesSuperpowers = {
                 <option value="voxy" ${this.radarCarFilter === 'voxy' ? 'selected' : ''}>Toyota Voxy</option>
               </select>
             </div>
+
+            ${isSupervisorView ? `
+              <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:190px;">
+                <span style="font-size:11.5px; font-weight:800; color:#334155; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
+                  <i class="fa-solid fa-user-check" style="color:#059669;"></i> Sales FU:
+                </span>
+                <select id="radarFilterSalesSelect" class="radar-select-dropdown" onchange="SalesSuperpowers.handleRadarSalesFilter(this.value)" style="width:100%;">
+                  ${salesOptionsHtml}
+                </select>
+              </div>
+            ` : ''}
+
+            ${(this.radarRole === 'kacab') ? `
+              <div style="display:flex; align-items:center; gap:6px; flex:1; min-width:180px;">
+                <span style="font-size:11.5px; font-weight:800; color:#334155; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
+                  <i class="fa-solid fa-user-shield" style="color:#7c3aed;"></i> Tim SPV:
+                </span>
+                <select id="radarFilterSpvSelect" class="radar-select-dropdown" onchange="SalesSuperpowers.handleRadarSpvFilter(this.value)" style="width:100%;">
+                  ${spvOptionsHtml}
+                </select>
+              </div>
+            ` : ''}
           </div>
         </div>
       </div>
@@ -2367,6 +2574,11 @@ const SalesSuperpowers = {
         <button type="button" class="radar-status-pill ${this.radarStatusFilter === 'all' ? 'active' : ''}" data-status="all" onclick="SalesSuperpowers.handleRadarStatusFilter('all')">
           Semua (${countAll.toLocaleString('id-ID')})
         </button>
+        ${isSupervisorView ? `
+          <button type="button" class="radar-status-pill ${this.radarStatusFilter === '__sudah_fu__' ? 'active' : ''}" data-status="__sudah_fu__" onclick="SalesSuperpowers.handleRadarStatusFilter('__sudah_fu__')">
+            <span class="status-dot" style="background:#0284c7;"></span> Sudah Di-FU Sales (${countSudahFu.toLocaleString('id-ID')})
+          </button>
+        ` : ''}
         <button type="button" class="radar-status-pill ${this.radarStatusFilter === 'Belum Dihubungi' ? 'active' : ''}" data-status="Belum Dihubungi" onclick="SalesSuperpowers.handleRadarStatusFilter('Belum Dihubungi')">
           <span class="status-dot dot-red"></span> Belum Dihubungi (${countBelum.toLocaleString('id-ID')})
         </button>
@@ -2411,6 +2623,7 @@ const SalesSuperpowers = {
     const currentLimit = this.radarRenderLimit || 48;
     const visibleLeads = leads.slice(0, currentLimit);
     const hasMore = leads.length > currentLimit;
+    const isKacabView = this.radarRole === 'kacab';
 
     let cardsHtml = `<div class="radar-leads-grid">`;
 
@@ -2420,6 +2633,16 @@ const SalesSuperpowers = {
       if (item.status === 'Deal / Selesai') statusColor = '#10b981';
       else if (item.status === 'Tertarik / Jadwal Servis') statusColor = '#8b5cf6';
       else if (item.status === 'Menunggu Respon') statusColor = '#f59e0b';
+      else if (item.status === 'Tidak Tertarik') statusColor = '#64748b';
+
+      const hasSales = Boolean(item.sales_name && String(item.sales_name).trim());
+      const hasFu = this.isLeadFollowedUp(item);
+      const salesRoleLabel = hasFu ? 'Sales FU' : 'Sales PIC';
+      const salesBadgeText = hasSales
+        ? `${salesRoleLabel}: ${item.sales_name}`
+        : (hasFu ? 'Sudah Di-FU Sales' : 'Belum Dibagi');
+      const spvName = item.effective_spv || item.assigned_spv || '';
+      const fuRemark = (item.remarks && String(item.remarks).trim()) || (item.reason_followup && String(item.reason_followup).trim()) || '';
 
       const waHref = item.phone && item.phone !== '-'
         ? `https://wa.me/${item.phone}?text=${encodeURIComponent('Halo Bapak/Ibu ' + item.name + ', perkenalkan saya dari Tunas Toyota Kiara Condong. Kebetulan saya sedang ada agenda kanvasing di sekitar ' + (item.district || 'area Bapak/Ibu') + '. Apakah ada waktu luang sebentar jika saya mampir untuk update info promo atau konsultasi unit Toyota?')}`
@@ -2455,9 +2678,15 @@ const SalesSuperpowers = {
               </div>
               <div class="radar-tags-row">
                 ${/^Priority [1-4]$/i.test(item.priority || '') ? `<span class="radar-tag" style="background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5;"><b>${escapeHtml(item.priority)}</b></span>` : ''}
-                <span class="radar-tag" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;"><i class="fa-solid fa-user-tag"></i> ${escapeHtml(item.sales_name || 'Terbuka')}</span>
+                <span class="radar-tag" style="background:${hasSales ? '#eff6ff' : '#f8fafc'}; color:${hasSales ? '#1d4ed8' : '#64748b'}; border:1px solid ${hasSales ? '#bfdbfe' : '#e2e8f0'};"><i class="fa-solid fa-user-check"></i> ${escapeHtml(salesBadgeText)}</span>
+                ${(isKacabView && spvName) ? `<span class="radar-tag" style="background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0;"><i class="fa-solid fa-user-shield"></i> SPV: ${escapeHtml(spvName)}</span>` : ''}
                 <span class="radar-tag status-tag" style="color:${statusColor}; background:${statusColor}15; border-color:${statusColor}30;">${escapeHtml(item.status || 'Belum Dihubungi')}</span>
               </div>
+              ${fuRemark ? `
+                <div style="font-size:11px; color:#334155; margin-top:6px; background:#f8fafc; border-left:2.5px solid #0284c7; padding:4px 8px; border-radius:4px; line-height:1.35;">
+                  <i class="fa-solid fa-comment-dots" style="color:#0284c7;"></i> <b>Hasil FU:</b> ${escapeHtml(fuRemark)}
+                </div>
+              ` : ''}
               ${item.kilometer || item.pkb_no ? `
                 <div style="font-size:10.5px; color:#64748b; margin-top:5px; display:flex; gap:8px; flex-wrap:wrap;">
                   ${item.kilometer ? `<span><i class="fa-solid fa-gauge-high"></i> ${Number(item.kilometer).toLocaleString('id-ID')} Km</span>` : ''}
@@ -2637,7 +2866,10 @@ const SalesSuperpowers = {
       const prospVal = document.getElementById('radarFuProsp').checked ? 'TRUE' : 'FALSE';
       const spkVal = document.getElementById('radarFuSpk').checked ? 'TRUE' : 'FALSE';
       const notesVal = document.getElementById('radarFuNotesText').value.trim();
-      const salesId = localStorage.getItem('idSales') || localStorage.getItem('salesId') || 0;
+      const targetItem = (this.radarData || []).find(x => x.id == customerId);
+      const salesId = (this.radarRole !== 'sales' && targetItem && targetItem.assigned_sales_id)
+        ? targetItem.assigned_sales_id
+        : (localStorage.getItem('idSales') || localStorage.getItem('salesId') || 0);
 
       const formData = new FormData();
       formData.append('id', customerId);
