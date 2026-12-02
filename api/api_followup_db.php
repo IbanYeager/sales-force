@@ -337,6 +337,7 @@ function init_followup_tables() {
             'priority_class' => "VARCHAR(50) DEFAULT 'MEDIUM'",
             'outlet_name' => "VARCHAR(255) DEFAULT 'TUNAS TOYOTA KIARA CONDONG'",
             'sales_fu' => "VARCHAR(150) NULL",
+            'assigned_spv' => "VARCHAR(100) NULL",
             'do_unit' => "VARCHAR(20) DEFAULT 'FALSE'",
             'all_spk' => "VARCHAR(50) NULL",
             'all_do' => "VARCHAR(50) NULL",
@@ -372,6 +373,9 @@ function init_followup_tables() {
             $check = followup_query("SHOW COLUMNS FROM followup_customers LIKE '$colName'");
             if (empty($check)) {
                 followup_execute("ALTER TABLE followup_customers ADD COLUMN $colName $colDef");
+                if ($colName === 'assigned_spv') {
+                    followup_execute("UPDATE followup_customers fc JOIN sales_accounts sa ON fc.assigned_sales_id = sa.id SET fc.assigned_spv = sa.nama_spv WHERE (fc.assigned_spv IS NULL OR fc.assigned_spv = '') AND sa.nama_spv IS NOT NULL AND sa.nama_spv != ''");
+                }
             }
         }
 
@@ -507,6 +511,7 @@ function init_followup_tables() {
             'priority_class' => "TEXT DEFAULT 'MEDIUM'",
             'outlet_name' => "TEXT DEFAULT 'TUNAS TOYOTA KIARA CONDONG'",
             'sales_fu' => "TEXT NULL",
+            'assigned_spv' => "TEXT NULL",
             'do_unit' => "TEXT DEFAULT 'FALSE'",
             'all_spk' => "TEXT NULL",
             'all_do' => "TEXT NULL",

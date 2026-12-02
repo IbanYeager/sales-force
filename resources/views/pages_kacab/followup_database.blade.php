@@ -558,13 +558,13 @@
               <i class="fa-solid fa-file-excel"></i> Impor Excel / CSV
             </button>
 
-            <!-- SMART QUOTA DISTRIBUTION BUTTON -->
-            <button class="btn-fu btn-fu-crimson" onclick="openSmartDistributionModal()">
-              <i class="fa-solid fa-bolt-lightning"></i> Bagi Kuota (50 / 100)
+            <!-- SMART QUOTA DISTRIBUTION BUTTON (KACAB -> SPV ONLY) -->
+            <button class="btn-fu btn-fu-crimson" onclick="openSmartDistributionModal()" title="Bagikan kuota database dari Pool Kacab ke SPV">
+              <i class="fa-solid fa-sitemap"></i> Bagi Kuota ke SPV
             </button>
 
-            <button class="btn-fu btn-fu-secondary" style="background:#fff7ed; color:#c2410c !important; border:1px solid #fed7aa;" onclick="openRecallBySalesModal()" title="Batalkan dan tarik semua database dari 1 sales tertentu">
-              <i class="fa-solid fa-user-xmark" style="color:#ea580c;"></i> Tarik DB per Sales
+            <button class="btn-fu btn-fu-secondary" style="background:#fff7ed; color:#c2410c !important; border:1px solid #fed7aa;" onclick="openRecallBySalesModal()" title="Tarik kembali alokasi database dari 1 SPV tertentu ke Pool Kacab">
+              <i class="fa-solid fa-user-xmark" style="color:#ea580c;"></i> Tarik DB per SPV
             </button>
 
             <button class="btn-fu btn-fu-secondary" style="background:#eff6ff; color:#1d4ed8 !important; border:1px solid #bfdbfe;" onclick="openBatchEditModal()" title="Ubah status Connected, Contacted, Prospect, SPK, dan Status Follow-Up sekaligus untuk banyak data atau 1 perusahaan">
@@ -609,7 +609,7 @@
             </select>
 
             <button class="btn-fu btn-fu-crimson" onclick="executeBulkAssign()">
-              <i class="fa-solid fa-user-check"></i> Tugaskan ke Sales
+              <i class="fa-solid fa-user-tie"></i> Tugaskan ke SPV
             </button>
 
             <button class="btn-fu" style="background:#2563eb; color:#ffffff !important; border:none; box-shadow:0 4px 12px rgba(37,99,235,0.35);" onclick="openBatchEditModal('selected')" title="Ubah status respon, connected, prospect, spk untuk customer terpilih">
@@ -657,8 +657,14 @@
           </div>
 
           <div>
+            <select id="filterSpvSelect" class="fu-select" onchange="masterState.filters.spv_filter = this.value; loadMasterStats(); loadMasterCustomers();">
+              <option value="all">Semua Tim SPV</option>
+            </select>
+          </div>
+
+          <div>
             <select id="filterSalesSelect" class="fu-select" onchange="masterState.filters.sales_id = this.value; loadMasterStats(); loadMasterCustomers();">
-              <option value="all">Semua Sales PIC (50 Wiraniaga)</option>
+              <option value="all">Semua Sales PIC</option>
             </select>
           </div>
 
@@ -724,7 +730,7 @@
                   <th style="min-width:180px;">Kategori &amp; Klaster</th>
                   <th style="min-width:160px;">Tipe &amp; Migrasi</th>
                   <th style="min-width:185px;">Status Terkini</th>
-                  <th style="min-width:190px;">Sales PIC</th>
+                  <th style="min-width:205px;">SPV &amp; Sales PIC</th>
                   <th style="max-width:150px;">Catatan</th>
                   <th style="text-align:right; min-width:120px;">Aksi</th>
                 </tr>
@@ -749,7 +755,7 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="/custom_alert.js?v=26"></script>
   <script src="/js/kacab_global.js?v=20260824_dendi"></script>
-  <script src="/js/followup_master.js?v=20261116_reset_db_v2"></script>
+  <script src="/js/followup_master.js?v=20261202_spv_hierarchy"></script>
   <script src="/js/pwa-app.js?v=20261021_v20"></script>
 </body>
 </html>

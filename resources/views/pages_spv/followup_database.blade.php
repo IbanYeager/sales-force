@@ -280,7 +280,7 @@
           </span>
         </div>
         <div style="font-size:11.5px; color:#64748b; font-weight:600;" id="dbSourceSubtitleText">
-          <i class="fa-solid fa-circle-info" style="color:#0284c7;"></i> Seluruh database disatukan dengan Radar GPS — data yang sudah di-FU otomatis terkunci ke Sales terkait
+          <i class="fa-solid fa-shield-halved" style="color:#0284c7;"></i> Hanya menampilkan database yang dibagikan Kacab kepada tim Anda — bagikan ke wiraniaga tim Anda
         </div>
       </div>
 
@@ -404,7 +404,7 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="../custom_alert.js?v=26"></script>
   <script src="/js/spv_global.js"></script>
-  <script src="/js/followup_master.js?v=20261116_reset_db_v2"></script>
+  <script src="/js/followup_master.js?v=20261202_spv_hierarchy"></script>
   <script src="/js/pwa-app.js?v=20261021_v20"></script>
 </body>
 </html>

@@ -170,22 +170,23 @@ function sft_build_sales_matcher() {
         $sid = (int)$sAcc['id'];
         $sName = trim($sAcc['nama_lengkap'] ?? '');
         $uName = trim($sAcc['username'] ?? '');
+        $spvName = trim($sAcc['nama_spv'] ?? '');
         if (!$sName && !$uName) continue;
         $primaryName = $sName ?: $uName;
 
         if ($sName !== '') {
             $lowerFull = strtolower($sName);
-            if (!isset($salesLookup[$lowerFull])) $salesLookup[$lowerFull] = ['id' => $sid, 'name' => $sName];
+            if (!isset($salesLookup[$lowerFull])) $salesLookup[$lowerFull] = ['id' => $sid, 'name' => $sName, 'spv' => $spvName];
             $cleanParen = trim(preg_replace('/\s*\([^)]*\)/', '', $lowerFull));
-            if ($cleanParen !== '' && !isset($salesLookup[$cleanParen])) $salesLookup[$cleanParen] = ['id' => $sid, 'name' => $sName];
+            if ($cleanParen !== '' && !isset($salesLookup[$cleanParen])) $salesLookup[$cleanParen] = ['id' => $sid, 'name' => $sName, 'spv' => $spvName];
             $words = preg_split('/\s+/', $lowerFull);
-            if (!empty($words[0]) && strlen($words[0]) >= 3 && !isset($salesLookup[$words[0]])) $salesLookup[$words[0]] = ['id' => $sid, 'name' => $sName];
+            if (!empty($words[0]) && strlen($words[0]) >= 3 && !isset($salesLookup[$words[0]])) $salesLookup[$words[0]] = ['id' => $sid, 'name' => $sName, 'spv' => $spvName];
         }
         if ($uName !== '') {
             $lowerUser = strtolower($uName);
-            if (!isset($salesLookup[$lowerUser])) $salesLookup[$lowerUser] = ['id' => $sid, 'name' => $primaryName];
+            if (!isset($salesLookup[$lowerUser])) $salesLookup[$lowerUser] = ['id' => $sid, 'name' => $primaryName, 'spv' => $spvName];
             $cleanUser = preg_replace('/(_ryan|_alvin|_riva|_kacab|_spv|\d+)$/i', '', $lowerUser);
-            if ($cleanUser !== '' && strlen($cleanUser) >= 3 && !isset($salesLookup[$cleanUser])) $salesLookup[$cleanUser] = ['id' => $sid, 'name' => $primaryName];
+            if ($cleanUser !== '' && strlen($cleanUser) >= 3 && !isset($salesLookup[$cleanUser])) $salesLookup[$cleanUser] = ['id' => $sid, 'name' => $primaryName, 'spv' => $spvName];
         }
     }
 
@@ -199,26 +200,26 @@ function sft_build_sales_matcher() {
     return function($rawSalesName) use ($salesLookup, $salesDbRows) {
         $raw = trim((string)$rawSalesName);
         if (!$raw || $raw === '-' || $raw === '0' || strtolower($raw) === 'no data' || strtolower($raw) === 'unassigned' || strtolower($raw) === 'belum ditugaskan') {
-            return [null, ''];
+            return [null, '', ''];
         }
         $lower = strtolower($raw);
         if (isset($salesLookup[$lower])) {
-            return [$salesLookup[$lower]['id'], $salesLookup[$lower]['name']];
+            return [$salesLookup[$lower]['id'], $salesLookup[$lower]['name'], $salesLookup[$lower]['spv'] ?? ''];
         }
         $words = preg_split('/\s+/', $lower);
         foreach ($words as $w) {
             $w = trim($w);
             if (strlen($w) >= 3 && isset($salesLookup[$w])) {
-                return [$salesLookup[$w]['id'], $salesLookup[$w]['name']];
+                return [$salesLookup[$w]['id'], $salesLookup[$w]['name'], $salesLookup[$w]['spv'] ?? ''];
             }
         }
         foreach ($salesDbRows as $s) {
             $sName = strtolower(trim($s['nama_lengkap'] ?? ''));
             if ($sName && (preg_match('/\b' . preg_quote($sName, '/') . '/i', $lower) || preg_match('/\b' . preg_quote($lower, '/') . '/i', $sName))) {
-                return [(int)$s['id'], $s['nama_lengkap']];
+                return [(int)$s['id'], $s['nama_lengkap'], trim($s['nama_spv'] ?? '')];
             }
         }
-        return [null, $raw];
+        return [null, $raw, ''];
     };
 }
 
@@ -526,7 +527,10 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
             }
         }
 
-        list($matchedSalesId, $matchedSalesName) = $matchSales($rawSalesFu);
+        $matchRes = $matchSales($rawSalesFu);
+        $matchedSalesId = $matchRes[0];
+        $matchedSalesName = $matchRes[1];
+        $matchedSpvName = $matchRes[2] ?? '';
         $salesFuVal = $rawSalesFu !== '' ? ($matchedSalesName ?: $rawSalesFu) : '';
 
         $sheetSig = [$connected, $contacted, $prospect, $spk, $remarks, $salesFuStatus, $reasonFu, $salesFuVal, $status];
@@ -706,6 +710,8 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
             }
             $stmt->close();
             $conn->commit();
+            // Auto-sync assigned_spv for any rows that have assigned_sales_id
+            $conn->query("UPDATE followup_customers fc JOIN sales_accounts sa ON fc.assigned_sales_id = sa.id SET fc.assigned_spv = sa.nama_spv WHERE fc.assigned_sales_id > 0 AND (fc.assigned_spv IS NULL OR fc.assigned_spv = '') AND sa.nama_spv IS NOT NULL AND sa.nama_spv != ''");
         } else {
             if ($sqlite_pdo) $sqlite_pdo->beginTransaction();
             foreach ($updates as $u) {

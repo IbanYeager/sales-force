@@ -11,12 +11,14 @@ if (typeof ChartDataLabels !== 'undefined') {
 let masterState = {
   customers: [],
   salesList: [],
+  spvList: [],
   templates: [],
   stats: {},
   selectedIds: [],
   filters: {
     search: '',
     sales_id: 'all',
+    spv_filter: 'all',
     status: 'all',
     category: 'all',
     dataType: 'all',
@@ -94,7 +96,27 @@ function startMasterAutoSyncLoop() {
   });
 }
 
+function applyRoleBasedToolbarUI() {
+  if (!isKacabPortal()) {
+    // POV SPV: Tidak memiliki akses penuh untuk injek/sync/reset seluruh database cabang
+    const hideSelectors = [
+      '#btnImportExcel',
+      'button[onclick*="openAddCustomerModal"]',
+      'button[onclick*="openSyncSettingsModal"]',
+      'button[onclick*="confirmResetDatabase"]'
+    ];
+    hideSelectors.forEach(sel => {
+      document.querySelectorAll(sel).forEach(el => { el.style.display = 'none'; });
+    });
+    const distBtn = document.querySelector('button[onclick*="openSmartDistributionModal"]');
+    if (distBtn) {
+      distBtn.innerHTML = '<i class="fa-solid fa-bolt-lightning"></i> Bagi Kuota ke Sales';
+    }
+  }
+}
+
 async function initMasterDashboard() {
+  applyRoleBasedToolbarUI();
   if (!masterAutoSyncStarted) {
     // Pull any external Spreadsheet edits/deletions first (bounded 3s timeout so dashboard opens fast)
     await syncMasterSheetAuto(false, 3500);
@@ -103,6 +125,7 @@ async function initMasterDashboard() {
   await Promise.all([
     loadExecutiveAnalytics(),
     loadSalesList(),
+    loadSpvList(),
     loadTemplates(),
     loadMasterStats(),
     loadMasterCustomers()
@@ -162,7 +185,8 @@ function setDashboardModelFilter(model) {
 async function loadExecutiveAnalytics() {
   try {
     const model = executiveState.activeModel || 'all';
-    const res = await fetch(`/api/api_followup.php?action=dashboard_analytics&filter_model=${encodeURIComponent(model)}`);
+    const spv = getLoggedInSpvName();
+    const res = await fetch(`/api/api_followup.php?action=dashboard_analytics&filter_model=${encodeURIComponent(model)}&spv=${encodeURIComponent(spv)}`);
     const data = await res.json();
 
     if (data.success) {
@@ -1159,12 +1183,34 @@ async function triggerGoogleSheetSync(showNotification = true) {
   }
 }
 
+function isKacabPortal() {
+  const path = (window.location.pathname || '').toLowerCase();
+  if (path.includes('pages_kacab') || path.includes('/kacab')) return true;
+  const peran = (localStorage.getItem('peranSales') || '').toLowerCase();
+  return peran.includes('kacab') || peran.includes('kepala cabang');
+}
+
 function getLoggedInSpvName() {
-  const peran = localStorage.getItem('peranSales') || 'Supervisor';
-  if (peran === 'Supervisor' || peran === 'SPV') {
+  if (isKacabPortal()) return '';
+  const peran = (localStorage.getItem('peranSales') || 'Supervisor').toLowerCase();
+  if (peran.includes('supervisor') || peran.includes('spv')) {
     return localStorage.getItem('namaSales') || localStorage.getItem('spvSales') || 'Pak Ryan';
   }
-  return '';
+  return localStorage.getItem('spvSales') || 'Pak Ryan';
+}
+
+async function loadSpvList() {
+  try {
+    const res = await fetch('/api/api_followup.php?action=spv_list');
+    const data = await res.json();
+    if (data && data.success) {
+      masterState.spvList = data.data || [];
+      masterState.unassignedSpvCount = data.unassigned_spv_count || 0;
+      populateSalesDropdowns();
+    }
+  } catch (e) {
+    console.error('Error loading spv list', e);
+  }
 }
 
 async function loadSalesList() {
@@ -1202,8 +1248,9 @@ window.switchMasterDbSource = switchMasterDbSource;
 
 async function loadMasterStats() {
   try {
-    const { sales_id, db_source } = masterState.filters;
-    const res = await fetch(`/api/api_followup.php?action=stats&sales_id=${sales_id}&db_source=${db_source || 'sales'}`);
+    const { sales_id, spv_filter, db_source } = masterState.filters;
+    const spv = getLoggedInSpvName();
+    const res = await fetch(`/api/api_followup.php?action=stats&sales_id=${sales_id}&spv=${encodeURIComponent(spv)}&spv_filter=${encodeURIComponent(spv_filter || 'all')}&db_source=${db_source || 'sales'}`);
     const data = await res.json();
     if (data.success) {
       masterState.stats = data.stats || {};
@@ -1327,7 +1374,7 @@ async function refillSalesLeads(salesId, salesName, quota = 50) {
     const res = await fetch('/api/api_followup.php?action=add_more_leads_to_sales', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sales_id: salesId, quota: quota })
+      body: JSON.stringify({ sales_id: salesId, quota: quota, spv: getLoggedInSpvName() })
     });
     const data = await res.json();
 
@@ -1590,11 +1637,23 @@ function initSearchableFilters() {
 
 function populateSalesDropdowns() {
   const filterSelect = document.getElementById('filterSalesSelect');
+  const filterSpvSelect = document.getElementById('filterSpvSelect');
   const bulkSelect = document.getElementById('bulkSalesSelect');
   const assignTaskSelect = document.getElementById('assignTaskSalesSelect');
 
+  if (filterSpvSelect) {
+    const prevVal = masterState.filters.spv_filter || 'all';
+    filterSpvSelect.innerHTML = `<option value="all">Semua Tim SPV</option><option value="unassigned_spv">📦 Pool Pusat Kacab (${(masterState.unassignedSpvCount || 0).toLocaleString('id-ID')})</option>`;
+    (masterState.spvList || []).forEach(spv => {
+      filterSpvSelect.innerHTML += `<option value="${escapeHtml(spv.name)}">${escapeHtml(spv.name)} (${(spv.total_allocated || 0).toLocaleString('id-ID')} Data)</option>`;
+    });
+    filterSpvSelect.value = prevVal;
+  }
+
   if (filterSelect) {
-    filterSelect.innerHTML = '<option value="all">Semua Sales PIC</option><option value="unassigned">🔥 Pool Rebutan (Ex-Sales / Belum Ditugaskan)</option>';
+    filterSelect.innerHTML = isKacabPortal()
+      ? '<option value="all">Semua Sales PIC</option><option value="unassigned">🔥 Belum Ditugaskan ke Sales</option>'
+      : '<option value="all">Semua Sales Tim Saya</option><option value="unassigned">📦 Belum Dibagi ke Sales (Pool Tim)</option>';
     masterState.salesList.forEach(s => {
       filterSelect.innerHTML += `<option value="${s.id}">${s.name} (${s.total_customers || 0} Task)</option>`;
     });
@@ -1602,10 +1661,17 @@ function populateSalesDropdowns() {
   }
 
   if (bulkSelect) {
-    bulkSelect.innerHTML = '<option value="">-- Pilih Sales Target --</option>';
-    masterState.salesList.forEach(s => {
-      bulkSelect.innerHTML += `<option value="${s.id}">${s.name}</option>`;
-    });
+    if (isKacabPortal()) {
+      bulkSelect.innerHTML = '<option value="">-- Pilih SPV Penerima --</option>';
+      (masterState.spvList || []).forEach(spv => {
+        bulkSelect.innerHTML += `<option value="${escapeHtml(spv.name)}">${escapeHtml(spv.name)} (${spv.sales_count || 0} Sales)</option>`;
+      });
+    } else {
+      bulkSelect.innerHTML = '<option value="">-- Pilih Sales Tim Anda --</option>';
+      masterState.salesList.forEach(s => {
+        bulkSelect.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+      });
+    }
   }
 
   if (assignTaskSelect) {
@@ -1646,9 +1712,9 @@ async function loadMasterCustomers(resetPage = true) {
   }
 
   try {
-    const { search, sales_id, status, category, dataType, priority, db_source } = masterState.filters;
+    const { search, sales_id, spv_filter, status, category, dataType, priority, db_source } = masterState.filters;
     const spv = getLoggedInSpvName();
-    const url = `/api/api_followup.php?action=customers&search=${encodeURIComponent(search)}&sales_id=${sales_id}&status=${status}&category=${encodeURIComponent(category)}&data_type=${encodeURIComponent(dataType || 'all')}&priority=${encodeURIComponent(priority || 'all')}&db_source=${db_source || 'sales'}&spv=${encodeURIComponent(spv)}`;
+    const url = `/api/api_followup.php?action=customers&search=${encodeURIComponent(search)}&sales_id=${sales_id}&status=${status}&category=${encodeURIComponent(category)}&data_type=${encodeURIComponent(dataType || 'all')}&priority=${encodeURIComponent(priority || 'all')}&db_source=${db_source || 'sales'}&spv=${encodeURIComponent(spv)}&spv_filter=${encodeURIComponent(spv_filter || 'all')}`;
     const res = await fetch(url);
     const data = await res.json();
 
@@ -1876,15 +1942,35 @@ function renderCustomerTable() {
           </select>
         </td>
 
-        <!-- 6. Sales PIC -->
-        <td style="min-width:190px;">
-          <select class="fu-table-select" onchange="inlineUpdateSales(${c.id}, this.value)">
-            <option value="">-- Belum Ditugaskan (Batal) --</option>
-            ${masterState.salesList.map(s => {
-              const isSelected = (c.assigned_sales_id && String(c.assigned_sales_id) === String(s.id)) || (!c.assigned_sales_id && c.sales_fu && s.name && c.sales_fu.toLowerCase().trim() === s.name.toLowerCase().trim());
-              return `<option value="${s.id}" ${isSelected ? 'selected' : ''}>${escapeHtml(s.name)}</option>`;
-            }).join('')}
-          </select>
+        <!-- 6. SPV & Sales PIC -->
+        <td style="min-width:205px;">
+          ${isKacabPortal() ? `
+            <div style="display:flex; flex-direction:column; gap:5px;">
+              <div>
+                ${c.effective_spv ? `
+                  <span style="display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:800; padding:3px 9px; border-radius:8px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">
+                    <i class="fa-solid fa-user-tie" style="font-size:10px;"></i> SPV: ${escapeHtml(c.effective_spv)}
+                  </span>
+                ` : `
+                  <span style="display:inline-flex; align-items:center; gap:5px; font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:8px; background:#fef3c7; color:#92400e; border:1px solid #fde68a;">
+                    <i class="fa-solid fa-box-archive" style="font-size:10px;"></i> Pool Pusat Kacab
+                  </span>
+                `}
+              </div>
+              <div style="font-size:11.5px; font-weight:700; color:${(c.sales_name && c.sales_name !== 'Belum Ditugaskan') ? '#0f172a' : '#94a3b8'};">
+                <i class="fa-solid fa-user-tag" style="color:${(c.sales_name && c.sales_name !== 'Belum Ditugaskan') ? '#10b981' : '#cbd5e1'}; font-size:10.5px; margin-right:4px;"></i>
+                ${(c.sales_name && c.sales_name !== 'Belum Ditugaskan') ? `Sales: ${escapeHtml(c.sales_name)}` : (c.effective_spv ? 'Menunggu SPV bagi ke Sales' : 'Belum ditugaskan')}
+              </div>
+            </div>
+          ` : `
+            <select class="fu-table-select" onchange="inlineUpdateSales(${c.id}, this.value)">
+              <option value="">-- Belum Ditugaskan (Pool Tim) --</option>
+              ${masterState.salesList.map(s => {
+                const isSelected = (c.assigned_sales_id && String(c.assigned_sales_id) === String(s.id)) || (!c.assigned_sales_id && c.sales_fu && s.name && c.sales_fu.toLowerCase().trim() === s.name.toLowerCase().trim());
+                return `<option value="${s.id}" ${isSelected ? 'selected' : ''}>${escapeHtml(s.name)}</option>`;
+              }).join('')}
+            </select>
+          `}
         </td>
 
         <!-- 7. Respon & Catatan FU / Bukti Kunjungan -->
@@ -2385,7 +2471,37 @@ function updateBulkActionBar() {
 }
 
 async function executeBulkAssign() {
-  const salesId = document.getElementById('bulkSalesSelect').value;
+  const targetVal = document.getElementById('bulkSalesSelect').value;
+  if (isKacabPortal()) {
+    if (!targetVal) {
+      if (typeof showCustomAlert === 'function') {
+        showCustomAlert('Pilih SPV', 'Silakan pilih SPV penerima database terlebih dahulu dari dropdown.', 'warning');
+      } else {
+        alert('Pilih SPV target terlebih dahulu.');
+      }
+      return;
+    }
+    try {
+      const res = await fetch('/api/api_followup.php?action=bulk_assign_spv', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer_ids: masterState.selectedIds,
+          spv_name: targetVal
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        masterState.selectedIds = [];
+        updateBulkActionBar();
+        await initMasterDashboard();
+        if (typeof showCustomAlert === 'function') showCustomAlert('Berhasil Dibagikan ke SPV!', data.message, 'success');
+      }
+    } catch (e) { console.error('Bulk assign SPV error', e); }
+    return;
+  }
+
+  const salesId = targetVal;
   if (!salesId) {
     if (typeof showCustomAlert === 'function') {
       showCustomAlert('Pilih Sales', 'Silakan pilih wiraniaga target terlebih dahulu dari dropdown.', 'warning');
@@ -2401,7 +2517,8 @@ async function executeBulkAssign() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         customer_ids: masterState.selectedIds,
-        sales_id: salesId
+        sales_id: salesId,
+        spv: getLoggedInSpvName()
       })
     });
     const data = await res.json();
@@ -2414,6 +2531,8 @@ async function executeBulkAssign() {
       } else {
         alert(data.message);
       }
+    } else if (typeof showCustomAlert === 'function') {
+      showCustomAlert('Gagal', data.message || 'Gagal menugaskan data', 'warning');
     }
   } catch (e) {
     console.error('Bulk assign error', e);
@@ -2421,11 +2540,36 @@ async function executeBulkAssign() {
 }
 
 async function executeAutoDistribute() {
+  if (isKacabPortal()) {
+    let isConf = false;
+    if (typeof customConfirm === 'function') {
+      isConf = await customConfirm(`Bagi rata ${masterState.selectedIds.length} data customer yang dicentang ke seluruh SPV aktif?`);
+    } else {
+      isConf = confirm(`Bagi rata ${masterState.selectedIds.length} customer ke seluruh SPV aktif?`);
+    }
+    if (!isConf) return;
+    try {
+      const res = await fetch('/api/api_followup.php?action=bulk_assign_spv', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customer_ids: masterState.selectedIds, auto_distribute: true })
+      });
+      const data = await res.json();
+      if (data.success) {
+        masterState.selectedIds = [];
+        updateBulkActionBar();
+        await initMasterDashboard();
+        if (typeof showCustomAlert === 'function') showCustomAlert('Distribusi SPV Selesai!', data.message, 'success');
+      }
+    } catch (e) { console.error('Auto distribute SPV error', e); }
+    return;
+  }
+
   let isConfirmed = false;
   if (typeof customConfirm === 'function') {
-    isConfirmed = await customConfirm(`Bagi rata ${masterState.selectedIds.length} data customer yang dicentang ke seluruh wiraniaga aktif?`);
+    isConfirmed = await customConfirm(`Bagi rata ${masterState.selectedIds.length} data customer yang dicentang ke seluruh wiraniaga tim Anda?`);
   } else {
-    isConfirmed = confirm(`Bagi rata ${masterState.selectedIds.length} customer ke seluruh wiraniaga aktif?`);
+    isConfirmed = confirm(`Bagi rata ${masterState.selectedIds.length} customer ke wiraniaga tim Anda?`);
   }
 
   if (!isConfirmed) return;
@@ -2436,7 +2580,8 @@ async function executeAutoDistribute() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         customer_ids: masterState.selectedIds,
-        auto_distribute: true
+        auto_distribute: true,
+        spv: getLoggedInSpvName()
       })
     });
     const data = await res.json();
@@ -2518,12 +2663,14 @@ async function executeBulkUnassign() {
   if (!isConfirmed) return;
 
   try {
-    const res = await fetch('/api/api_followup.php?action=unassign_sales', {
+    const endpoint = isKacabPortal() ? '/api/api_followup.php?action=bulk_assign_spv' : '/api/api_followup.php?action=unassign_sales';
+    const payload = isKacabPortal()
+      ? { customer_ids: masterState.selectedIds, spv_name: 'unassign' }
+      : { customer_ids: masterState.selectedIds, spv: getLoggedInSpvName() };
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        customer_ids: masterState.selectedIds
-      })
+      body: JSON.stringify(payload)
     });
     const data = await res.json();
     if (data.success) {
@@ -2619,13 +2766,15 @@ async function inlineUpdateStatus(customerId, status) {
 }
 
 async function inlineUpdateSales(customerId, salesId) {
+  if (isKacabPortal()) return;
   try {
     const res = await fetch('/api/api_followup.php?action=bulk_assign', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         customer_ids: [customerId],
-        sales_id: salesId
+        sales_id: salesId,
+        spv: getLoggedInSpvName()
       })
     });
     const data = await res.json();
@@ -2662,6 +2811,10 @@ async function sendTaskNotificationToSales(salesId) {
 // RECALL ALL DATABASES FROM A SPECIFIC SALES MODAL
 // -------------------------------------------------------------
 function openRecallBySalesModal(preselectedSalesId = null, preselectedScope = 'uncontacted') {
+  if (isKacabPortal()) {
+    openRecallBySpvModal();
+    return;
+  }
   let modal = document.getElementById('modalRecallBySales');
   if (modal) {
     modal.remove();
@@ -3087,14 +3240,26 @@ function openEditSingleCustomerModal(customerId) {
               </select>
             </div>
             <div>
-              <label style="font-size:12px; font-weight:800; color:#0f172a; margin-bottom:4px; display:block;">Sales PIC Wiraniaga:</label>
-              <select id="editSingleSalesPic" class="fu-select" style="font-size:12.5px;">
-                <option value="0">-- Belum Ditugaskan / Batal Penugasan --</option>
-                ${masterState.salesList.map(s => {
-                  const isSelected = (c.assigned_sales_id && String(c.assigned_sales_id) === String(s.id)) || (!c.assigned_sales_id && c.sales_fu && s.name && c.sales_fu.toLowerCase().trim() === s.name.toLowerCase().trim());
-                  return `<option value="${s.id}" ${isSelected ? 'selected' : ''}>${escapeHtml(s.name)}</option>`;
-                }).join('')}
-              </select>
+              ${isKacabPortal() ? `
+                <label style="font-size:12px; font-weight:800; color:#0f172a; margin-bottom:4px; display:block;">Alokasi Tim SPV:</label>
+                <select id="editSingleSpvSelect" class="fu-select" style="font-size:12.5px;">
+                  <option value="unassign">-- Pool Pusat Kacab (Belum ke SPV) --</option>
+                  ${(masterState.spvList || []).map(spv => {
+                    const isSel = (c.effective_spv || '').toLowerCase() === spv.name.toLowerCase();
+                    return `<option value="${escapeHtml(spv.name)}" ${isSel ? 'selected' : ''}>${escapeHtml(spv.name)}</option>`;
+                  }).join('')}
+                </select>
+                <div style="font-size:11px; color:#64748b; margin-top:4px;">Sales PIC: <strong>${escapeHtml(c.sales_name || 'Belum dibagi SPV')}</strong></div>
+              ` : `
+                <label style="font-size:12px; font-weight:800; color:#0f172a; margin-bottom:4px; display:block;">Sales PIC Wiraniaga:</label>
+                <select id="editSingleSalesPic" class="fu-select" style="font-size:12.5px;">
+                  <option value="0">-- Belum Ditugaskan / Batal Penugasan --</option>
+                  ${masterState.salesList.map(s => {
+                    const isSelected = (c.assigned_sales_id && String(c.assigned_sales_id) === String(s.id)) || (!c.assigned_sales_id && c.sales_fu && s.name && c.sales_fu.toLowerCase().trim() === s.name.toLowerCase().trim());
+                    return `<option value="${s.id}" ${isSelected ? 'selected' : ''}>${escapeHtml(s.name)}</option>`;
+                  }).join('')}
+                </select>
+              `}
             </div>
           </div>
 
@@ -3173,7 +3338,8 @@ async function executeSaveEditCustomer(e, customerId) {
   const status = document.getElementById('editSingleStatus').value;
   const sales_fu_status = document.getElementById('editSingleSalesFuStatus').value;
   const remarks = document.getElementById('editSingleRemarks').value;
-  const assigned_sales_id = document.getElementById('editSingleSalesPic').value;
+  const assigned_sales_id = document.getElementById('editSingleSalesPic')?.value || 'ignore';
+  const assigned_spv = document.getElementById('editSingleSpvSelect')?.value || 'ignore';
   const notes = document.getElementById('editSingleNotes').value;
 
   const scopeEl = document.querySelector('input[name="editCustomerScope"]:checked');
@@ -3200,6 +3366,7 @@ async function executeSaveEditCustomer(e, customerId) {
     sales_fu_status: sales_fu_status,
     remarks: remarks,
     assigned_sales_id: assigned_sales_id,
+    assigned_spv: assigned_spv,
     notes: notes
   };
 
@@ -3648,6 +3815,7 @@ async function executeBatchUpdateMaster(e) {
     sales_fu_status: sales_fu_status,
     remarks: remarks,
     assigned_sales_id: assigned_sales_id,
+    assigned_spv: assigned_spv,
     notes: notes || 'ignore'
   };
 
@@ -5104,6 +5272,10 @@ let smartDistState = {
 };
 
 function openSmartDistributionModal() {
+  if (isKacabPortal()) {
+    openSmartSpvDistributionModal();
+    return;
+  }
   smartDistState.selectedSales = masterState.salesList.map(s => s.id); // Default select all
   smartDistState.quota = 50;
   smartDistState.onlyUnassigned = true;
@@ -5442,7 +5614,9 @@ async function executeSmartDistribution() {
         category: smartDistState.category,
         only_unassigned: smartDistState.onlyUnassigned !== false,
         exclude_keywords: (smartDistState.excludeKeywords || '').trim(),
-        db_source: masterState.filters.db_source || 'sales'
+        db_source: masterState.filters.db_source || 'sales',
+        spv: getLoggedInSpvName(),
+        role: isKacabPortal() ? 'kacab' : 'spv'
       })
     });
     const data = await res.json();
@@ -5580,6 +5754,225 @@ function openVisitPhotoModal(photoUrl, custName, salesName, dateStr) {
   modal.style.display = 'flex';
 }
 window.openVisitPhotoModal = openVisitPhotoModal;
+
+// -------------------------------------------------------------
+// KACAB -> SPV DISTRIBUTION & RECALL MODALS
+// -------------------------------------------------------------
+let spvDistState = {
+  quota: 200,
+  category: 'all',
+  selectedSpvs: [],
+  excludeKeywords: ''
+};
+
+function openSmartSpvDistributionModal() {
+  const spvList = masterState.spvList || [];
+  spvDistState.selectedSpvs = spvList.map(s => s.name);
+  spvDistState.quota = 200;
+  spvDistState.category = 'all';
+
+  document.getElementById('modalSmartSpvDist')?.remove();
+  const poolCount = masterState.unassignedSpvCount !== undefined ? masterState.unassignedSpvCount : (masterState.stats.unassigned_spv || 0);
+
+  const html = `
+    <div class="modal-overlay active" id="modalSmartSpvDist" onclick="document.getElementById('modalSmartSpvDist')?.remove()">
+      <div class="modal-content" style="max-width:760px; max-height:92vh; overflow-y:auto; border-radius:20px; padding:24px;" onclick="event.stopPropagation()">
+        <div class="modal-header" style="border-bottom:1.5px solid #e2e8f0; padding-bottom:14px; margin-bottom:18px;">
+          <div>
+            <div style="display:inline-flex; align-items:center; gap:6px; background:#eff6ff; color:#1d4ed8; font-size:11px; font-weight:800; padding:3px 10px; border-radius:9999px; margin-bottom:4px; border:1px solid #bfdbfe;">
+              <i class="fa-solid fa-sitemap"></i> Distribusi Berjenjang Kacab &rarr; SPV
+            </div>
+            <h3 style="font-size:18px; font-weight:900; color:#0f172a; margin:0;">Bagikan Kuota Database ke SPV</h3>
+            <p style="font-size:12px; color:#64748b; margin:3px 0 0 0;">Kacab membagikan kuota ke tim SPV, lalu masing-masing SPV membagikannya ke tim sales-nya.</p>
+          </div>
+          <button class="btn-close-modal" onclick="document.getElementById('modalSmartSpvDist')?.remove()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px; margin-bottom:16px;">
+          <div style="font-size:12px; font-weight:800; color:#0f172a; text-transform:uppercase; margin-bottom:10px;">
+            1. Kuota Database per SPV:
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px;">
+            <button type="button" class="category-pill-btn" onclick="setSpvQuotaPill(100, this)">100 Data / SPV</button>
+            <button type="button" class="category-pill-btn active" onclick="setSpvQuotaPill(200, this)">200 Data / SPV</button>
+            <button type="button" class="category-pill-btn" onclick="setSpvQuotaPill(500, this)">500 Data / SPV</button>
+            <button type="button" class="category-pill-btn" onclick="setSpvQuotaPill(0, this)">Bagi Rata Semua</button>
+            <div style="display:flex; align-items:center; gap:6px; margin-left:auto;">
+              <span style="font-size:12px; font-weight:700; color:#475569;">Kustom:</span>
+              <input type="number" id="inputSpvCustomQuota" value="200" min="1" max="20000" class="fu-input" style="width:95px; padding:6px 10px; font-size:12px; text-align:center;" oninput="spvDistState.quota = parseInt(this.value)||1; updateSpvDistPreview();">
+            </div>
+          </div>
+          <div style="font-size:12px; color:#334155; background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:10px 14px;">
+            📦 Sisa Pool Pusat Kacab (Belum Dibagi ke SPV): <strong style="color:#d7123a; font-size:14px;">${poolCount.toLocaleString('id-ID')}</strong> Data
+          </div>
+        </div>
+
+        <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px; margin-bottom:16px;">
+          <div style="font-size:12px; font-weight:800; color:#0f172a; text-transform:uppercase; margin-bottom:10px;">
+            2. Pilih SPV Penerima Database:
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px;">
+            ${spvList.map(spv => `
+              <label style="display:flex; align-items:flex-start; gap:10px; background:#f8fafc; border:1.5px solid #bfdbfe; border-radius:12px; padding:12px; cursor:pointer;">
+                <input type="checkbox" checked style="width:17px; height:17px; accent-color:#1d4ed8; margin-top:2px;" onchange="toggleSpvDistCheckbox('${escapeJs(spv.name)}', this.checked)">
+                <div>
+                  <div style="font-size:13.5px; font-weight:800; color:#0f172a;">${escapeHtml(spv.name)}</div>
+                  <div style="font-size:11px; color:#64748b; margin-top:2px;">Tim: <strong>${spv.sales_count || 0} Sales</strong></div>
+                  <div style="font-size:11px; color:#1d4ed8; font-weight:700; margin-top:2px;">Kuota Aktif: ${(spv.total_allocated || 0).toLocaleString('id-ID')} (Sisa belum dibagi: ${(spv.unassigned_to_sales || 0).toLocaleString('id-ID')})</div>
+                </div>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+
+        <div style="background:linear-gradient(135deg, #0d1b3e 0%, #16305f 100%); color:#ffffff; border-radius:14px; padding:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <div style="font-size:11px; text-transform:uppercase; color:#93c5fd; font-weight:800;">Simulasi Distribusi ke SPV:</div>
+            <div style="font-size:14px; font-weight:800; margin-top:2px;" id="spvDistFormula">-</div>
+          </div>
+          <button class="btn-fu btn-fu-crimson" style="padding:12px 22px; font-size:13.5px;" onclick="executeSmartSpvDistribution()">
+            <i class="fa-solid fa-paper-plane"></i> Bagikan ke SPV Sekarang
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', html);
+  updateSpvDistPreview();
+}
+
+function setSpvQuotaPill(val, btn) {
+  spvDistState.quota = val;
+  document.querySelectorAll('#modalSmartSpvDist .category-pill-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const inp = document.getElementById('inputSpvCustomQuota');
+  if (inp) inp.value = val === 0 ? '' : val;
+  updateSpvDistPreview();
+}
+
+function toggleSpvDistCheckbox(name, checked) {
+  if (checked) {
+    if (!spvDistState.selectedSpvs.includes(name)) spvDistState.selectedSpvs.push(name);
+  } else {
+    spvDistState.selectedSpvs = spvDistState.selectedSpvs.filter(x => x !== name);
+  }
+  updateSpvDistPreview();
+}
+
+function updateSpvDistPreview() {
+  const el = document.getElementById('spvDistFormula');
+  if (!el) return;
+  const poolCount = masterState.unassignedSpvCount !== undefined ? masterState.unassignedSpvCount : 0;
+  const n = spvDistState.selectedSpvs.length;
+  if (n === 0) {
+    el.innerHTML = '⚠️ Pilih minimal 1 SPV penerima database.';
+    return;
+  }
+  if (spvDistState.quota === 0) {
+    el.innerHTML = `⚖️ <strong>${poolCount.toLocaleString('id-ID')} Data</strong> dibagi rata ke <strong>${n} SPV</strong> (&approx; ${Math.floor(poolCount / n).toLocaleString('id-ID')} / SPV).`;
+  } else {
+    const total = Math.min(poolCount, n * spvDistState.quota);
+    el.innerHTML = `🎯 <strong>${n} SPV</strong> &times; <strong>${spvDistState.quota} Data</strong> = <strong>${total.toLocaleString('id-ID')} Data</strong> akan dialokasikan ke SPV.`;
+  }
+}
+
+async function executeSmartSpvDistribution() {
+  if (spvDistState.selectedSpvs.length === 0) {
+    if (typeof showCustomAlert === 'function') showCustomAlert('Pilih SPV', 'Pilih minimal 1 SPV penerima.', 'warning');
+    return;
+  }
+  document.getElementById('modalSmartSpvDist')?.remove();
+  try {
+    const res = await fetch('/api/api_followup.php?action=distribute_to_spv', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        spv_names: spvDistState.selectedSpvs,
+        quota_per_spv: spvDistState.quota,
+        category: spvDistState.category
+      })
+    });
+    const data = await res.json();
+    if (data && data.success) {
+      await initMasterDashboard();
+      if (typeof showCustomAlert === 'function') showCustomAlert('Berhasil Dibagikan ke SPV!', data.message, 'success');
+    } else {
+      if (typeof showCustomAlert === 'function') showCustomAlert('Gagal', data?.message || 'Gagal membagikan kuota ke SPV.', 'danger');
+    }
+  } catch (e) {
+    console.error('SPV dist error', e);
+  }
+}
+
+function openRecallBySpvModal() {
+  document.getElementById('modalRecallBySpv')?.remove();
+  const spvList = masterState.spvList || [];
+  const html = `
+    <div class="modal-overlay active" id="modalRecallBySpv" onclick="document.getElementById('modalRecallBySpv')?.remove()">
+      <div class="modal-content" style="max-width:520px; border-radius:20px; padding:24px;" onclick="event.stopPropagation()">
+        <div class="modal-header" style="border-bottom:1.5px solid #e2e8f0; padding-bottom:14px; margin-bottom:18px;">
+          <div>
+            <h3 style="font-size:17px; font-weight:900; color:#0f172a; margin:0;">Tarik Database dari SPV</h3>
+            <p style="font-size:12px; color:#64748b; margin:3px 0 0 0;">Tarik alokasi database milik SPV kembali ke Pool Pusat Kacab.</p>
+          </div>
+          <button class="btn-close-modal" onclick="document.getElementById('modalRecallBySpv')?.remove()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:12px; font-weight:800; color:#334155; display:block; margin-bottom:6px;">Pilih SPV Target:</label>
+          <select id="recallSpvSelect" class="fu-select" style="width:100%;">
+            <option value="">-- Pilih SPV --</option>
+            ${spvList.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)} (${s.total_allocated || 0} Total • ${s.unassigned_to_sales || 0} Belum dibagi ke Sales)</option>`).join('')}
+          </select>
+        </div>
+        <div style="margin-bottom:18px;">
+          <label style="font-size:12px; font-weight:800; color:#334155; display:block; margin-bottom:6px;">Mode Penarikan:</label>
+          <select id="recallSpvMode" class="fu-select" style="width:100%;">
+            <option value="unassigned_only">Hanya yang belum dibagi SPV ke Sales (Aman)</option>
+            <option value="uncontacted_all">Semua yang Belum Di-Follow Up (Belum Dihubungi)</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-fu btn-fu-crimson" style="flex:1; justify-content:center;" onclick="executeRecallBySpv()">
+            <i class="fa-solid fa-rotate-left"></i> Tarik ke Pool Kacab
+          </button>
+          <button class="btn-fu btn-fu-secondary" onclick="document.getElementById('modalRecallBySpv')?.remove()">Batal</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', html);
+}
+
+async function executeRecallBySpv() {
+  const spvName = document.getElementById('recallSpvSelect')?.value;
+  const mode = document.getElementById('recallSpvMode')?.value || 'unassigned_only';
+  if (!spvName) {
+    if (typeof showCustomAlert === 'function') showCustomAlert('Pilih SPV', 'Pilih SPV terlebih dahulu.', 'warning');
+    return;
+  }
+  document.getElementById('modalRecallBySpv')?.remove();
+  try {
+    const res = await fetch('/api/api_followup.php?action=recall_by_spv', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ spv_name: spvName, mode: mode })
+    });
+    const data = await res.json();
+    if (data && data.success) {
+      await initMasterDashboard();
+      if (typeof showCustomAlert === 'function') showCustomAlert('Berhasil Ditarik!', data.message, 'success');
+    } else {
+      if (typeof showCustomAlert === 'function') showCustomAlert('Gagal', data?.message || 'Gagal menarik database SPV.', 'danger');
+    }
+  } catch (e) { console.error('Recall SPV error', e); }
+}
+
+window.openSmartSpvDistributionModal = openSmartSpvDistributionModal;
+window.setSpvQuotaPill = setSpvQuotaPill;
+window.toggleSpvDistCheckbox = toggleSpvDistCheckbox;
+window.executeSmartSpvDistribution = executeSmartSpvDistribution;
+window.openRecallBySpvModal = openRecallBySpvModal;
+window.executeRecallBySpv = executeRecallBySpv;
 
 
 

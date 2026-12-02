@@ -84,6 +84,69 @@ function get_sales_list($spv = '') {
     return $salesList;
 }
 
+function normalize_spv_name($spv) {
+    $raw = trim((string)$spv);
+    if ($raw === '') return '';
+    $lower = strtolower($raw);
+    if (in_array($lower, ['all', 'semua', 'master', 'kacab'], true)) return '';
+    $clean = trim(preg_replace('/^(spv|supervisor|pak|bpk|bapak)\s+/i', '', $lower));
+    if (strpos($clean, 'ryan') !== false) return 'Pak Ryan';
+    if (strpos($clean, 'alvin') !== false) return 'Pak Alvin';
+    if (strpos($clean, 'riva') !== false) return 'Pak Riva';
+    return stripos($raw, 'pak ') === 0 ? ucwords($raw) : ('Pak ' . ucwords($clean ?: $raw));
+}
+
+function get_spv_list() {
+    $sales = get_sales_list();
+    $spvMap = [];
+    foreach ($sales as $s) {
+        $spvName = trim((string)($s['spv'] ?? ''));
+        if ($spvName === '' || strtolower($spvName) === 'umum') continue;
+        $norm = normalize_spv_name($spvName);
+        if (!isset($spvMap[$norm])) {
+            $spvMap[$norm] = [
+                'name' => $norm,
+                'sales_count' => 0,
+                'sales_ids' => []
+            ];
+        }
+        $spvMap[$norm]['sales_count']++;
+        $spvMap[$norm]['sales_ids'][] = (int)$s['id'];
+    }
+    if (empty($spvMap)) {
+        $spvMap = [
+            'Pak Ryan' => ['name' => 'Pak Ryan', 'sales_count' => 0, 'sales_ids' => []],
+            'Pak Alvin' => ['name' => 'Pak Alvin', 'sales_count' => 0, 'sales_ids' => []],
+            'Pak Riva' => ['name' => 'Pak Riva', 'sales_count' => 0, 'sales_ids' => []]
+        ];
+    }
+    return array_values($spvMap);
+}
+
+function build_spv_scope_clause($spvName) {
+    $normSpv = normalize_spv_name($spvName);
+    if ($normSpv === '') return ['', []];
+    $shortSpv = strtolower(trim(str_ireplace('Pak ', '', $normSpv)));
+    $spvSales = get_sales_list($normSpv);
+    $spvSalesIds = array_values(array_filter(array_map(fn($s) => (int)$s['id'], $spvSales), fn($id) => $id > 0));
+    $spvSalesNames = array_values(array_filter(array_map(fn($s) => strtolower(trim($s['name'] ?? '')), $spvSales), fn($n) => $n !== ''));
+
+    $parts = ["LOWER(TRIM(COALESCE(assigned_spv, ''))) = ?", "LOWER(TRIM(COALESCE(assigned_spv, ''))) = ?"];
+    $params = [strtolower($normSpv), $shortSpv];
+
+    if (!empty($spvSalesIds)) {
+        $idList = implode(',', $spvSalesIds);
+        $parts[] = "assigned_sales_id IN ($idList)";
+    }
+    if (!empty($spvSalesNames)) {
+        $ph = implode(',', array_fill(0, count($spvSalesNames), '?'));
+        $parts[] = "LOWER(TRIM(COALESCE(sales_fu, ''))) IN ($ph)";
+        foreach ($spvSalesNames as $sn) $params[] = $sn;
+    }
+
+    return ['(' . implode(' OR ', $parts) . ')', $params];
+}
+
 function sft_followup_sync_state_path() {
     $candidates = [dirname(__DIR__) . '/storage', dirname(__DIR__, 2) . '/storage', __DIR__];
     foreach ($candidates as $dir) {
@@ -412,18 +475,30 @@ if ($action === 'customers') {
         $params = array_merge($params, [$sTerm, $sTerm, $sTerm, $sTerm, $sTerm, $sTerm, $sTerm]);
     }
 
-    if ($sales_id === 'all') {
-        // If specific SPV view, show their team's leads + unassigned leads
-        if (!empty($spv) && strtolower($spv) !== 'semua' && strtolower($spv) !== 'all' && strtolower($spv) !== 'master') {
-            $spvSales = get_sales_list($spv);
-            $spvSalesIds = array_map(fn($s) => (int)$s['id'], $spvSales);
-            $spvSalesNames = array_map(fn($s) => "'" . addslashes($s['name']) . "'", $spvSales);
-            if (!empty($spvSalesIds)) {
-                $idList = implode(',', $spvSalesIds);
-                $nameList = implode(',', $spvSalesNames);
-                $where[] = "(assigned_sales_id IN ($idList) OR sales_fu IN ($nameList) OR assigned_sales_id IS NULL OR assigned_sales_id = 0)";
+    $spvFilter = isset($_GET['spv_filter']) ? trim($_GET['spv_filter']) : '';
+    $normLoginSpv = normalize_spv_name($spv);
+
+    // Strict SPV isolation: SPV can ONLY access leads allocated by Kacab to their team
+    if ($normLoginSpv !== '') {
+        list($spvClause, $spvParams) = build_spv_scope_clause($normLoginSpv);
+        if ($spvClause !== '') {
+            $where[] = $spvClause;
+            foreach ($spvParams as $sp) $params[] = $sp;
+        }
+    } elseif ($spvFilter !== '' && $spvFilter !== 'all') {
+        if ($spvFilter === 'unassigned_spv') {
+            $where[] = "(assigned_spv IS NULL OR assigned_spv = '') AND (assigned_sales_id IS NULL OR assigned_sales_id = 0) AND (sales_fu IS NULL OR sales_fu = '' OR sales_fu = '-' OR sales_fu = '0')";
+        } else {
+            list($spvClause, $spvParams) = build_spv_scope_clause($spvFilter);
+            if ($spvClause !== '') {
+                $where[] = $spvClause;
+                foreach ($spvParams as $sp) $params[] = $sp;
             }
         }
+    }
+
+    if ($sales_id === 'all') {
+        // Already scoped by SPV if SPV is logged in; Kacab sees all (or filtered by spvFilter)
     } elseif ($sales_id === 'unassigned') {
         $where[] = "(assigned_sales_id IS NULL OR assigned_sales_id = 0) AND (sales_fu IS NULL OR sales_fu = '' OR sales_fu = '-' OR sales_fu = '0')";
     } elseif ($sales_id !== '') {
@@ -490,6 +565,7 @@ if ($action === 'customers') {
         if ($sid > 0 && isset($salesMap[$sid])) {
             $c['sales_name'] = $salesMap[$sid]['name'];
             $c['sales_phone'] = $salesMap[$sid]['phone'];
+            $c['sales_spv'] = $salesMap[$sid]['spv'] ?? '';
         } elseif ($sFu !== '' && $sFu !== '-' && $sFu !== '0') {
             $cleanFu = strtolower($sFu);
             $matched = null;
@@ -498,7 +574,7 @@ if ($action === 'customers') {
             } else {
                 foreach ($salesList as $sl) {
                     $slName = strtolower($sl['name']);
-                    if (strpos($slName, $cleanFu) !== false || strpos($cleanFu, $slName) !== false) {
+                    if (preg_match('/\b' . preg_quote($slName, '/') . '\b/i', $cleanFu) || preg_match('/\b' . preg_quote($cleanFu, '/') . '\b/i', $slName)) {
                         $matched = $sl;
                         break;
                     }
@@ -506,13 +582,18 @@ if ($action === 'customers') {
             }
             $c['sales_name'] = $matched ? $matched['name'] : $sFu;
             $c['sales_phone'] = $matched ? $matched['phone'] : '';
+            $c['sales_spv'] = $matched ? ($matched['spv'] ?? '') : '';
             if ($matched && empty($c['assigned_sales_id'])) {
                 $c['assigned_sales_id'] = $matched['id'];
             }
         } else {
             $c['sales_name'] = 'Belum Ditugaskan';
             $c['sales_phone'] = '';
+            $c['sales_spv'] = '';
         }
+        $rawSpv = trim((string)($c['assigned_spv'] ?? ''));
+        $c['assigned_spv'] = $rawSpv !== '' ? normalize_spv_name($rawSpv) : '';
+        $c['effective_spv'] = $c['assigned_spv'] !== '' ? $c['assigned_spv'] : ($c['sales_spv'] !== '' ? normalize_spv_name($c['sales_spv']) : '');
         $src = $c['sync_source'] ?? '';
         $cat = $c['followup_category'] ?? '';
         $isRadar = ($src === 'pkb_excel_radar' || strpos($src, 'radar') !== false || strpos(strtolower($cat), 'radar') !== false);
@@ -537,23 +618,36 @@ if ($action === 'dashboard_analytics') {
     $filterCluster = isset($_GET['cluster']) ? trim($_GET['cluster']) : '';
     $filterClass = isset($_GET['priority_class']) ? strtoupper(trim($_GET['priority_class'])) : '';
     $filterType = isset($_GET['data_type']) ? trim($_GET['data_type']) : '';
+    $spv = isset($_GET['spv']) ? trim($_GET['spv']) : '';
+    $normSpv = normalize_spv_name($spv);
 
     // Clean up phantom/blank records from previous syncs if any
     try {
         followup_execute("DELETE FROM followup_customers WHERE name LIKE 'Pelanggan Toyota%' OR name = '-' OR name = 'NO DATA' OR customer_code LIKE 'CUST-KIRCON-%'");
     } catch (Exception $e) {}
 
-    // Fetch all synchronized customers
+    $dashWhereSql = '';
+    $dashParams = [];
+    if ($normSpv !== '') {
+        list($spvClause, $spvParams) = build_spv_scope_clause($normSpv);
+        if ($spvClause !== '') {
+            $dashWhereSql = "WHERE $spvClause";
+            $dashParams = $spvParams;
+        }
+    }
+
+    // Fetch synchronized customers (scoped to SPV if SPV view)
     $allCust = followup_query("
         SELECT id, customer_code, name, phone, car_model, last_car_model, car_age,
                recommended_model, cluster_name, priority, priority_class, district,
                connected, contacted, prospect, spk, remarks, sales_fu_status,
                reason_followup, followup_date, followup_status, sync_source,
-               vehicle_filter, cust_type, outlet_name, sales_fu, do_unit, all_spk, all_do,
+               vehicle_filter, cust_type, outlet_name, sales_fu, assigned_spv, do_unit, all_spk, all_do,
                data_type, customer_migration, vehicle_model_spk, vehicle_match
         FROM followup_customers
+        $dashWhereSql
         ORDER BY id ASC
-    ");
+    ", $dashParams);
 
     $allCust = is_array($allCust) ? $allCust : [];
 
@@ -854,9 +948,31 @@ if ($action === 'stats') {
     $sales_id = isset($_GET['sales_id']) ? trim($_GET['sales_id']) : '';
     $sales_name_param = isset($_GET['sales_name']) ? trim($_GET['sales_name']) : '';
     $db_source = isset($_GET['db_source']) ? trim($_GET['db_source']) : 'all';
+    $spv = isset($_GET['spv']) ? trim($_GET['spv']) : '';
+    $spvFilter = isset($_GET['spv_filter']) ? trim($_GET['spv_filter']) : '';
+    $normLoginSpv = normalize_spv_name($spv);
 
     $where = [];
     $params = [];
+
+    if ($normLoginSpv !== '') {
+        list($spvClause, $spvParams) = build_spv_scope_clause($normLoginSpv);
+        if ($spvClause !== '') {
+            $where[] = $spvClause;
+            foreach ($spvParams as $sp) $params[] = $sp;
+        }
+    } elseif ($spvFilter !== '' && $spvFilter !== 'all') {
+        if ($spvFilter === 'unassigned_spv') {
+            $where[] = "(assigned_spv IS NULL OR assigned_spv = '') AND (assigned_sales_id IS NULL OR assigned_sales_id = 0) AND (sales_fu IS NULL OR sales_fu = '' OR sales_fu = '-' OR sales_fu = '0')";
+        } else {
+            list($spvClause, $spvParams) = build_spv_scope_clause($spvFilter);
+            if ($spvClause !== '') {
+                $where[] = $spvClause;
+                foreach ($spvParams as $sp) $params[] = $sp;
+            }
+        }
+    }
+
     if ($sales_id !== '' && $sales_id !== 'all') {
         list($salesClause, $salesParams) = get_sales_filter_clause($sales_id, $sales_name_param);
         $where[] = $salesClause;
@@ -872,10 +988,11 @@ if ($action === 'stats') {
     } catch (Exception $e) {}
 
     $whereSql = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
-    $allCust = followup_query("SELECT id, followup_status, followup_category, assigned_sales_id, sync_source FROM followup_customers $whereSql", $params);
+    $allCust = followup_query("SELECT id, followup_status, followup_category, assigned_sales_id, assigned_spv, sales_fu, sync_source FROM followup_customers $whereSql", $params);
 
     $total = count($allCust);
     $unassigned = 0;
+    $unassignedSpv = 0;
     $byStatus = [
         'Belum Dihubungi' => 0,
         'Menunggu Respon' => 0,
@@ -885,8 +1002,54 @@ if ($action === 'stats') {
     ];
     $byCategory = [];
 
+    $allSalesRef = get_sales_list();
+    $salesToSpvRef = [];
+    foreach ($allSalesRef as $sr) {
+        $salesToSpvRef[(int)$sr['id']] = normalize_spv_name($sr['spv'] ?? '');
+    }
+
+    $spvBuckets = [];
+    foreach (get_spv_list() as $spvItem) {
+        $spvBuckets[$spvItem['name']] = [
+            'name' => $spvItem['name'],
+            'sales_count' => $spvItem['sales_count'],
+            'total_allocated' => 0,
+            'unassigned_to_sales' => 0,
+            'assigned_to_sales' => 0,
+            'processed_count' => 0,
+            'deal_count' => 0
+        ];
+    }
+
     foreach ($allCust as $c) {
-        if (empty($c['assigned_sales_id'])) $unassigned++;
+        $sid = (int)($c['assigned_sales_id'] ?? 0);
+        if ($sid <= 0) $unassigned++;
+        $cSpv = normalize_spv_name($c['assigned_spv'] ?? '');
+        if ($cSpv === '' && $sid > 0 && isset($salesToSpvRef[$sid])) {
+            $cSpv = $salesToSpvRef[$sid];
+        }
+        if ($cSpv === '' && $sid <= 0) {
+            $unassignedSpv++;
+        }
+        if ($cSpv !== '') {
+            if (!isset($spvBuckets[$cSpv])) {
+                $spvBuckets[$cSpv] = [
+                    'name' => $cSpv, 'sales_count' => 0,
+                    'total_allocated' => 0, 'unassigned_to_sales' => 0,
+                    'assigned_to_sales' => 0, 'processed_count' => 0, 'deal_count' => 0
+                ];
+            }
+            $spvBuckets[$cSpv]['total_allocated']++;
+            if ($sid > 0) {
+                $spvBuckets[$cSpv]['assigned_to_sales']++;
+            } else {
+                $spvBuckets[$cSpv]['unassigned_to_sales']++;
+            }
+            $stTmp = $c['followup_status'] ?: 'Belum Dihubungi';
+            if ($stTmp !== 'Belum Dihubungi') $spvBuckets[$cSpv]['processed_count']++;
+            if ($stTmp === 'Deal / Selesai') $spvBuckets[$cSpv]['deal_count']++;
+        }
+
         $st = $c['followup_status'] ?: 'Belum Dihubungi';
         if (isset($byStatus[$st])) $byStatus[$st]++;
         else $byStatus[$st] = 1;
@@ -896,7 +1059,7 @@ if ($action === 'stats') {
         $byCategory[$cat]++;
     }
 
-    $salesList = get_sales_list();
+    $salesList = $normLoginSpv !== '' ? get_sales_list($normLoginSpv) : get_sales_list();
     $salesPerformance = [];
     $readyForRefillSales = [];
 
@@ -939,9 +1102,11 @@ if ($action === 'stats') {
         'stats' => [
             'total' => $total,
             'unassigned' => $unassigned,
+            'unassigned_spv' => $unassignedSpv,
             'byStatus' => $byStatus,
             'byCategory' => $byCategory,
             'salesPerformance' => $salesPerformance,
+            'spvPerformance' => array_values($spvBuckets),
             'readyForRefillSales' => $readyForRefillSales
         ]
     ]);
@@ -1275,13 +1440,33 @@ if ($action === 'bulk_assign') {
     $customer_ids = $input['customer_ids'] ?? [];
     $sales_id = $input['sales_id'] ?? null;
     $auto_distribute = !empty($input['auto_distribute']);
+    $spv = trim((string)($input['spv'] ?? ''));
+    $role = strtolower(trim((string)($input['role'] ?? '')));
+    $normSpv = normalize_spv_name($spv);
+
+    if ($role === 'kacab' && !empty($sales_id) && $sales_id !== '0' && $sales_id !== 'unassign') {
+        echo json_encode(['success' => false, 'message' => 'Kacab hanya dapat membagikan database ke SPV, tidak langsung ke Sales.']);
+        exit;
+    }
 
     if (empty($customer_ids) || !is_array($customer_ids)) {
         echo json_encode(['success' => false, 'message' => 'Tidak ada customer yang dipilih']);
         exit;
     }
 
-    $salesList = get_sales_list();
+    // Strict SPV scope guard: SPV can only assign leads allocated to their team
+    if ($normSpv !== '') {
+        list($spvClause, $spvParams) = build_spv_scope_clause($normSpv);
+        $idListGuard = implode(',', array_map('intval', $customer_ids));
+        $allowedRows = followup_query("SELECT id FROM followup_customers WHERE id IN ($idListGuard) AND $spvClause", $spvParams);
+        $customer_ids = array_map(fn($r) => (int)$r['id'], is_array($allowedRows) ? $allowedRows : []);
+        if (empty($customer_ids)) {
+            echo json_encode(['success' => false, 'message' => 'Customer terpilih bukan bagian dari alokasi database tim SPV Anda.']);
+            exit;
+        }
+    }
+
+    $salesList = $normSpv !== '' ? get_sales_list($normSpv) : get_sales_list();
     if (empty($salesList)) {
         echo json_encode(['success' => false, 'message' => 'Tidak ada tim sales aktif']);
         exit;
@@ -2001,7 +2186,16 @@ if ($action === 'batch_update_customers') {
         $params[] = trim($input['notes']);
     }
 
-    // 9. Assign Sales PIC
+    // 9. Assign SPV (for Kacab) & Sales PIC (for SPV)
+    if (isset($input['assigned_spv']) && $input['assigned_spv'] !== '' && $input['assigned_spv'] !== 'ignore') {
+        if ($input['assigned_spv'] === 'unassign') {
+            $updates[] = "assigned_spv = NULL";
+        } else {
+            $normTargetSpv = normalize_spv_name($input['assigned_spv']);
+            $updates[] = "assigned_spv = ?";
+            $params[] = $normTargetSpv;
+        }
+    }
     if (isset($input['assigned_sales_id']) && $input['assigned_sales_id'] !== '' && $input['assigned_sales_id'] !== 'ignore') {
         if ($input['assigned_sales_id'] === '0' || $input['assigned_sales_id'] === 0 || $input['assigned_sales_id'] === 'unassign') {
             $updates[] = "assigned_sales_id = 0";
@@ -2412,13 +2606,21 @@ if ($action === 'distribute_quota') {
     $quota_per_sales = (int)($input['quota_per_sales'] ?? 50); // 50, 100, etc. (or 0 for divide evenly)
     $category = trim($input['category'] ?? 'all');
     $only_unassigned = !isset($input['only_unassigned']) || !empty($input['only_unassigned']);
+    $spv = trim((string)($input['spv'] ?? ''));
+    $role = strtolower(trim((string)($input['role'] ?? '')));
+    $normSpv = normalize_spv_name($spv);
+
+    if ($role === 'kacab') {
+        echo json_encode(['success' => false, 'message' => 'Kacab hanya dapat membagikan database ke SPV. Silakan gunakan tombol Bagi Kuota ke SPV.']);
+        exit;
+    }
 
     if (empty($selected_sales_ids) || !is_array($selected_sales_ids)) {
         echo json_encode(['success' => false, 'message' => 'Pilih minimal 1 wiraniaga penerima leads']);
         exit;
     }
 
-    $salesList = get_sales_list();
+    $salesList = $normSpv !== '' ? get_sales_list($normSpv) : get_sales_list();
     $salesMap = [];
     foreach ($salesList as $s) {
         $salesMap[$s['id']] = $s;
@@ -2462,6 +2664,13 @@ if ($action === 'distribute_quota') {
 
     if ($only_unassigned) {
         $where[] = "(assigned_sales_id IS NULL OR assigned_sales_id = 0) AND (sales_fu IS NULL OR sales_fu = '' OR sales_fu = '-' OR sales_fu = '0' OR sales_fu = 'Belum Ditugaskan')";
+    }
+
+    if ($normSpv !== '') {
+        $shortSpv = strtolower(trim(str_ireplace('Pak ', '', $normSpv)));
+        $where[] = "(LOWER(TRIM(COALESCE(assigned_spv, ''))) = ? OR LOWER(TRIM(COALESCE(assigned_spv, ''))) = ?)";
+        $params[] = strtolower($normSpv);
+        $params[] = $shortSpv;
     }
 
     if ($category !== '' && $category !== 'all') {
@@ -2523,7 +2732,9 @@ if ($action === 'distribute_quota') {
     if ($totalAvailable === 0) {
         $msg = $excludedCount > 0
             ? "Tidak ada data leads yang dapat dibagikan karena semua data ($excludedCount data) cocok dengan filter pengecualian."
-            : "Tidak ada data leads yang tersedia untuk dibagikan. Semua data mungkin sudah memiliki sales PIC.";
+            : ($normSpv !== ''
+                ? "Belum ada sisa database yang dibagikan oleh Kacab ke tim $normSpv. Silakan minta Kacab untuk membagikan kuota database ke SPV terlebih dahulu."
+                : "Tidak ada data leads yang tersedia untuk dibagikan. Semua data mungkin sudah memiliki sales PIC.");
         echo json_encode(['success' => false, 'message' => $msg]);
         exit;
     }
@@ -2607,13 +2818,15 @@ if ($action === 'add_more_leads_to_sales') {
     $sales_id = (int)($input['sales_id'] ?? 0);
     $quota = (int)($input['quota'] ?? 50);
     $category = trim($input['category'] ?? 'all');
+    $spv = trim((string)($input['spv'] ?? ''));
+    $normSpv = normalize_spv_name($spv);
 
     if (!$sales_id) {
         echo json_encode(['success' => false, 'message' => 'Sales ID tidak valid']);
         exit;
     }
 
-    $salesList = get_sales_list();
+    $salesList = $normSpv !== '' ? get_sales_list($normSpv) : get_sales_list();
     $targetSales = null;
     foreach ($salesList as $s) {
         if ($s['id'] === $sales_id) {
@@ -2623,13 +2836,20 @@ if ($action === 'add_more_leads_to_sales') {
     }
 
     if (!$targetSales) {
-        echo json_encode(['success' => false, 'message' => 'Sales tidak ditemukan']);
+        echo json_encode(['success' => false, 'message' => 'Sales tidak ditemukan atau bukan anggota tim SPV Anda']);
         exit;
     }
 
-    // Get unassigned leads
+    // Get unassigned leads (scoped to SPV if SPV view)
     $where = ["(assigned_sales_id IS NULL OR assigned_sales_id = 0)"];
     $params = [];
+
+    if ($normSpv !== '') {
+        $shortSpv = strtolower(trim(str_ireplace('Pak ', '', $normSpv)));
+        $where[] = "(LOWER(TRIM(COALESCE(assigned_spv, ''))) = ? OR LOWER(TRIM(COALESCE(assigned_spv, ''))) = ?)";
+        $params[] = strtolower($normSpv);
+        $params[] = $shortSpv;
+    }
 
     if ($category !== '' && $category !== 'all') {
         $where[] = "followup_category = ?";
@@ -2641,7 +2861,10 @@ if ($action === 'add_more_leads_to_sales') {
 
     $totalFound = count($unassignedLeads);
     if ($totalFound === 0) {
-        echo json_encode(['success' => false, 'message' => 'Tidak ada sisa leads unassigned di database. Silakan impor data baru terlebih dahulu.']);
+        $msg = $normSpv !== ''
+            ? "Tidak ada sisa leads yang dibagikan Kacab untuk tim $normSpv."
+            : 'Tidak ada sisa leads unassigned di database. Silakan impor data baru terlebih dahulu.';
+        echo json_encode(['success' => false, 'message' => $msg]);
         exit;
     }
 
@@ -2677,6 +2900,291 @@ if ($action === 'add_more_leads_to_sales') {
         'wa_url' => $waUrl
     ]);
     exit;
+}
+
+// -------------------------------------------------------------
+// ROUTE: GET /api_followup.php?action=spv_list
+// Returns list of SPVs with their team size and allocated leads count
+// -------------------------------------------------------------
+if ($action === 'spv_list') {
+    $spvs = get_spv_list();
+    $rows = followup_query("SELECT assigned_spv, assigned_sales_id, followup_status FROM followup_customers");
+    $rows = is_array($rows) ? $rows : [];
+
+    $salesToSpv = [];
+    foreach (get_sales_list() as $s) {
+        $salesToSpv[(int)$s['id']] = normalize_spv_name($s['spv'] ?? '');
+    }
+
+    $unassignedSpvCount = 0;
+    $statsBySpv = [];
+    foreach ($spvs as $spvItem) {
+        $statsBySpv[$spvItem['name']] = [
+            'name' => $spvItem['name'],
+            'sales_count' => $spvItem['sales_count'],
+            'total_allocated' => 0,
+            'unassigned_to_sales' => 0,
+            'assigned_to_sales' => 0,
+            'processed_count' => 0,
+            'deal_count' => 0
+        ];
+    }
+
+    foreach ($rows as $r) {
+        $sid = (int)($r['assigned_sales_id'] ?? 0);
+        $spvName = normalize_spv_name($r['assigned_spv'] ?? '');
+        if ($spvName === '' && $sid > 0 && isset($salesToSpv[$sid])) {
+            $spvName = $salesToSpv[$sid];
+        }
+        if ($spvName === '') {
+            $unassignedSpvCount++;
+            continue;
+        }
+        if (!isset($statsBySpv[$spvName])) {
+            $statsBySpv[$spvName] = [
+                'name' => $spvName, 'sales_count' => 0,
+                'total_allocated' => 0, 'unassigned_to_sales' => 0,
+                'assigned_to_sales' => 0, 'processed_count' => 0, 'deal_count' => 0
+            ];
+        }
+        $statsBySpv[$spvName]['total_allocated']++;
+        if ($sid > 0) $statsBySpv[$spvName]['assigned_to_sales']++;
+        else $statsBySpv[$spvName]['unassigned_to_sales']++;
+
+        $st = $r['followup_status'] ?: 'Belum Dihubungi';
+        if ($st !== 'Belum Dihubungi') $statsBySpv[$spvName]['processed_count']++;
+        if ($st === 'Deal / Selesai') $statsBySpv[$spvName]['deal_count']++;
+    }
+
+    echo json_encode([
+        'success' => true,
+        'unassigned_spv_count' => $unassignedSpvCount,
+        'data' => array_values($statsBySpv)
+    ]);
+    exit;
+}
+
+// -------------------------------------------------------------
+// ROUTE: POST /api_followup.php?action=distribute_to_spv
+// Kacab-only: distributes unassigned pool leads to selected SPVs
+// -------------------------------------------------------------
+if ($action === 'distribute_to_spv') {
+    $input = get_json_input();
+    $selected_spvs = $input['spv_names'] ?? [];
+    $quota_per_spv = (int)($input['quota_per_spv'] ?? 200); // 0 = divide evenly
+    $category = trim($input['category'] ?? 'all');
+    $exclude_keywords = $input['exclude_keywords'] ?? '';
+
+    if (empty($selected_spvs) || !is_array($selected_spvs)) {
+        echo json_encode(['success' => false, 'message' => 'Pilih minimal 1 SPV penerima database']);
+        exit;
+    }
+
+    $targetSpvs = array_values(array_unique(array_filter(array_map('normalize_spv_name', $selected_spvs))));
+    if (empty($targetSpvs)) {
+        echo json_encode(['success' => false, 'message' => 'Daftar SPV tidak valid']);
+        exit;
+    }
+
+    $excludeList = [];
+    if (is_string($exclude_keywords) && trim($exclude_keywords) !== '') {
+        foreach (explode(',', $exclude_keywords) as $p) {
+            $p = trim(strtolower($p));
+            if ($p !== '') $excludeList[] = $p;
+        }
+    }
+
+    $where = [
+        "(assigned_spv IS NULL OR assigned_spv = '')",
+        "(assigned_sales_id IS NULL OR assigned_sales_id = 0)",
+        "(sales_fu IS NULL OR sales_fu = '' OR sales_fu = '-' OR sales_fu = '0' OR sales_fu = 'Belum Ditugaskan')"
+    ];
+    $params = [];
+    if ($category !== '' && $category !== 'all') {
+        $where[] = "followup_category = ?";
+        $params[] = $category;
+    }
+    $whereSql = "WHERE " . implode(" AND ", $where);
+
+    $rawLeads = followup_query("
+        SELECT id, name, phone, car_model, notes
+        FROM followup_customers
+        $whereSql
+        ORDER BY
+          (CASE WHEN (followup_status = 'Belum Dihubungi' OR followup_status IS NULL OR followup_status = '') THEN 0 ELSE 1 END) ASC,
+          id DESC
+    ", $params);
+
+    $excludedCount = 0;
+    $availableLeads = [];
+    $seenPhones = [];
+    foreach ($rawLeads as $l) {
+        $cleanPhone = clean_phone_number($l['phone'] ?? '');
+        if ($cleanPhone !== '' && isset($seenPhones[$cleanPhone])) continue;
+
+        if (!empty($excludeList)) {
+            $haystack = strtolower(($l['name'] ?? '') . ' ' . ($l['car_model'] ?? '') . ' ' . ($l['notes'] ?? ''));
+            $skip = false;
+            foreach ($excludeList as $kw) {
+                if (strpos($haystack, $kw) !== false) { $skip = true; break; }
+            }
+            if ($skip) { $excludedCount++; continue; }
+        }
+        if ($cleanPhone !== '') $seenPhones[$cleanPhone] = true;
+        $availableLeads[] = $l;
+    }
+
+    $totalAvailable = count($availableLeads);
+    if ($totalAvailable === 0) {
+        echo json_encode(['success' => false, 'message' => 'Tidak ada sisa database di Pool Kacab untuk dibagikan ke SPV.']);
+        exit;
+    }
+
+    $numSpvs = count($targetSpvs);
+    if ($quota_per_spv <= 0) {
+        $quota_per_spv = (int)ceil($totalAvailable / $numSpvs);
+    }
+
+    $leadIndex = 0;
+    $totalAssigned = 0;
+    $breakdown = [];
+
+    foreach ($targetSpvs as $spvName) {
+        $idsForSpv = [];
+        for ($k = 0; $k < $quota_per_spv && $leadIndex < $totalAvailable; $k++) {
+            $idsForSpv[] = (int)$availableLeads[$leadIndex]['id'];
+            $leadIndex++;
+            $totalAssigned++;
+        }
+        if (!empty($idsForSpv)) {
+            global $is_mysql, $conn;
+            foreach (array_chunk($idsForSpv, 250) as $chunk) {
+                $idList = implode(',', $chunk);
+                if ($is_mysql && $conn) {
+                    $escSpv = $conn->real_escape_string($spvName);
+                    $conn->query("UPDATE followup_customers SET assigned_spv = '$escSpv' WHERE id IN ($idList)");
+                } else {
+                    $ph = implode(',', array_fill(0, count($chunk), '?'));
+                    followup_execute("UPDATE followup_customers SET assigned_spv = ? WHERE id IN ($ph)", array_merge([$spvName], $chunk));
+                }
+            }
+            followup_execute("
+                INSERT INTO followup_logs (customer_id, sales_id, sales_name, action_type, note)
+                VALUES (?, NULL, ?, 'spv_quota_assigned', ?)
+            ", [$idsForSpv[0], $spvName, "Kacab membagikan " . count($idsForSpv) . " database ke SPV $spvName"]);
+        }
+        $breakdown[] = [
+            'spv_name' => $spvName,
+            'assigned_count' => count($idsForSpv)
+        ];
+    }
+
+    echo json_encode([
+        'success' => true,
+        'message' => "Berhasil membagikan total $totalAssigned database dari Pool Kacab ke $numSpvs SPV terpilih.",
+        'total_assigned' => $totalAssigned,
+        'excluded_count' => $excludedCount,
+        'breakdown' => $breakdown
+    ]);
+    exit;
+}
+
+// -------------------------------------------------------------
+// ROUTE: POST /api_followup.php?action=bulk_assign_spv
+// Kacab-only: assign/auto-distribute/unassign selected rows to SPV
+// -------------------------------------------------------------
+if ($action === 'bulk_assign_spv') {
+    $input = get_json_input();
+    $customer_ids = $input['customer_ids'] ?? [];
+    $spv_name = trim((string)($input['spv_name'] ?? ''));
+    $auto_distribute = !empty($input['auto_distribute']);
+
+    if (empty($customer_ids) || !is_array($customer_ids)) {
+        echo json_encode(['success' => false, 'message' => 'Tidak ada customer yang dipilih']);
+        exit;
+    }
+
+    $ids = array_values(array_unique(array_filter(array_map('intval', $customer_ids), fn($v) => $v > 0)));
+    if (empty($ids)) {
+        echo json_encode(['success' => false, 'message' => 'ID customer tidak valid']);
+        exit;
+    }
+
+    if ($auto_distribute) {
+        $spvList = array_map(fn($x) => $x['name'], get_spv_list());
+        $numSpv = count($spvList);
+        if ($numSpv === 0) {
+            echo json_encode(['success' => false, 'message' => 'Tidak ada SPV aktif']);
+            exit;
+        }
+        for ($i = 0; $i < count($ids); $i++) {
+            $cid = $ids[$i];
+            $targetSpv = $spvList[$i % $numSpv];
+            followup_execute("UPDATE followup_customers SET assigned_spv = ? WHERE id = ?", [$targetSpv, $cid]);
+        }
+        echo json_encode(['success' => true, 'message' => count($ids) . " customer berhasil dibagi rata ke $numSpv SPV."]);
+        exit;
+    }
+
+    if ($spv_name === '' || $spv_name === '0' || $spv_name === 'unassign') {
+        $idList = implode(',', $ids);
+        followup_execute("UPDATE followup_customers SET assigned_spv = NULL, assigned_sales_id = 0, sales_fu = '', is_orphan = 1 WHERE id IN ($idList)");
+        echo json_encode(['success' => true, 'message' => count($ids) . " customer berhasil ditarik kembali ke Pool Pusat Kacab."]);
+        exit;
+    }
+
+    $normSpv = normalize_spv_name($spv_name);
+    $idList = implode(',', $ids);
+    followup_execute("UPDATE followup_customers SET assigned_spv = ? WHERE id IN ($idList)", [$normSpv]);
+    echo json_encode(['success' => true, 'message' => count($ids) . " customer berhasil dibagikan ke SPV $normSpv."]);
+    exit;
+}
+
+// -------------------------------------------------------------
+// ROUTE: POST /api_followup.php?action=recall_by_spv
+// Kacab-only: recall unallocated/uncontacted leads from a specific SPV back to Kacab pool
+// -------------------------------------------------------------
+if ($action === 'recall_by_spv') {
+    $input = get_json_input();
+    $spv_name = normalize_spv_name($input['spv_name'] ?? '');
+    $mode = trim($input['mode'] ?? 'unassigned_only'); // unassigned_only | uncontacted_all | force_all
+
+    if ($spv_name === '') {
+        echo json_encode(['success' => false, 'message' => 'Pilih SPV terlebih dahulu']);
+        exit;
+    }
+
+    $shortSpv = strtolower(trim(str_ireplace('Pak ', '', $spv_name)));
+    $baseWhere = "(LOWER(TRIM(COALESCE(assigned_spv, ''))) = ? OR LOWER(TRIM(COALESCE(assigned_spv, ''))) = ?)";
+    $params = [strtolower($spv_name), $shortSpv];
+
+    if ($mode === 'unassigned_only') {
+        $whereSql = "$baseWhere AND (assigned_sales_id IS NULL OR assigned_sales_id = 0)";
+        $rows = followup_query("SELECT id FROM followup_customers WHERE $whereSql", $params);
+        $cnt = is_array($rows) ? count($rows) : 0;
+        if ($cnt > 0) {
+            followup_execute("UPDATE followup_customers SET assigned_spv = NULL WHERE $whereSql", $params);
+        }
+        echo json_encode(['success' => true, 'recalled' => $cnt, 'message' => "Berhasil menarik $cnt database yang belum dibagi ke sales dari $spv_name kembali ke Pool Kacab."]);
+        exit;
+    } elseif ($mode === 'uncontacted_all') {
+        $whereSql = "$baseWhere AND (followup_status = 'Belum Dihubungi' OR followup_status IS NULL OR followup_status = '')";
+        $rows = followup_query("SELECT id FROM followup_customers WHERE $whereSql", $params);
+        $cnt = is_array($rows) ? count($rows) : 0;
+        if ($cnt > 0) {
+            followup_execute("UPDATE followup_customers SET assigned_spv = NULL, assigned_sales_id = 0, sales_fu = '' WHERE $whereSql", $params);
+        }
+        echo json_encode(['success' => true, 'recalled' => $cnt, 'message' => "Berhasil menarik $cnt database Belum Di-FU dari $spv_name kembali ke Pool Kacab."]);
+        exit;
+    } else {
+        $rows = followup_query("SELECT id FROM followup_customers WHERE $baseWhere", $params);
+        $cnt = is_array($rows) ? count($rows) : 0;
+        if ($cnt > 0) {
+            followup_execute("UPDATE followup_customers SET assigned_spv = NULL, assigned_sales_id = 0, sales_fu = '' WHERE $baseWhere", $params);
+        }
+        echo json_encode(['success' => true, 'recalled' => $cnt, 'message' => "Seluruh $cnt database milik $spv_name berhasil ditarik kembali ke Pool Kacab."]);
+        exit;
+    }
 }
 
 // Default response (only if called directly)
