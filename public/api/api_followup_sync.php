@@ -194,6 +194,11 @@ function sft_build_sales_matcher() {
     if (isset($salesLookup['yeni']) && !isset($salesLookup['yenni'])) $salesLookup['yenni'] = $salesLookup['yeni'];
     if (isset($salesLookup['egi']) && !isset($salesLookup['egy'])) $salesLookup['egy'] = $salesLookup['egi'];
     if (isset($salesLookup['egy']) && !isset($salesLookup['egi'])) $salesLookup['egi'] = $salesLookup['egy'];
+    if (isset($salesLookup['egy'])) {
+        $salesLookup['regyawan kurnia'] = $salesLookup['egy'];
+        $salesLookup['regyawan'] = $salesLookup['egy'];
+        $salesLookup['regy'] = $salesLookup['egy'];
+    }
     if (isset($salesLookup['fadil']) && !isset($salesLookup['fadhil'])) $salesLookup['fadhil'] = $salesLookup['fadil'];
     if (isset($salesLookup['fadhil']) && !isset($salesLookup['fadil'])) $salesLookup['fadil'] = $salesLookup['fadhil'];
 
