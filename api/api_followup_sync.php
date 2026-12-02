@@ -205,17 +205,17 @@ function sft_build_sales_matcher() {
         if (isset($salesLookup[$lower])) {
             return [$salesLookup[$lower]['id'], $salesLookup[$lower]['name']];
         }
-        foreach ($salesDbRows as $s) {
-            $sName = strtolower(trim($s['nama_lengkap'] ?? ''));
-            if ($sName && (strpos($sName, $lower) !== false || strpos($lower, $sName) !== false)) {
-                return [(int)$s['id'], $s['nama_lengkap']];
-            }
-        }
         $words = preg_split('/\s+/', $lower);
         foreach ($words as $w) {
             $w = trim($w);
             if (strlen($w) >= 3 && isset($salesLookup[$w])) {
                 return [$salesLookup[$w]['id'], $salesLookup[$w]['name']];
+            }
+        }
+        foreach ($salesDbRows as $s) {
+            $sName = strtolower(trim($s['nama_lengkap'] ?? ''));
+            if ($sName && (preg_match('/\b' . preg_quote($sName, '/') . '/i', $lower) || preg_match('/\b' . preg_quote($lower, '/') . '/i', $sName))) {
+                return [(int)$s['id'], $s['nama_lengkap']];
             }
         }
         return [null, $raw];
