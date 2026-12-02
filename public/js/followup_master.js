@@ -1297,6 +1297,61 @@ function renderQuotaRefillNotification(readySales) {
   const bar = document.getElementById('quotaRefillNotificationBar');
   if (!bar) return;
 
+  if (isKacabPortal()) {
+    const spvPerf = masterState.stats?.spvPerformance || masterState.spvList || [];
+    const poolCount = masterState.stats?.unassigned_spv ?? masterState.unassignedSpvCount ?? 0;
+    if (!spvPerf || spvPerf.length === 0) {
+      bar.style.display = 'none';
+      bar.innerHTML = '';
+      return;
+    }
+    let spvCardsHtml = '';
+    spvPerf.forEach(spv => {
+      const alloc = spv.total_allocated || 0;
+      const unass = spv.unassigned_to_sales || 0;
+      const proc = spv.processed_count || 0;
+      const deal = spv.deal_count || 0;
+      spvCardsHtml += `
+        <div style="background:#ffffff; border:1.5px solid #bfdbfe; border-radius:12px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 2px 8px rgba(30,64,175,0.06);">
+          <div>
+            <div style="font-weight:800; color:#0f172a; font-size:13px; display:flex; align-items:center; gap:6px;">
+              <i class="fa-solid fa-user-tie" style="color:#1d4ed8;"></i> ${escapeHtml(spv.name)}
+              <span style="font-size:10px; font-weight:700; color:#1d4ed8; background:#eff6ff; padding:2px 7px; border-radius:9999px;">${spv.sales_count || 0} Sales</span>
+            </div>
+            <div style="font-size:11px; color:#475569; margin-top:4px; line-height:1.4;">
+              Alokasi: <strong>${alloc.toLocaleString('id-ID')}</strong> &middot; Belum dibagi SPV: <strong style="color:#d97706;">${unass.toLocaleString('id-ID')}</strong><br>
+              Sudah Di-FU: <strong style="color:#0284c7;">${proc.toLocaleString('id-ID')}</strong> &middot; Deal/SPK: <strong style="color:#16a34a;">${deal.toLocaleString('id-ID')}</strong>
+            </div>
+          </div>
+          <button class="btn-fu btn-fu-crimson" style="padding:6px 10px; font-size:11px; border-radius:8px; white-space:nowrap;" onclick="openSmartSpvDistributionModal()">
+            <i class="fa-solid fa-sitemap"></i> Bagi Kuota
+          </button>
+        </div>
+      `;
+    });
+
+    bar.style.display = 'block';
+    bar.innerHTML = `
+      <div style="background:linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border:1.5px solid #93c5fd; border-radius:16px; padding:14px 18px; box-shadow:0 4px 15px rgba(30,64,175,0.08);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:36px; height:36px; border-radius:10px; background:#1d4ed8; color:#ffffff; display:flex; align-items:center; justify-content:center; font-size:16px;">
+              <i class="fa-solid fa-sitemap"></i>
+            </div>
+            <div>
+              <div style="font-size:13px; font-weight:900; color:#1e3a8a;">Distribusi Database Kacab &rarr; SPV (Pool Pusat: ${poolCount.toLocaleString('id-ID')} Data)</div>
+              <div style="font-size:11px; color:#1d4ed8; font-weight:600;">Kacab membagikan kuota ke SPV, lalu masing-masing SPV membagikannya ke tim sales-nya.</div>
+            </div>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:10px;">
+          ${spvCardsHtml}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
   if (!readySales || readySales.length === 0) {
     bar.style.display = 'none';
     bar.innerHTML = '';
