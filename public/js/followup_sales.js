@@ -163,21 +163,21 @@ function initFollowupTabs() {
 
           <!-- Hero KPI Mini Chips (Interactive Click to Filter) -->
           <div class="hero-kpi-grid">
-            <div class="hero-kpi-chip active-kpi" id="kpiChipAll" style="cursor:pointer;" onclick="handleStatusFilter('all')" title="Klik untuk menampilkan semua database">
+            <div class="hero-kpi-chip active-kpi" id="kpiChipAll" style="cursor:pointer;" onclick="handleStatusFilter('all')" title="Klik untuk menampilkan total database">
               <div class="num" id="heroTotalCount">0</div>
-              <div class="lbl">Semua Database</div>
+              <div class="lbl">Total Database</div>
             </div>
             <div class="hero-kpi-chip" id="kpiChipBelum" style="background:rgba(239,68,68,0.12); border-color:rgba(239,68,68,0.3); cursor:pointer;" onclick="handleStatusFilter('Belum Dihubungi')" title="Klik untuk melihat database belum dihubungi">
               <div class="num" style="color:#ef4444;" id="heroPendingCount">0</div>
               <div class="lbl">Belum Dihubungi</div>
             </div>
-            <div class="hero-kpi-chip" id="kpiChipWaiting" style="background:rgba(245,158,11,0.15); border-color:rgba(245,158,11,0.3); cursor:pointer;" onclick="handleStatusFilter('Menunggu Respon')" title="Klik untuk melihat database menunggu respon">
-              <div class="num" style="color:#fbbf24;" id="heroWaitingCount">0</div>
-              <div class="lbl">Menunggu Respon</div>
+            <div class="hero-kpi-chip" id="kpiChipSudah" style="background:rgba(59,130,246,0.15); border-color:rgba(59,130,246,0.3); cursor:pointer;" onclick="handleStatusFilter('sudah_fu')" title="Klik untuk melihat database sudah dihubungi">
+              <div class="num" style="color:#93c5fd;" id="heroFollowedCount">0</div>
+              <div class="lbl">Sudah Dihubungi</div>
             </div>
-            <div class="hero-kpi-chip" id="kpiChipInterested" style="background:rgba(59,130,246,0.15); border-color:rgba(59,130,246,0.3); cursor:pointer;" onclick="handleStatusFilter('Tertarik / Jadwal Servis')" title="Klik untuk melihat prospek tertarik">
-              <div class="num" style="color:#93c5fd;" id="heroInterestedCount">0</div>
-              <div class="lbl">Tertarik / Servis</div>
+            <div class="hero-kpi-chip" id="kpiChipSpk" style="background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.35); cursor:pointer;" onclick="handleStatusFilter('spk')" title="Klik untuk melihat customer SPK / Deal">
+              <div class="num" style="color:#34d399;" id="heroSpkCount">0</div>
+              <div class="lbl">SPK</div>
             </div>
           </div>
         </div>
@@ -726,7 +726,7 @@ function updateHeroStats() {
   const followedUp = total - pending;
   const waiting = list.filter(c => c.followup_status === 'Menunggu Respon').length;
   const interested = list.filter(c => c.followup_status === 'Tertarik / Jadwal Servis').length;
-  const deal = list.filter(c => c.followup_status === 'Deal / Selesai').length;
+  const deal = list.filter(c => String(c.spk).toUpperCase() === 'TRUE' || c.followup_status === 'Deal / Selesai' || (c.remarks && (c.remarks.toLowerCase().includes('spk') || c.remarks.toLowerCase().includes('sudah do')))).length;
   const rejected = list.filter(c => c.followup_status === 'Tidak Tertarik' || c.remarks === 'Customer menolak').length;
 
   const elTotal = document.getElementById('heroTotalCount');
@@ -734,6 +734,7 @@ function updateHeroStats() {
   const elWaiting = document.getElementById('heroWaitingCount');
   const elFollowed = document.getElementById('heroFollowedCount');
   const elInterested = document.getElementById('heroInterestedCount');
+  const elSpk = document.getElementById('heroSpkCount');
   const badgeMyTasks = document.getElementById('badgeMyTasksCount');
 
   if (elTotal) elTotal.textContent = total;
@@ -741,6 +742,7 @@ function updateHeroStats() {
   if (elWaiting) elWaiting.textContent = waiting;
   if (elFollowed) elFollowed.textContent = followedUp;
   if (elInterested) elInterested.textContent = interested;
+  if (elSpk) elSpk.textContent = deal;
   if (badgeMyTasks) badgeMyTasks.textContent = total;
 
   // Filter Tab Badges
@@ -833,8 +835,9 @@ function handleStatusFilter(status, btn) {
   document.querySelectorAll('.hero-kpi-chip').forEach(c => c.classList.remove('active-kpi'));
   if (status === 'all') document.getElementById('kpiChipAll')?.classList.add('active-kpi');
   else if (status === 'belum_fu' || status === 'Belum Dihubungi') document.getElementById('kpiChipBelum')?.classList.add('active-kpi');
-  else if (status === 'Menunggu Respon') document.getElementById('kpiChipWaiting')?.classList.add('active-kpi');
   else if (status === 'sudah_fu') document.getElementById('kpiChipSudah')?.classList.add('active-kpi');
+  else if (status === 'spk' || status === 'Deal / Selesai') document.getElementById('kpiChipSpk')?.classList.add('active-kpi');
+  else if (status === 'Menunggu Respon') document.getElementById('kpiChipWaiting')?.classList.add('active-kpi');
   else if (status === 'Tertarik / Jadwal Servis') document.getElementById('kpiChipInterested')?.classList.add('active-kpi');
 
   // Sync Status Select dropdown
@@ -886,6 +889,8 @@ function renderCustomerCards(preserveRenderLimit = false) {
       list = list.filter(c => c.followup_status === 'Menunggu Respon' || (c.remarks && c.remarks.toLowerCase().includes('menunggu')));
     } else if (followupState.activeStatus === 'sudah_fu') {
       list = list.filter(c => c.followup_status && c.followup_status !== 'Belum Dihubungi' && c.followup_status !== 'belum_fu');
+    } else if (followupState.activeStatus === 'spk') {
+      list = list.filter(c => String(c.spk).toUpperCase() === 'TRUE' || c.followup_status === 'Deal / Selesai' || (c.remarks && (c.remarks.toLowerCase().includes('spk') || c.remarks.toLowerCase().includes('sudah do'))));
     } else if (followupState.activeStatus === 'Tidak Tertarik') {
       list = list.filter(c => c.followup_status === 'Tidak Tertarik' || c.remarks === 'Customer menolak');
     } else {
