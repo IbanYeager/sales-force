@@ -146,14 +146,14 @@ function sft_parse_sheet_bool($val) {
 
 function sft_derive_followup_state($connFlag, $contFlag, $prospFlag, $spkFlag, $remarks, $doUnit = 'FALSE') {
     $remLower = strtolower(trim((string)$remarks));
-    if ($doUnit === 'TRUE' || $spkFlag === 'TRUE' || strpos($remLower, 'spk berhasil') !== false) {
+    if ($doUnit === 'TRUE' || $spkFlag === 'TRUE' || strpos($remLower, 'spk berhasil') !== false || strpos($remLower, 'baru spk') !== false || strpos($remLower, 'sudah do') !== false) {
         return 'Deal / Selesai';
+    }
+    if (strpos($remLower, 'tidak jadi beli') !== false || strpos($remLower, 'customer menolak') !== false || strpos($remLower, 'customer tidak aktif') !== false || strpos($remLower, 'batal') !== false) {
+        return 'Tidak Tertarik';
     }
     if ($remLower === 'customer tertarik' || $prospFlag === 'TRUE') {
         return 'Tertarik / Jadwal Servis';
-    }
-    if ($remLower === 'customer menolak' || $remLower === 'customer tidak aktif') {
-        return 'Tidak Tertarik';
     }
     if ($remLower === 'customer janjian' || $remLower === 'customer pending' || $remLower === 'menunggu respon' || $remLower === 'customer tidak diangkat' || $contFlag === 'TRUE' || $connFlag === 'TRUE') {
         return 'Menunggu Respon';
@@ -211,13 +211,11 @@ function sft_build_sales_matcher() {
                 return [(int)$s['id'], $s['nama_lengkap']];
             }
         }
-        $firstWord = explode(' ', $lower)[0] ?? '';
-        if ($firstWord && strlen($firstWord) >= 3) {
-            foreach ($salesDbRows as $s) {
-                $sFirst = explode(' ', strtolower(trim($s['nama_lengkap'] ?? '')))[0] ?? '';
-                if ($sFirst === $firstWord) {
-                    return [(int)$s['id'], $s['nama_lengkap']];
-                }
+        $words = preg_split('/\s+/', $lower);
+        foreach ($words as $w) {
+            $w = trim($w);
+            if (strlen($w) >= 3 && isset($salesLookup[$w])) {
+                return [$salesLookup[$w]['id'], $salesLookup[$w]['name']];
             }
         }
         return [null, $raw];
@@ -228,7 +226,7 @@ function sft_build_sales_matcher() {
  * Reusable Bidirectional Google Sheet -> Salesforce Sync Engine
  * Supports full sync (manual) and fast throttled hash-diff auto-sync (clears/deletes reflected 100%).
  */
-function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSec = 6) {
+function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSec = 6, $replaceAssignments = false) {
     global $is_mysql, $sqlite_pdo, $conn;
 
     $state = sft_load_sync_state();
@@ -564,11 +562,11 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
             } else {
                 $prevHadSalesFu = ($prevSnap !== null && trim((string)($prevSnap[7] ?? '')) !== '');
                 $wasFollowedNowCleared = ($dbStatus !== 'Belum Dihubungi' && $status === 'Belum Dihubungi');
-                if ($prevHadSalesFu || $wasFollowedNowCleared || $forceFull) {
-                    // When sheet clears a previously filled FU row (or full pull with empty Sales FU), clear sales assignment too unless preserved below
-                    $targetAssignedId = ($prevHadSalesFu || $wasFollowedNowCleared) ? null : $dbAssignedId;
-                    $targetSalesFu = ($prevHadSalesFu || $wasFollowedNowCleared) ? '' : $dbSalesFu;
-                    $targetIsOrphan = ($prevHadSalesFu || $wasFollowedNowCleared) ? 1 : $dbIsOrphan;
+                if ($replaceAssignments || $prevHadSalesFu || $wasFollowedNowCleared) {
+                    // When sheet clears a previously filled FU row (or replaceAssignments is requested), clear sales assignment too
+                    $targetAssignedId = null;
+                    $targetSalesFu = '';
+                    $targetIsOrphan = 1;
                 } else {
                     $targetAssignedId = $dbAssignedId;
                     $targetSalesFu = $dbSalesFu;
@@ -605,7 +603,7 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
             if ($fuChanged || $rowIdxChanged) {
                 $updates[] = [
                     $connected, $contacted, $prospect, $spk, $remarks,
-                    $salesFuStatus, $reasonFu, $status, $targetFuDate,
+                    $salesFuStatus, $reasonFu, $status, $targetFuDate, $targetFuDate,
                     $targetAssignedId, $targetSalesFu, $targetIsOrphan,
                     $doUnit, $allSpk, $allDo, $sheetRowIndex, $matchedId
                 ];
@@ -690,18 +688,18 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
             $stmt = $conn->prepare("
                 UPDATE followup_customers SET
                     connected = ?, contacted = ?, prospect = ?, spk = ?, remarks = ?,
-                    sales_fu_status = ?, reason_followup = ?, followup_status = ?, followup_date = ?,
+                    sales_fu_status = ?, reason_followup = ?, followup_status = ?, followup_date = ?, last_contacted_at = ?,
                     assigned_sales_id = ?, sales_fu = ?, is_orphan = ?,
                     do_unit = ?, all_spk = ?, all_do = ?, sheet_row_index = ?
                 WHERE id = ?
             ");
             foreach ($updates as $u) {
                 $stmt->bind_param(
-                    'sssssssssisisssii',
+                    'ssssssssssisisssii',
                     $u[0], $u[1], $u[2], $u[3], $u[4],
-                    $u[5], $u[6], $u[7], $u[8],
-                    $u[9], $u[10], $u[11],
-                    $u[12], $u[13], $u[14], $u[15], $u[16]
+                    $u[5], $u[6], $u[7], $u[8], $u[9],
+                    $u[10], $u[11], $u[12],
+                    $u[13], $u[14], $u[15], $u[16], $u[17]
                 );
                 $stmt->execute();
                 $updatedCount++;
@@ -714,7 +712,7 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
                 followup_execute("
                     UPDATE followup_customers SET
                         connected = ?, contacted = ?, prospect = ?, spk = ?, remarks = ?,
-                        sales_fu_status = ?, reason_followup = ?, followup_status = ?, followup_date = ?,
+                        sales_fu_status = ?, reason_followup = ?, followup_status = ?, followup_date = ?, last_contacted_at = ?,
                         assigned_sales_id = ?, sales_fu = ?, is_orphan = ?,
                         do_unit = ?, all_spk = ?, all_do = ?, sheet_row_index = ?
                     WHERE id = ?
@@ -906,8 +904,9 @@ if ($action === 'webhook_from_sheet') {
 // -------------------------------------------------------------
 if ($action === 'pull_sheet') {
     $input = get_json_input();
-    $sheetUrl = trim($input['google_sheet_url'] ?? '');
-    $res = sync_google_sheet_data($sheetUrl ?: null, true, 0);
+    $sheetUrl = trim($input['google_sheet_url'] ?? ($_GET['google_sheet_url'] ?? ''));
+    $replaceAssignments = !empty($input['replace_assignments']) || !empty($_GET['replace']);
+    $res = sync_google_sheet_data($sheetUrl ?: null, true, 0, $replaceAssignments);
     echo json_encode($res);
     exit;
 }
