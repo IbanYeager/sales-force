@@ -810,8 +810,8 @@ const SalesSuperpowers = {
               <div class="radar-micro-badge">
                 <i class="fa-solid fa-bolt"></i> Live Radar Pelanggan
               </div>
-              <h3 class="radar-header-title">Peta Radar Seluruh Pelanggan</h3>
-              <p class="radar-header-sub">Memetakan seluruh database pelanggan langsung di peta secara interaktif.</p>
+              <h3 class="radar-header-title">Peta Radar Pelanggan Saya</h3>
+              <p class="radar-header-sub">Memetakan database pelanggan yang dibagikan kepada Anda langsung di peta secara interaktif.</p>
             </div>
           </div>
           

@@ -56,24 +56,18 @@ try {
     $where = [];
     $params = [];
 
-    // Ownership visibility filter:
-    // If sales is logged in (sales_id > 0 or sales_name provided), ONLY show:
-    // 1. Customers assigned to / followed up by THIS sales, OR
-    // 2. Customers that are still completely unassigned & unfollowed (Belum Dihubungi).
-    // Leads already followed up or claimed by ANOTHER sales (e.g. Rahma) are hidden from Yani.
+    // Strict Ownership Visibility Filter:
+    // Sales can ONLY see customers explicitly assigned to / owned by THIS sales!
+    // Unassigned pool leads and other sales' leads are strictly hidden from Radar GPS.
     if ($salesId > 0 || $salesNameParam !== '') {
         list($salesOwnerClause, $salesOwnerParams) = get_sales_filter_clause($salesId, $salesNameParam);
-        $where[] = "(
-            ($salesOwnerClause)
-            OR (
-                (assigned_sales_id IS NULL OR assigned_sales_id = 0)
-                AND (sales_fu IS NULL OR sales_fu = '' OR sales_fu = '-' OR sales_fu = '0')
-                AND (followup_status = 'Belum Dihubungi' OR followup_status IS NULL OR followup_status = '')
-            )
-        )";
+        $where[] = "($salesOwnerClause)";
         foreach ($salesOwnerParams as $sp) {
             $params[] = $sp;
         }
+    } elseif (empty($_GET['show_all'])) {
+        // Guard: If no sales identity is provided and show_all is not requested, return empty
+        $where[] = "1 = 0";
     }
 
     // Fast SQL bounding-box filter when searching within bounded radius (and no specific district override)
