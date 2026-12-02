@@ -60,22 +60,57 @@ function radar_build_spv_scope_clause($spvName) {
     $normSpv = radar_normalize_spv($spvName);
     if ($normSpv === '') return ['', []];
     $shortSpv = strtolower(trim(str_ireplace('Pak ', '', $normSpv)));
-    $spvSales = get_sales_list($normSpv);
-    $spvSalesIds = array_values(array_filter(array_map(fn($s) => (int)$s['id'], $spvSales), fn($id) => $id > 0));
-    $spvSalesNames = array_values(array_filter(array_map(fn($s) => strtolower(trim($s['name'] ?? '')), $spvSales), fn($n) => $n !== ''));
 
-    $parts = ["LOWER(TRIM(COALESCE(assigned_spv, ''))) = ?", "LOWER(TRIM(COALESCE(assigned_spv, ''))) = ?"];
-    $params = [strtolower($normSpv), $shortSpv];
+    $allSales = get_sales_list();
+    $thisIds = [];
+    $thisNames = [];
+    $otherIds = [];
+    $otherNames = [];
 
-    if (!empty($spvSalesIds)) {
-        $idList = implode(',', $spvSalesIds);
-        $parts[] = "assigned_sales_id IN ($idList)";
+    foreach ($allSales as $s) {
+        $sid = (int)($s['id'] ?? 0);
+        $sname = strtolower(trim((string)($s['name'] ?? '')));
+        $sspv = radar_normalize_spv($s['spv'] ?? '');
+        if ($sspv === $normSpv) {
+            if ($sid > 0) $thisIds[] = $sid;
+            if ($sname !== '') $thisNames[] = $sname;
+        } elseif ($sspv !== '') {
+            if ($sid > 0) $otherIds[] = $sid;
+            if ($sname !== '') $otherNames[] = $sname;
+        }
     }
-    if (!empty($spvSalesNames)) {
-        $ph = implode(',', array_fill(0, count($spvSalesNames), '?'));
-        $parts[] = "LOWER(TRIM(COALESCE(sales_fu, ''))) IN ($ph)";
-        foreach ($spvSalesNames as $sn) $params[] = $sn;
+
+    $parts = [];
+    $params = [];
+
+    if (!empty($thisIds)) {
+        $parts[] = "assigned_sales_id IN (" . implode(',', array_unique($thisIds)) . ")";
     }
+
+    $unassignedToKnownSales = [];
+    if (!empty($otherIds)) {
+        $unassignedToKnownSales[] = "(assigned_sales_id IS NULL OR assigned_sales_id = 0 OR assigned_sales_id NOT IN (" . implode(',', array_unique($otherIds)) . "))";
+    } else {
+        $unassignedToKnownSales[] = "(assigned_sales_id IS NULL OR assigned_sales_id = 0)";
+    }
+
+    if (!empty($thisNames)) {
+        $ph = implode(',', array_fill(0, count($thisNames), '?'));
+        $parts[] = "(" . implode(' AND ', $unassignedToKnownSales) . " AND LOWER(TRIM(COALESCE(sales_fu, ''))) IN ($ph))";
+        foreach ($thisNames as $sn) $params[] = $sn;
+    }
+
+    // Pool leads allocated explicitly by Kacab to this SPV (not claimed by another SPV's sales)
+    $poolGuard = ["(assigned_sales_id IS NULL OR assigned_sales_id = 0)"];
+    if (!empty($otherNames)) {
+        $phOther = implode(',', array_fill(0, count($otherNames), '?'));
+        $poolGuard[] = "(LOWER(TRIM(COALESCE(sales_fu, ''))) = '' OR LOWER(TRIM(COALESCE(sales_fu, ''))) NOT IN ($phOther))";
+        foreach ($otherNames as $on) $params[] = $on;
+    }
+    $poolGuard[] = "(LOWER(TRIM(COALESCE(assigned_spv, ''))) = ? OR LOWER(TRIM(COALESCE(assigned_spv, ''))) = ?)";
+    $params[] = strtolower($normSpv);
+    $params[] = $shortSpv;
+    $parts[] = "(" . implode(' AND ', $poolGuard) . ")";
 
     return ['(' . implode(' OR ', $parts) . ')', $params];
 }
@@ -86,9 +121,15 @@ try {
     $salesList = get_sales_list();
     $salesMap = [];
     $salesSpvMap = [];
+    $salesNameToSpvMap = [];
     foreach ($salesList as $s) {
         $salesMap[(int)$s['id']] = $s['name'];
-        $salesSpvMap[(int)$s['id']] = radar_normalize_spv($s['spv'] ?? '');
+        $normTeamSpv = radar_normalize_spv($s['spv'] ?? '');
+        $salesSpvMap[(int)$s['id']] = $normTeamSpv;
+        $sLowerName = strtolower(trim((string)($s['name'] ?? '')));
+        if ($sLowerName !== '' && $normTeamSpv !== '') {
+            $salesNameToSpvMap[$sLowerName] = $normTeamSpv;
+        }
     }
 
     $latDelta = ($maxRadius + 0.5) / 111.0;
@@ -292,9 +333,13 @@ try {
                     $salesName = 'Belum Ditugaskan';
                 }
 
-                $effSpv = radar_normalize_spv($row['assigned_spv'] ?? '');
-                if ($effSpv === '' && $sid > 0 && isset($salesSpvMap[$sid])) {
+                $effSpv = '';
+                if ($sid > 0 && isset($salesSpvMap[$sid]) && $salesSpvMap[$sid] !== '') {
                     $effSpv = $salesSpvMap[$sid];
+                } elseif ($sFu !== '' && isset($salesNameToSpvMap[strtolower($sFu)])) {
+                    $effSpv = $salesNameToSpvMap[strtolower($sFu)];
+                } else {
+                    $effSpv = radar_normalize_spv($row['assigned_spv'] ?? '');
                 }
 
                 $phoneClean = clean_phone_number($row['phone'] ?? '');

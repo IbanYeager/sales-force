@@ -102,6 +102,12 @@ const SalesSuperpowers = {
     return hasNonDefaultStatus || hasSalesFuStatus || Boolean(c.followup_date) || hasRemarks;
   },
 
+  getEffectiveSalesName(c) {
+    const raw = String((c && (c.sales_name || c.sales_fu)) || '').trim();
+    if (!raw || raw === '-' || raw === '0' || raw.toLowerCase() === 'belum ditugaskan') return '';
+    return raw;
+  },
+
   handleRadarSalesFilter(salesVal) {
     this.radarSalesFilter = (salesVal || 'all').trim();
     this.radarRenderLimit = 48;
@@ -1795,7 +1801,7 @@ const SalesSuperpowers = {
 
       // 5. Sales FU / PIC filter (Kacab & SPV monitoring)
       if (salesFilter !== 'all' && salesFilter !== '') {
-        const sName = String(c.sales_name || '').toLowerCase().trim();
+        const sName = this.getEffectiveSalesName(c).toLowerCase();
         if (salesFilter === '__assigned__') {
           if (!sName) return false;
         } else if (salesFilter === '__unassigned__') {
@@ -1872,8 +1878,9 @@ const SalesSuperpowers = {
       : '';
 
     const hasFollowedUp = this.isLeadFollowedUp(c);
+    const effectiveSales = this.getEffectiveSalesName(c);
     const salesLabelPrefix = hasFollowedUp ? 'Sales FU' : 'PIC';
-    const salesDisplayName = c.sales_name || (hasFollowedUp ? 'Sales Cabang' : 'Belum Dibagi / Terbuka');
+    const salesDisplayName = effectiveSales || (hasFollowedUp ? 'Sales Cabang' : 'Belum Dibagi / Terbuka');
     const spvDisplayName = c.effective_spv || c.assigned_spv || '';
     const noteText = (c.remarks && String(c.remarks).trim()) || (c.reason_followup && String(c.reason_followup).trim()) || '';
 
@@ -1949,8 +1956,9 @@ const SalesSuperpowers = {
         : '';
 
       const hasFu = this.isLeadFollowedUp(item);
-      const salesTag = item.sales_name
-        ? `${hasFu ? 'Sales FU' : 'PIC'}: ${item.sales_name}`
+      const effSalesName = this.getEffectiveSalesName(item);
+      const salesTag = effSalesName
+        ? `${hasFu ? 'Sales FU' : 'PIC'}: ${effSalesName}`
         : (hasFu ? 'Sudah Di-FU' : 'Belum Dibagi');
       const spvTag = isKacabView && (item.effective_spv || item.assigned_spv)
         ? ` • SPV: ${item.effective_spv || item.assigned_spv}`
@@ -2416,7 +2424,7 @@ const SalesSuperpowers = {
       const salesStats = new Map();
       const spvStats = new Map();
       (this.radarData || []).forEach(c => {
-        const sn = String(c.sales_name || '').trim();
+        const sn = this.getEffectiveSalesName(c);
         if (sn) {
           if (!salesStats.has(sn)) salesStats.set(sn, { total: 0, fu: 0 });
           const entry = salesStats.get(sn);
@@ -2635,11 +2643,12 @@ const SalesSuperpowers = {
       else if (item.status === 'Menunggu Respon') statusColor = '#f59e0b';
       else if (item.status === 'Tidak Tertarik') statusColor = '#64748b';
 
-      const hasSales = Boolean(item.sales_name && String(item.sales_name).trim());
+      const effSalesName = this.getEffectiveSalesName(item);
+      const hasSales = Boolean(effSalesName);
       const hasFu = this.isLeadFollowedUp(item);
       const salesRoleLabel = hasFu ? 'Sales FU' : 'Sales PIC';
       const salesBadgeText = hasSales
-        ? `${salesRoleLabel}: ${item.sales_name}`
+        ? `${salesRoleLabel}: ${effSalesName}`
         : (hasFu ? 'Sudah Di-FU Sales' : 'Belum Dibagi');
       const spvName = item.effective_spv || item.assigned_spv || '';
       const fuRemark = (item.remarks && String(item.remarks).trim()) || (item.reason_followup && String(item.reason_followup).trim()) || '';
@@ -4400,6 +4409,7 @@ _Alamat: Jl. Soekarno-Hatta No. 514, Bandung_`;
               </h3>
               <p style="font-size:12px; color:rgba(255,255,255,0.75); margin:3px 0 0 0;">
                 ${escapeHtml(custName)} &middot; <span style="color:#f43f5e; font-weight:700;">${escapeHtml(custCar)}</span>
+                ${cust && this.getEffectiveSalesName(cust) ? ` &middot; <span style="color:#93c5fd; font-weight:700;">Sales FU: ${escapeHtml(this.getEffectiveSalesName(cust))}</span>` : ''}
               </p>
             </div>
             <button onclick="document.getElementById('radarFollowupModalOverlay').remove()" style="background:rgba(255,255,255,0.15); border:none; color:#ffffff; width:32px; height:32px; border-radius:50%; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center;">
@@ -4523,8 +4533,13 @@ _Alamat: Jl. Soekarno-Hatta No. 514, Bandung_`;
     try {
       const form = document.getElementById('radarFollowupForm');
       const formData = new FormData(form);
-      const salesId = localStorage.getItem('idSales') || localStorage.getItem('salesId') || 0;
-      const salesName = localStorage.getItem('namaSales') || localStorage.getItem('salesName') || localStorage.getItem('userName') || '';
+      const targetCust = (this.radarData || []).find(c => String(c.id) === String(customerId));
+      const salesId = (this.radarRole !== 'sales' && targetCust)
+        ? (targetCust.assigned_sales_id || 0)
+        : (localStorage.getItem('idSales') || localStorage.getItem('salesId') || 0);
+      const salesName = (this.radarRole !== 'sales' && targetCust)
+        ? (targetCust.sales_fu || (targetCust.sales_name !== 'Belum Ditugaskan' ? targetCust.sales_name : '') || '')
+        : (localStorage.getItem('namaSales') || localStorage.getItem('salesName') || localStorage.getItem('userName') || '');
       formData.set('id', customerId);
       formData.set('sales_id', salesId);
       formData.set('sales_name', salesName);
