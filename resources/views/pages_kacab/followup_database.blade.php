@@ -132,7 +132,7 @@
             <i class="fa-solid fa-table-list"></i> Data Customer &amp; Penugasan <span class="badge-count" id="badgeTotalCust">0</span>
           </button>
           <button class="fu-view-tab" id="tabRadarView" onclick="switchFollowupView('radar')">
-            <i class="fa-solid fa-satellite-dish"></i> Mapping Radar GPS &amp; Wilayah
+            <i class="fa-solid fa-map-location-dot"></i> Monitoring Hasil Follow Up Database
           </button>
         </div>
       </div>
@@ -766,8 +766,8 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="/custom_alert.js?v=26"></script>
   <script src="/js/kacab_global.js?v=20260824_dendi"></script>
-  <script src="/js/sales_superpowers.js?v=20261202_radar"></script>
-  <script src="/js/followup_master.js?v=20261202_radar"></script>
+  <script src="/js/sales_superpowers.js?v=20261202_monitoring_v2"></script>
+  <script src="/js/followup_master.js?v=20261202_monitoring_v2"></script>
   <script src="/js/pwa-app.js?v=20261021_v20"></script>
 </body>
 </html>

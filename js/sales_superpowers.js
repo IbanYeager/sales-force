@@ -628,7 +628,7 @@ const SalesSuperpowers = {
   },
 
   handleZoneChange(zoneKey, containerId) {
-    this.currentDistrict = zoneKey || 'buahbatu';
+    this.currentDistrict = zoneKey || (this.radarRole !== 'sales' ? 'all' : 'buahbatu');
     this.radarRenderLimit = 48;
 
     // 1. Update active chips
@@ -838,71 +838,76 @@ const SalesSuperpowers = {
     this.radarSpvFilter = 'all';
     this.radarStatusFilter = (options && options.defaultStatusFilter) ? options.defaultStatusFilter : 'all';
 
-    this.radarMode = localStorage.getItem('savedRadarMode') || 'radius';
-    this.currentRadius = parseFloat(radiusKm) || (this.radarRole === 'sales' ? 1 : 999);
-    this.currentDistrict = district && district !== 'all' ? district : (this.radarMode === 'polreg' ? 'buahbatu' : 'all');
+    const isSupervisorView = (this.radarRole === 'kacab' || this.radarRole === 'spv');
 
-    // Pre-load Polreg polygon districts data early so geometry is ready for point-in-polygon
-    try {
-      await this.loadPolregDistrictsData();
-    } catch (e) {}
+    this.radarMode = isSupervisorView ? 'radius' : (localStorage.getItem('savedRadarMode') || 'radius');
+    this.currentRadius = isSupervisorView ? 999 : (parseFloat(radiusKm) || 1);
+    this.currentDistrict = district && district !== 'all' ? district : ((!isSupervisorView && this.radarMode === 'polreg') ? 'buahbatu' : 'all');
+
+    // Pre-load Polreg polygon districts data early if needed in Sales mode
+    if (!isSupervisorView) {
+      try {
+        await this.loadPolregDistrictsData();
+      } catch (e) {}
+    }
 
     // Ensure CSS styles are injected
     this.ensureRadarStyles();
 
-    // Check saved user GPS coordinates (fallback to dealer center for desktop Kacab/SPV monitoring)
-    const savedLat = localStorage.getItem('savedSalesLat');
-    const savedLng = localStorage.getItem('savedSalesLng');
-    const isUserGps = localStorage.getItem('savedSalesIsUserGps') === 'true';
-
-    if (savedLat && savedLng && isUserGps) {
-      this.salesCoords = { lat: parseFloat(savedLat), lng: parseFloat(savedLng) };
-      this.gpsAccuracy = parseFloat(localStorage.getItem('savedSalesAccuracy')) || null;
-    } else {
-      this.salesCoords = (this.radarRole === 'sales')
-        ? { lat: -6.9175, lng: 107.6191 }
-        : { lat: -6.9448, lng: 107.6452 };
+    if (isSupervisorView) {
+      this.salesCoords = { lat: -6.9448, lng: 107.6452 };
       this.gpsAccuracy = null;
+    } else {
+      const savedLat = localStorage.getItem('savedSalesLat');
+      const savedLng = localStorage.getItem('savedSalesLng');
+      const isUserGps = localStorage.getItem('savedSalesIsUserGps') === 'true';
+
+      if (savedLat && savedLng && isUserGps) {
+        this.salesCoords = { lat: parseFloat(savedLat), lng: parseFloat(savedLng) };
+        this.gpsAccuracy = parseFloat(localStorage.getItem('savedSalesAccuracy')) || null;
+      } else {
+        this.salesCoords = { lat: -6.9175, lng: 107.6191 };
+        this.gpsAccuracy = null;
+      }
     }
 
     const container = document.getElementById(containerId);
     if (!container) return;
 
-    const currentLocLabel = (isUserGps && localStorage.getItem('savedSalesLocLabel'))
-      || (this.radarRole === 'sales' ? 'Mendeteksi Lokasi Anda...' : 'Dealer Tunas Toyota Kircon');
+    const isUserGpsSaved = localStorage.getItem('savedSalesIsUserGps') === 'true';
+    const currentLocLabel = (isUserGpsSaved && localStorage.getItem('savedSalesLocLabel')) || 'Mendeteksi Lokasi Anda...';
 
     const headerBadgeText = this.radarRole === 'kacab'
-      ? 'Monitoring Radar Cabang (Kacab)'
+      ? 'Monitoring Hasil Follow Up Cabang'
       : (this.radarRole === 'spv'
-        ? `Monitoring Radar Tim (${escapeHtml(this.radarSpv || 'SPV')})`
+        ? `Monitoring Hasil Follow Up Tim (${escapeHtml(this.radarSpv || 'SPV')})`
         : 'Live Radar Pelanggan');
     const headerTitleText = this.radarRole === 'kacab'
-      ? 'Peta Radar Seluruh Pelanggan &amp; Hasil Follow-Up'
+      ? 'Monitoring Hasil Follow Up Database'
       : (this.radarRole === 'spv'
-        ? `Peta Radar Pelanggan Tim ${escapeHtml(this.radarSpv || 'SPV')}`
+        ? `Monitoring Hasil Follow Up Database Tim ${escapeHtml(this.radarSpv || 'SPV')}`
         : 'Peta Radar Pelanggan Saya');
     const headerSubText = this.radarRole === 'kacab'
-      ? 'Menampilkan seluruh database pelanggan cabang beserta nama Sales yang telah follow-up &amp; Tim SPV penanggung jawabnya.'
+      ? 'Memantau sebaran pelanggan seluruh cabang beserta nama Sales yang telah follow-up &amp; Tim SPV.'
       : (this.radarRole === 'spv'
-        ? `Menampilkan database pelanggan yang dibagikan Kacab ke tim ${escapeHtml(this.radarSpv || 'Anda')} beserta nama Sales yang telah follow-up.`
+        ? `Memantau sebaran pelanggan yang dibagikan Kacab ke tim ${escapeHtml(this.radarSpv || 'Anda')} beserta nama Sales yang telah follow-up.`
         : 'Memetakan database pelanggan yang dibagikan kepada Anda langsung di peta secara interaktif.');
 
-    // Render Cockpit Shell with Executive Tactical Radar Interface & Canvasing Zone Bar
+    // Render Cockpit Shell
     container.innerHTML = `
       <div class="radar-cockpit-wrapper">
-        <!-- Top Row: Title, Radar Sonar Ping & GPS Status -->
+        <!-- Top Row: Title & Header Controls -->
         <div class="radar-cockpit-header">
           <div class="radar-header-left">
             <div class="radar-sonar-icon-wrapper">
-              <div class="radar-sonar-wave"></div>
-              <div class="radar-sonar-wave wave-2"></div>
+              ${!isSupervisorView ? `<div class="radar-sonar-wave"></div><div class="radar-sonar-wave wave-2"></div>` : ''}
               <div class="radar-sonar-center">
-                <i class="fa-solid fa-satellite-dish"></i>
+                <i class="fa-solid ${isSupervisorView ? 'fa-map-location-dot' : 'fa-satellite-dish'}"></i>
               </div>
             </div>
             <div>
               <div class="radar-micro-badge">
-                <i class="fa-solid fa-bolt"></i> ${headerBadgeText}
+                <i class="fa-solid ${isSupervisorView ? 'fa-chart-line' : 'fa-bolt'}"></i> ${headerBadgeText}
               </div>
               <h3 class="radar-header-title">${headerTitleText}</h3>
               <p class="radar-header-sub">${headerSubText}</p>
@@ -910,98 +915,107 @@ const SalesSuperpowers = {
           </div>
           
           <div class="radar-header-right">
-            <div class="radar-gps-live-badge" id="radarGpsStatus">
-              <span class="live-dot-pulse"></span>
-              <span id="radarGpsStatusText">📍 ${escapeHtml(currentLocLabel)}</span>
-            </div>
-            <div class="radar-header-btn-row" style="display:flex; gap:8px;">
-              <button type="button" class="btn-radar-detect" onclick="SalesSuperpowers.requestHighAccuracyGPS()" title="Deteksi ulang lokasi Anda saat ini secara akurat">
-                <i class="fa-solid fa-location-crosshairs"></i> Deteksi Ulang GPS
-              </button>
-            </div>
+            ${isSupervisorView ? `
+              <div class="radar-gps-live-badge" style="background:#f8fafc; color:#0f172a; border-color:#cbd5e1;">
+                <i class="fa-solid fa-building" style="color:#d7123a;"></i>
+                <span>Tunas Toyota Kiara Condong</span>
+              </div>
+            ` : `
+              <div class="radar-gps-live-badge" id="radarGpsStatus">
+                <span class="live-dot-pulse"></span>
+                <span id="radarGpsStatusText">📍 ${escapeHtml(currentLocLabel)}</span>
+              </div>
+              <div class="radar-header-btn-row" style="display:flex; gap:8px;">
+                <button type="button" class="btn-radar-detect" onclick="SalesSuperpowers.requestHighAccuracyGPS()" title="Deteksi ulang lokasi Anda saat ini secara akurat">
+                  <i class="fa-solid fa-location-crosshairs"></i> Deteksi Ulang GPS
+                </button>
+              </div>
+            `}
           </div>
         </div>
 
-        <!-- Mode Switcher: 2 Opsi Terpisah (Radar GPS vs Peta Polreg Wilayah) -->
-        <div class="radar-mode-switcher-container">
-          <div class="radar-mode-switcher">
-            <button type="button" class="radar-mode-btn ${this.radarMode !== 'polreg' ? 'active mode-radius' : ''}" data-mode="radius" onclick="SalesSuperpowers.switchRadarMode('radius', '${containerId}')">
-              <i class="fa-solid fa-satellite-dish"></i> Opsi 1: Radar Radius GPS
-            </button>
-            <button type="button" class="radar-mode-btn ${this.radarMode === 'polreg' ? 'active mode-polreg' : ''}" data-mode="polreg" onclick="SalesSuperpowers.switchRadarMode('polreg', '${containerId}')">
-              <i class="fa-solid fa-draw-polygon"></i> Opsi 2: Peta Polreg Wilayah (Per-Kecamatan)
-            </button>
-          </div>
-        </div>
-
-        <!-- Controls Row: Radius GPS (Opsi 1) -->
-        <div id="radarRadiusControlStrip" class="radar-controls-strip" style="margin-bottom: 14px; display:${this.radarMode !== 'polreg' ? 'flex' : 'none'}; flex-direction:column; gap:10px;">
-          <div class="radar-radius-section" style="width: 100%; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <span class="radar-radius-label">
-              <i class="fa-solid fa-bullseye" style="color:#d7123a;"></i> Jangkauan Radius:
-            </span>
-            <div class="radar-radius-pill-group">
-              <button type="button" class="radar-radius-pill ${this.currentRadius == 1 ? 'active' : ''}" onclick="SalesSuperpowers.handleRadiusChange(1, '${containerId}')">1 km</button>
-              <button type="button" class="radar-radius-pill ${this.currentRadius == 3 ? 'active' : ''}" onclick="SalesSuperpowers.handleRadiusChange(3, '${containerId}')">3 km</button>
-              <button type="button" class="radar-radius-pill ${this.currentRadius == 5 ? 'active' : ''}" onclick="SalesSuperpowers.handleRadiusChange(5, '${containerId}')">5 km</button>
-              <button type="button" class="radar-radius-pill ${this.currentRadius == 10 ? 'active' : ''}" onclick="SalesSuperpowers.handleRadiusChange(10, '${containerId}')">10 km</button>
-              <button type="button" class="radar-radius-pill ${this.currentRadius >= 999 ? 'active' : ''}" onclick="SalesSuperpowers.handleRadiusChange(999, '${containerId}')">Semua Wilayah</button>
-            </div>
-            <span style="font-size:11.5px; color:#64748b; margin-left:auto; font-weight:600;">
-              <i class="fa-solid fa-circle-info" style="color:#0284c7;"></i> Filter jarak radius lingkaran dari GPS Anda
-            </span>
-          </div>
-        </div>
-
-        <!-- Controls Row: Kecamatan / Polreg Polygon (Opsi 2) -->
-        <div id="radarPolregControlStrip" class="radar-controls-strip" style="margin-bottom: 14px; display:${this.radarMode === 'polreg' ? 'flex' : 'none'}; flex-direction:column; gap:10px;">
-          <div class="radar-zone-container" style="width: 100%; display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#f8fafc; padding:10px 14px; border-radius:12px; border:1.5px solid #e2e8f0;">
-            <span style="font-size:12px; font-weight:800; color:#0f172a; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
-              <i class="fa-solid fa-draw-polygon" style="color:#d7123a;"></i> Filter Kecamatan &amp; Polygon:
-            </span>
-
-            <!-- Quick District Chips Scroll -->
-            <div class="radar-zone-chips-scroll" style="display:flex; align-items:center; gap:6px; overflow-x:auto; flex:1; min-width:240px; padding:2px 0;">
-              <button type="button" class="radar-zone-chip ${(!this.currentDistrict || this.currentDistrict === 'buahbatu' || this.currentDistrict === 'all') ? 'active' : ''}" data-zone="buahbatu" onclick="SalesSuperpowers.handleZoneChange('buahbatu', '${containerId}')" title="667 Customer di Buahbatu">
-                📍 Buahbatu
+        ${!isSupervisorView ? `
+          <!-- Mode Switcher: 2 Opsi Terpisah (Radar GPS vs Peta Polreg Wilayah) -->
+          <div class="radar-mode-switcher-container">
+            <div class="radar-mode-switcher">
+              <button type="button" class="radar-mode-btn ${this.radarMode !== 'polreg' ? 'active mode-radius' : ''}" data-mode="radius" onclick="SalesSuperpowers.switchRadarMode('radius', '${containerId}')">
+                <i class="fa-solid fa-satellite-dish"></i> Opsi 1: Radar Radius GPS
               </button>
-              <button type="button" class="radar-zone-chip ${this.currentDistrict === 'kircon' ? 'active' : ''}" data-zone="kircon" onclick="SalesSuperpowers.handleZoneChange('kircon', '${containerId}')" title="236 Customer di Kiaracondong">
-                📍 Kiaracondong
-              </button>
-              <button type="button" class="radar-zone-chip ${this.currentDistrict === 'batununggal' ? 'active' : ''}" data-zone="batununggal" onclick="SalesSuperpowers.handleZoneChange('batununggal', '${containerId}')" title="314 Customer di Batununggal">
-                📍 Batununggal
-              </button>
-              <button type="button" class="radar-zone-chip ${this.currentDistrict === 'rancasari' ? 'active' : ''}" data-zone="rancasari" onclick="SalesSuperpowers.handleZoneChange('rancasari', '${containerId}')" title="321 Customer di Rancasari">
-                📍 Rancasari
-              </button>
-              <button type="button" class="radar-zone-chip ${this.currentDistrict === 'lengkong' ? 'active' : ''}" data-zone="lengkong" onclick="SalesSuperpowers.handleZoneChange('lengkong', '${containerId}')" title="126 Customer di Lengkong">
-                📍 Lengkong
-              </button>
-              <button type="button" class="radar-zone-chip ${this.currentDistrict === 'antapani' ? 'active' : ''}" data-zone="antapani" onclick="SalesSuperpowers.handleZoneChange('antapani', '${containerId}')" title="114 Customer di Antapani">
-                📍 Antapani
-              </button>
-              <button type="button" class="radar-zone-chip ${this.currentDistrict === 'arcamanik' ? 'active' : ''}" data-zone="arcamanik" onclick="SalesSuperpowers.handleZoneChange('arcamanik', '${containerId}')" title="174 Customer di Arcamanik">
-                📍 Arcamanik
-              </button>
-              <button type="button" class="radar-zone-chip ${this.currentDistrict === 'gedebage' ? 'active' : ''}" data-zone="gedebage" onclick="SalesSuperpowers.handleZoneChange('gedebage', '${containerId}')" title="171 Customer di Gedebage">
-                📍 Gedebage
-              </button>
-              <button type="button" class="radar-zone-chip ${this.currentDistrict === 'bojongsoang' ? 'active' : ''}" data-zone="bojongsoang" onclick="SalesSuperpowers.handleZoneChange('bojongsoang', '${containerId}')" title="92 Customer di Bojongsoang">
-                📍 Bojongsoang
+              <button type="button" class="radar-mode-btn ${this.radarMode === 'polreg' ? 'active mode-polreg' : ''}" data-mode="polreg" onclick="SalesSuperpowers.switchRadarMode('polreg', '${containerId}')">
+                <i class="fa-solid fa-draw-polygon"></i> Opsi 2: Peta Polreg Wilayah (Per-Kecamatan)
               </button>
             </div>
+          </div>
 
-            <!-- Complete District Dropdown -->
-            <div style="display:inline-flex; align-items:center;">
-              <select id="radarTopDistrictSelect" class="radar-district-select" onchange="SalesSuperpowers.handleZoneChange(this.value, '${containerId}')" style="font-size:11.5px; font-weight:700; padding:5px 10px; border-radius:8px; border:1.5px solid #cbd5e1; background:#ffffff; color:#0f172a; cursor:pointer;" title="Pilih kecamatan lainnya">
-                <option value="all">Pilih Kecamatan Lainnya...</option>
-                <optgroup id="radarTopOptgroupAllDistricts" label="Semua Kecamatan Terdaftar">
-                  <!-- Dynamically populated from API & Polreg dataset -->
-                </optgroup>
-              </select>
+          <!-- Controls Row: Radius GPS (Opsi 1) -->
+          <div id="radarRadiusControlStrip" class="radar-controls-strip" style="margin-bottom: 14px; display:${this.radarMode !== 'polreg' ? 'flex' : 'none'}; flex-direction:column; gap:10px;">
+            <div class="radar-radius-section" style="width: 100%; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <span class="radar-radius-label">
+                <i class="fa-solid fa-bullseye" style="color:#d7123a;"></i> Jangkauan Radius:
+              </span>
+              <div class="radar-radius-pill-group">
+                <button type="button" class="radar-radius-pill ${this.currentRadius == 1 ? 'active' : ''}" onclick="SalesSuperpowers.handleRadiusChange(1, '${containerId}')">1 km</button>
+                <button type="button" class="radar-radius-pill ${this.currentRadius == 3 ? 'active' : ''}" onclick="SalesSuperpowers.handleRadiusChange(3, '${containerId}')">3 km</button>
+                <button type="button" class="radar-radius-pill ${this.currentRadius == 5 ? 'active' : ''}" onclick="SalesSuperpowers.handleRadiusChange(5, '${containerId}')">5 km</button>
+                <button type="button" class="radar-radius-pill ${this.currentRadius == 10 ? 'active' : ''}" onclick="SalesSuperpowers.handleRadiusChange(10, '${containerId}')">10 km</button>
+                <button type="button" class="radar-radius-pill ${this.currentRadius >= 999 ? 'active' : ''}" onclick="SalesSuperpowers.handleRadiusChange(999, '${containerId}')">Semua Wilayah</button>
+              </div>
+              <span style="font-size:11.5px; color:#64748b; margin-left:auto; font-weight:600;">
+                <i class="fa-solid fa-circle-info" style="color:#0284c7;"></i> Filter jarak radius lingkaran dari GPS Anda
+              </span>
             </div>
           </div>
-        </div>
+
+          <!-- Controls Row: Kecamatan / Polreg Polygon (Opsi 2) -->
+          <div id="radarPolregControlStrip" class="radar-controls-strip" style="margin-bottom: 14px; display:${this.radarMode === 'polreg' ? 'flex' : 'none'}; flex-direction:column; gap:10px;">
+            <div class="radar-zone-container" style="width: 100%; display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#f8fafc; padding:10px 14px; border-radius:12px; border:1.5px solid #e2e8f0;">
+              <span style="font-size:12px; font-weight:800; color:#0f172a; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                <i class="fa-solid fa-draw-polygon" style="color:#d7123a;"></i> Filter Kecamatan &amp; Polygon:
+              </span>
+
+              <!-- Quick District Chips Scroll -->
+              <div class="radar-zone-chips-scroll" style="display:flex; align-items:center; gap:6px; overflow-x:auto; flex:1; min-width:240px; padding:2px 0;">
+                <button type="button" class="radar-zone-chip ${(!this.currentDistrict || this.currentDistrict === 'buahbatu' || this.currentDistrict === 'all') ? 'active' : ''}" data-zone="buahbatu" onclick="SalesSuperpowers.handleZoneChange('buahbatu', '${containerId}')" title="667 Customer di Buahbatu">
+                  📍 Buahbatu
+                </button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'kircon' ? 'active' : ''}" data-zone="kircon" onclick="SalesSuperpowers.handleZoneChange('kircon', '${containerId}')" title="236 Customer di Kiaracondong">
+                  📍 Kiaracondong
+                </button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'batununggal' ? 'active' : ''}" data-zone="batununggal" onclick="SalesSuperpowers.handleZoneChange('batununggal', '${containerId}')" title="314 Customer di Batununggal">
+                  📍 Batununggal
+                </button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'rancasari' ? 'active' : ''}" data-zone="rancasari" onclick="SalesSuperpowers.handleZoneChange('rancasari', '${containerId}')" title="321 Customer di Rancasari">
+                  📍 Rancasari
+                </button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'lengkong' ? 'active' : ''}" data-zone="lengkong" onclick="SalesSuperpowers.handleZoneChange('lengkong', '${containerId}')" title="126 Customer di Lengkong">
+                  📍 Lengkong
+                </button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'antapani' ? 'active' : ''}" data-zone="antapani" onclick="SalesSuperpowers.handleZoneChange('antapani', '${containerId}')" title="114 Customer di Antapani">
+                  📍 Antapani
+                </button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'arcamanik' ? 'active' : ''}" data-zone="arcamanik" onclick="SalesSuperpowers.handleZoneChange('arcamanik', '${containerId}')" title="174 Customer di Arcamanik">
+                  📍 Arcamanik
+                </button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'gedebage' ? 'active' : ''}" data-zone="gedebage" onclick="SalesSuperpowers.handleZoneChange('gedebage', '${containerId}')" title="171 Customer di Gedebage">
+                  📍 Gedebage
+                </button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'bojongsoang' ? 'active' : ''}" data-zone="bojongsoang" onclick="SalesSuperpowers.handleZoneChange('bojongsoang', '${containerId}')" title="92 Customer di Bojongsoang">
+                  📍 Bojongsoang
+                </button>
+              </div>
+
+              <!-- Complete District Dropdown -->
+              <div style="display:inline-flex; align-items:center;">
+                <select id="radarTopDistrictSelect" class="radar-district-select" onchange="SalesSuperpowers.handleZoneChange(this.value, '${containerId}')" style="font-size:11.5px; font-weight:700; padding:5px 10px; border-radius:8px; border:1.5px solid #cbd5e1; background:#ffffff; color:#0f172a; cursor:pointer;" title="Pilih kecamatan lainnya">
+                  <option value="all">Pilih Kecamatan Lainnya...</option>
+                  <optgroup id="radarTopOptgroupAllDistricts" label="Semua Kecamatan Terdaftar">
+                    <!-- Dynamically populated from API & Polreg dataset -->
+                  </optgroup>
+                </select>
+              </div>
+            </div>
+          </div>
+        ` : ''}
 
         <!-- Interactive Map Container -->
         <div class="radar-map-outer">
@@ -1009,14 +1023,14 @@ const SalesSuperpowers = {
         </div>
       </div>
 
-      <!-- Radar Lead Cards Container -->
+      <!-- Lead Cards Container -->
       <div id="radarLeadsContainer">
         <div class="radar-empty-state">
           <div class="radar-empty-icon" style="color:#2563eb;">
-            <i class="fa-solid fa-satellite fa-spin" style="animation-duration:3s;"></i>
+            <i class="fa-solid ${isSupervisorView ? 'fa-map-location-dot' : 'fa-satellite fa-spin'}" ${isSupervisorView ? '' : 'style="animation-duration:3s;"'}></i>
           </div>
-          <h4 class="radar-empty-title">Memuat Peta Radar &amp; Database Pelanggan...</h4>
-          <p class="radar-empty-desc">Mengalkulasi jarak titik koordinat posisi Anda ke seluruh pelanggan.</p>
+          <h4 class="radar-empty-title">${isSupervisorView ? 'Memuat Peta Monitoring Hasil Follow Up...' : 'Memuat Peta Radar &amp; Database Pelanggan...'}</h4>
+          <p class="radar-empty-desc">${isSupervisorView ? 'Menyiapkan sebaran lokasi pelanggan &amp; status follow-up tim Sales.' : 'Mengalkulasi jarak titik koordinat posisi Anda ke seluruh pelanggan.'}</p>
         </div>
       </div>
     `;
@@ -1024,11 +1038,13 @@ const SalesSuperpowers = {
     // Ensure Leaflet JS is loaded
     await this.ensureLeafletLoaded();
 
-    // Fetch radar data for the initial sales coordinates
+    // Fetch customer map data
     this.fetchRadarData(this.salesCoords.lat, this.salesCoords.lng, this.currentRadius, district);
 
-    // Automatically follow the user's actual GPS location in real time
-    this.startAutoUserLocationTracking();
+    // Only track device GPS for individual Sales reps
+    if (!isSupervisorView) {
+      this.startAutoUserLocationTracking();
+    }
   },
 
   buildSalesPopupHtml(locLabel, accuracy) {
@@ -1642,47 +1658,71 @@ const SalesSuperpowers = {
       "🛰️ Google Satelit": gmapsHybrid
     }, null, { position: 'topright' }).addTo(map);
 
-    // Sales Location Pin (Center of Radar, Draggable Beacon)
-    const salesIcon = L.divIcon({
-      className: 'radar-sales-beacon-icon',
-      html: `
-        <div class="radar-sales-beacon-wrap">
-          <div class="radar-beacon-aura"></div>
-          <div class="radar-beacon-core">
-            <i class="fa-solid fa-crosshairs"></i>
+    const isSupervisorView = (this.radarRole === 'kacab' || this.radarRole === 'spv');
+
+    if (isSupervisorView) {
+      // Static Dealer Reference Marker for Kacab & SPV Monitoring View
+      const dealerIcon = L.divIcon({
+        className: 'radar-sales-beacon-icon',
+        html: `
+          <div style="width:32px; height:32px; border-radius:10px; background:#0f172a; color:#ffffff; border:2px solid #ffffff; box-shadow:0 4px 12px rgba(15,23,42,0.35); display:flex; align-items:center; justify-content:center; font-size:14px;">
+            <i class="fa-solid fa-building"></i>
           </div>
-        </div>
-      `,
-      iconSize: [38, 38],
-      iconAnchor: [19, 19],
-      popupAnchor: [0, -19]
-    });
-
-    const isUserGps = localStorage.getItem('savedSalesIsUserGps') === 'true';
-    const currentLocLabel = (isUserGps && localStorage.getItem('savedSalesLocLabel'))
-      ? localStorage.getItem('savedSalesLocLabel')
-      : 'Lokasi Anda Saat Ini';
-
-    this.salesMarker = L.marker([salesLat, salesLng], {
-      icon: salesIcon,
-      title: '📍 Posisi Anda Saat Ini',
-      draggable: false
-    }).addTo(map);
-
-    // Draw precision accuracy radius aura if accuracy available (< 5000m)
-    if (this.gpsAccuracy && this.gpsAccuracy > 0 && this.gpsAccuracy < 5000) {
-      this.salesAccuracyCircle = L.circle([salesLat, salesLng], {
-        color: '#0284c7',
-        fillColor: '#38bdf8',
-        fillOpacity: 0.12,
-        weight: 1.5,
-        radius: this.gpsAccuracy
+        `,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+        popupAnchor: [0, -16]
+      });
+      this.salesMarker = L.marker([salesLat, salesLng], {
+        icon: dealerIcon,
+        title: '🏢 Dealer Tunas Toyota Kiara Condong',
+        draggable: false
       }).addTo(map);
-    } else {
       this.salesAccuracyCircle = null;
-    }
+      this.salesMarker.bindPopup(`<div style="font-family:inherit; padding:4px;"><b style="color:#0f172a; font-size:13px;">🏢 Tunas Toyota Kiara Condong</b><br><span style="color:#64748b; font-size:11px;">Pusat Operasional Cabang</span></div>`);
+    } else {
+      // Sales Location Pin (Center of Radar, Draggable Beacon)
+      const salesIcon = L.divIcon({
+        className: 'radar-sales-beacon-icon',
+        html: `
+          <div class="radar-sales-beacon-wrap">
+            <div class="radar-beacon-aura"></div>
+            <div class="radar-beacon-core">
+              <i class="fa-solid fa-crosshairs"></i>
+            </div>
+          </div>
+        `,
+        iconSize: [38, 38],
+        iconAnchor: [19, 19],
+        popupAnchor: [0, -19]
+      });
 
-    this.salesMarker.bindPopup(this.buildSalesPopupHtml(currentLocLabel, this.gpsAccuracy));
+      const isUserGps = localStorage.getItem('savedSalesIsUserGps') === 'true';
+      const currentLocLabel = (isUserGps && localStorage.getItem('savedSalesLocLabel'))
+        ? localStorage.getItem('savedSalesLocLabel')
+        : 'Lokasi Anda Saat Ini';
+
+      this.salesMarker = L.marker([salesLat, salesLng], {
+        icon: salesIcon,
+        title: '📍 Posisi Anda Saat Ini',
+        draggable: false
+      }).addTo(map);
+
+      // Draw precision accuracy radius aura if accuracy available (< 5000m)
+      if (this.gpsAccuracy && this.gpsAccuracy > 0 && this.gpsAccuracy < 5000) {
+        this.salesAccuracyCircle = L.circle([salesLat, salesLng], {
+          color: '#0284c7',
+          fillColor: '#38bdf8',
+          fillOpacity: 0.12,
+          weight: 1.5,
+          radius: this.gpsAccuracy
+        }).addTo(map);
+      } else {
+        this.salesAccuracyCircle = null;
+      }
+
+      this.salesMarker.bindPopup(this.buildSalesPopupHtml(currentLocLabel, this.gpsAccuracy));
+    }
 
     // Initialize Polreg polygon layer group
     if (this.polregPolygonGroup) {
@@ -1766,8 +1806,8 @@ const SalesSuperpowers = {
     const mode = this.radarMode || 'radius';
 
     return (this.radarData || []).filter(c => {
-      // 1. Polreg Mode: Strict District Filter
-      if (mode === 'polreg') {
+      // 1. District Filter (Polreg Mode for Sales, or Wilayah Dropdown for Kacab/SPV)
+      if (mode === 'polreg' || this.radarRole !== 'sales') {
         if (currentDist !== 'all' && currentDist !== '') {
           if (!this.isCustomerInDistrict(c, currentDist)) {
             return false;
@@ -1871,7 +1911,9 @@ const SalesSuperpowers = {
     }
 
     const initials = (c.name || 'C').split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
-    const distLabel = c.formatted_distance || (c.distance_km !== undefined ? c.distance_km + ' km' : '');
+    const distLabel = (this.radarRole === 'sales')
+      ? (c.formatted_distance || (c.distance_km !== undefined ? c.distance_km + ' km' : ''))
+      : '';
     const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`;
     const waHref = c.phone && c.phone !== '-'
       ? `https://wa.me/${c.phone}?text=${encodeURIComponent('Halo Bapak/Ibu ' + c.name + ', perkenalkan saya dari Tunas Toyota Kiara Condong. Kebetulan saya sedang ada agenda kanvasing di sekitar ' + (c.district || 'area Bapak/Ibu') + '. Apakah ada waktu luang sebentar jika saya mampir untuk update info promo atau konsultasi unit Toyota?')}`
@@ -2052,7 +2094,9 @@ const SalesSuperpowers = {
     else if (cntTertarik > 0) pinBg = '#8b5cf6';
 
     const initials = (first.name || 'C').split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
-    const distLabel = first.formatted_distance || (first.distance_km !== undefined ? first.distance_km + ' km' : '');
+    const distLabel = (this.radarRole === 'sales')
+      ? (first.formatted_distance || (first.distance_km !== undefined ? first.distance_km + ' km' : ''))
+      : '';
     const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${first.lat},${first.lng}`;
     const validPhoneItem = items.find(x => x.phone && x.phone !== '-');
     const waHref = validPhoneItem
@@ -2156,7 +2200,14 @@ const SalesSuperpowers = {
         ? `${bucketList.length.toLocaleString('id-ID')} Titik Lokasi (${filteredLeads.length.toLocaleString('id-ID')} Data)`
         : `${filteredLeads.length.toLocaleString('id-ID')} Customer`;
 
-      if (this.radarMode === 'polreg') {
+      if (this.radarRole === 'kacab' || this.radarRole === 'spv') {
+        const distPart = (this.currentDistrict && this.currentDistrict !== 'all')
+          ? ` • Wilayah: ${this.getZoneLabel(this.currentDistrict)}`
+          : '';
+        pinBadge.textContent = filteredLeads.length > 0
+          ? `Menampilkan ${countText}${distPart}${carLabel}`
+          : '0 Customer';
+      } else if (this.radarMode === 'polreg') {
         const distName = this.getZoneLabel(this.currentDistrict || 'buahbatu');
         pinBadge.textContent = filteredLeads.length > 0
           ? `Menampilkan ${countText} • Kecamatan: ${distName}${carLabel}`
@@ -2337,7 +2388,9 @@ const SalesSuperpowers = {
 
       sub.innerHTML = filterDesc.length > 0
         ? `Filter Aktif: ${filterDesc.join(' • ')} (${filtered.length.toLocaleString('id-ID')} Customer).`
-        : `Diurutkan dari jarak terdekat ke posisi GPS Anda (${currentRadiusKm < 500 ? 'Radius: ' + currentRadiusKm + ' km' : 'Semua Wilayah'}).`;
+        : ((this.radarRole === 'kacab' || this.radarRole === 'spv')
+          ? `Menampilkan sebaran seluruh database & hasil follow-up Sales (${filtered.length.toLocaleString('id-ID')} Customer).`
+          : `Diurutkan dari jarak terdekat ke posisi GPS Anda (${currentRadiusKm < 500 ? 'Radius: ' + currentRadiusKm + ' km' : 'Semua Wilayah'}).`);
     }
 
     // 3. Update status pills counts based on active segment
@@ -2467,7 +2520,9 @@ const SalesSuperpowers = {
           <p style="font-size:12px; color:#64748b; margin:3px 0 0 0;" id="radarRadiusSubtitle">
             ${filterDesc.length > 0 
               ? `Filter Aktif: ${filterDesc.join(' • ')} (${filtered.length.toLocaleString('id-ID')} Customer).`
-              : `Diurutkan dari jarak terdekat ke posisi GPS Anda (${currentRadiusKm < 500 ? 'Radius: ' + currentRadiusKm + ' km' : 'Semua Wilayah'}).`}
+              : (isSupervisorView
+                ? `Menampilkan sebaran seluruh database &amp; hasil follow-up Sales (${filtered.length.toLocaleString('id-ID')} Customer).`
+                : `Diurutkan dari jarak terdekat ke posisi GPS Anda (${currentRadiusKm < 500 ? 'Radius: ' + currentRadiusKm + ' km' : 'Semua Wilayah'}).`)}
           </p>
         </div>
       </div>
@@ -2675,9 +2730,11 @@ const SalesSuperpowers = {
                   ` : ''}
                 </div>
               </div>
-              <div class="radar-dist-chip">
-                <i class="fa-solid fa-route"></i> ${item.formatted_distance || (item.distance_km + ' km')}
-              </div>
+              ${(this.radarRole === 'kacab' || this.radarRole === 'spv')
+                ? (item.followup_date
+                    ? `<div class="radar-dist-chip" title="Tanggal Follow-Up Terakhir"><i class="fa-regular fa-calendar-check"></i> ${escapeHtml(String(item.followup_date).slice(0, 10))}</div>`
+                    : (item.city ? `<div class="radar-dist-chip"><i class="fa-solid fa-city"></i> ${escapeHtml(item.city)}</div>` : ''))
+                : `<div class="radar-dist-chip"><i class="fa-solid fa-route"></i> ${item.formatted_distance || (item.distance_km + ' km')}</div>`}
             </div>
 
             <div class="radar-vehicle-box">
