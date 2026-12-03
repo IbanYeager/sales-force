@@ -127,22 +127,53 @@ function build_spv_scope_clause($spvName) {
     $normSpv = normalize_spv_name($spvName);
     if ($normSpv === '') return ['', []];
     $shortSpv = strtolower(trim(str_ireplace('Pak ', '', $normSpv)));
-    $spvSales = get_sales_list($normSpv);
-    $spvSalesIds = array_values(array_filter(array_map(fn($s) => (int)$s['id'], $spvSales), fn($id) => $id > 0));
-    $spvSalesNames = array_values(array_filter(array_map(fn($s) => strtolower(trim($s['name'] ?? '')), $spvSales), fn($n) => $n !== ''));
 
-    $parts = ["LOWER(TRIM(COALESCE(assigned_spv, ''))) = ?", "LOWER(TRIM(COALESCE(assigned_spv, ''))) = ?"];
-    $params = [strtolower($normSpv), $shortSpv];
+    $allSales = get_sales_list();
+    $thisIds = [];
+    $thisNames = [];
+    $otherIds = [];
+    $otherNames = [];
 
-    if (!empty($spvSalesIds)) {
-        $idList = implode(',', $spvSalesIds);
-        $parts[] = "assigned_sales_id IN ($idList)";
+    foreach ($allSales as $s) {
+        $sid = (int)($s['id'] ?? 0);
+        $sname = strtolower(trim((string)($s['name'] ?? '')));
+        $sspv = normalize_spv_name($s['spv'] ?? '');
+        if ($sspv === $normSpv) {
+            if ($sid > 0) $thisIds[] = $sid;
+            if ($sname !== '') $thisNames[] = $sname;
+        } elseif ($sspv !== '') {
+            if ($sid > 0) $otherIds[] = $sid;
+            if ($sname !== '') $otherNames[] = $sname;
+        }
     }
-    if (!empty($spvSalesNames)) {
-        $ph = implode(',', array_fill(0, count($spvSalesNames), '?'));
-        $parts[] = "LOWER(TRIM(COALESCE(sales_fu, ''))) IN ($ph)";
-        foreach ($spvSalesNames as $sn) $params[] = $sn;
+
+    $parts = [];
+    $params = [];
+
+    if (!empty($thisIds)) {
+        $parts[] = "assigned_sales_id IN (" . implode(',', array_unique($thisIds)) . ")";
     }
+
+    $unclaimedByOtherIds = !empty($otherIds)
+        ? "(assigned_sales_id IS NULL OR assigned_sales_id = 0 OR assigned_sales_id NOT IN (" . implode(',', array_unique($otherIds)) . "))"
+        : "(assigned_sales_id IS NULL OR assigned_sales_id = 0)";
+
+    if (!empty($thisNames)) {
+        $ph = implode(',', array_fill(0, count($thisNames), '?'));
+        $parts[] = "($unclaimedByOtherIds AND LOWER(TRIM(COALESCE(sales_fu, ''))) IN ($ph))";
+        foreach ($thisNames as $sn) $params[] = $sn;
+    }
+
+    $poolGuard = ["(assigned_sales_id IS NULL OR assigned_sales_id = 0)"];
+    if (!empty($otherNames)) {
+        $phOther = implode(',', array_fill(0, count($otherNames), '?'));
+        $poolGuard[] = "(LOWER(TRIM(COALESCE(sales_fu, ''))) = '' OR LOWER(TRIM(COALESCE(sales_fu, ''))) NOT IN ($phOther))";
+        foreach ($otherNames as $on) $params[] = $on;
+    }
+    $poolGuard[] = "(LOWER(TRIM(COALESCE(assigned_spv, ''))) = ? OR LOWER(TRIM(COALESCE(assigned_spv, ''))) = ?)";
+    $params[] = strtolower($normSpv);
+    $params[] = $shortSpv;
+    $parts[] = "(" . implode(' AND ', $poolGuard) . ")";
 
     return ['(' . implode(' OR ', $parts) . ')', $params];
 }
