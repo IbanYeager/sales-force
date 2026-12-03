@@ -2308,14 +2308,21 @@
   window.setBattleCardMode = setBattleCardMode;
   window.changeBattleCardSegment = changeBattleCardSegment;
 
-  // Direct Canvassing Checkin Helper for Sales Force
+  // Direct Canvassing / Kunjungan Helper across Sales, SPV, and Kacab
   window.goToDistrictCanvassing = function (customKec) {
     let kecName = customKec;
     if (!kecName) {
       const dist = (allDistricts && selectedDistrictId) ? allDistricts.find(d => d.id === selectedDistrictId) : (allDistricts ? allDistricts[0] : null);
       kecName = dist ? dist.name : 'Bandung';
     }
-    window.location.href = `checkin.html?location=Kecamatan+${encodeURIComponent(kecName)}&activity=Canvassing+Wilayah`;
+    const path = (window.location && window.location.pathname ? window.location.pathname : '').toLowerCase();
+    if (path.includes('pages_kacab') || path.startsWith('/kacab')) {
+      window.location.href = `peta_kunjungan.html?location=${encodeURIComponent(kecName)}`;
+    } else if (path.includes('pages_spv') || path.startsWith('/spv')) {
+      window.location.href = `peta_canvassing.html?location=${encodeURIComponent(kecName)}`;
+    } else {
+      window.location.href = `checkin.html?location=Kecamatan+${encodeURIComponent(kecName)}&activity=Canvassing+Wilayah`;
+    }
   };
 
   // Tab switching helper
