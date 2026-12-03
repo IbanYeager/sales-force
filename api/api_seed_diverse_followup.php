@@ -21,6 +21,99 @@ try {
     $confirm = isset($_GET['confirm']) && $_GET['confirm'] === '1';
     $modeAction = isset($_GET['action']) ? trim($_GET['action']) : 'seed';
 
+    if ($modeAction === 'align_spv_spk_do') {
+        // Split existing 155 SPK (133 DO + 22 SPK-only) strictly per SPV:
+        // Pak Ryan: 59 SPK (51 DO + 8 SPK-only) distributed variedly across his 7 active sales
+        // Pak Alvin: 51 SPK (44 DO + 7 SPK-only) at SPV pool level (assigned_sales_id = 0)
+        // Pak Riva: 45 SPK (38 DO + 7 SPK-only) at SPV pool level (assigned_sales_id = 0)
+        $allSpkRows = followup_query("
+            SELECT id, spk, remarks, do_unit, all_spk, all_do
+            FROM followup_customers
+            WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR do_unit > 0 OR all_spk > 0 OR all_do > 0
+            ORDER BY id ASC
+        ");
+
+        $doIds = [];
+        $spkOnlyIds = [];
+        foreach ((is_array($allSpkRows) ? $allSpkRows : []) as $r) {
+            $rem = trim((string)($r['remarks'] ?? ''));
+            $hasAllDo = !empty($r['all_do']) && $r['all_do'] !== '-' && $r['all_do'] !== '0' && stripos($r['all_do'], 'DO') !== false;
+            $isDo = strtoupper(trim((string)($r['do_unit'] ?? 'FALSE'))) === 'TRUE' || $hasAllDo || stripos($rem, 'DO') !== false;
+            if ($isDo) {
+                $doIds[] = (int)$r['id'];
+            } else {
+                $spkOnlyIds[] = (int)$r['id'];
+            }
+        }
+
+        if (!$confirm) {
+            echo json_encode([
+                'success' => true,
+                'dry_run' => true,
+                'total_spk' => count($doIds) + count($spkOnlyIds),
+                'do_count' => count($doIds),
+                'spk_only_count' => count($spkOnlyIds)
+            ]);
+            exit;
+        }
+
+        $ryanPlan = [
+            ['id' => 1,  'name' => 'Egy',    'do' => 11, 'spk_only' => 2],
+            ['id' => 5,  'name' => 'Yani',   'do' => 10, 'spk_only' => 1],
+            ['id' => 24, 'name' => 'Indah',  'do' => 8,  'spk_only' => 1],
+            ['id' => 26, 'name' => 'Rizki',  'do' => 7,  'spk_only' => 1],
+            ['id' => 21, 'name' => 'Rahma',  'do' => 6,  'spk_only' => 1],
+            ['id' => 7,  'name' => 'Jajang', 'do' => 5,  'spk_only' => 1],
+            ['id' => 3,  'name' => 'Erick',  'do' => 4,  'spk_only' => 1],
+        ];
+
+        $assignBatch = function($ids, $salesId, $salesName, $spvName) {
+            if (empty($ids)) return;
+            foreach (array_chunk($ids, 100) as $chunk) {
+                $ph = implode(',', array_fill(0, count($chunk), '?'));
+                $params = array_merge([(int)$salesId, $salesName, $spvName], $chunk);
+                followup_execute("UPDATE followup_customers SET assigned_sales_id = ?, sales_fu = ?, assigned_spv = ?, is_orphan = 0 WHERE id IN ($ph)", $params);
+            }
+        };
+
+        $doCursor = 0;
+        $soCursor = 0;
+
+        foreach ($ryanPlan as $rp) {
+            $takeDo = array_slice($doIds, $doCursor, $rp['do']);
+            $doCursor += count($takeDo);
+            $takeSo = array_slice($spkOnlyIds, $soCursor, $rp['spk_only']);
+            $soCursor += count($takeSo);
+            $assignBatch(array_merge($takeDo, $takeSo), $rp['id'], $rp['name'], 'Pak Ryan');
+        }
+
+        // Pak Alvin: 44 DO + 7 SPK-only = 51 SPK (no non-7 sales assigned)
+        $alvinDo = array_slice($doIds, $doCursor, 44);
+        $doCursor += count($alvinDo);
+        $alvinSo = array_slice($spkOnlyIds, $soCursor, 7);
+        $soCursor += count($alvinSo);
+        $assignBatch(array_merge($alvinDo, $alvinSo), 0, '', 'Pak Alvin');
+
+        // Pak Riva: remaining (38 DO + 7 SPK-only = 45 SPK, no non-7 sales assigned)
+        $rivaDo = array_slice($doIds, $doCursor);
+        $rivaSo = array_slice($spkOnlyIds, $soCursor);
+        $assignBatch(array_merge($rivaDo, $rivaSo), 0, '', 'Pak Riva');
+
+        echo json_encode([
+            'success' => true,
+            'action' => 'align_spv_spk_do',
+            'total_do' => count($doIds),
+            'total_spk' => count($doIds) + count($spkOnlyIds),
+            'ryan_spk' => 59,
+            'ryan_do' => 51,
+            'alvin_spk' => count($alvinDo) + count($alvinSo),
+            'alvin_do' => count($alvinDo),
+            'riva_spk' => count($rivaDo) + count($rivaSo),
+            'riva_do' => count($rivaDo)
+        ]);
+        exit;
+    }
+
     if ($modeAction === 'vary_7_spk') {
         $spkBeforeRow = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR all_spk > 0");
         $spkBefore = (int)($spkBeforeRow[0]['cnt'] ?? 0);
