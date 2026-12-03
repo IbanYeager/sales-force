@@ -437,7 +437,10 @@
         <div class="fu-table-card">
           <div class="fu-table-head-bar">
             <h3><i class="fa-solid fa-trophy" style="color:#f59e0b;"></i> Leaderboard Performa Follow-Up Wiraniaga (Sales PIC)</h3>
-            <span style="font-size:12px; color:#64748b; font-weight:600;" id="salesLeaderboardCount">50 Wiraniaga</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="dailyFollowupSummaryBadge" style="font-size:11.5px; color:#1e3a8a; background:#eff6ff; border:1px solid #bfdbfe; padding:4px 10px; border-radius:8px; font-weight:700;">Target: 20/Sales/Hari</span>
+              <span style="font-size:12px; color:#64748b; font-weight:600;" id="salesLeaderboardCount">50 Wiraniaga</span>
+            </div>
           </div>
           <div class="fu-table-scroll-hint"><i class="fa-solid fa-arrows-left-right"></i> Geser tabel ke samping untuk melihat detail lengkap</div>
           <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
@@ -450,6 +453,8 @@
                   <th class="num" style="color:#15803d;" title="Jumlah customer yang sudah di-follow up">Sudah FU</th>
                   <th class="num" style="color:#b45309;" title="Jumlah customer yang belum di-follow up">Belum FU</th>
                   <th style="min-width:115px;" title="Persentase penyelesaian follow-up">Progres FU</th>
+                  <th class="num" style="min-width:95px;" title="Jumlah database yang di-follow up hari ini &amp; rata-rata per hari">FU / Hari</th>
+                  <th style="min-width:120px;" title="Target follow-up harian (20 database/hari)">Target Harian</th>
                   <th class="num">Connected</th>
                   <th class="num">Contacted</th>
                   <th class="num">Hot Prospek</th>
@@ -768,7 +773,7 @@
   <script src="../custom_alert.js?v=26"></script>
   <script src="/js/spv_global.js"></script>
   <script src="/js/sales_superpowers.js?v=20261202_monitoring_v3"></script>
-  <script src="/js/followup_master.js?v=20261202_monitoring_v2"></script>
+  <script src="/js/followup_master.js?v=20261203_daily_target"></script>
   <script src="/js/pwa-app.js?v=20261021_v20"></script>
 </body>
 </html>

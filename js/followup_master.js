@@ -268,7 +268,7 @@ function renderExecutiveDashboardUI(data) {
   renderClusterBreakdownTable(data.cluster_breakdown || []);
 
   // 4. Render Sales Leaderboard Table
-  renderSalesLeaderboardTable(data.sales_performance || []);
+  renderSalesLeaderboardTable(data.sales_performance || [], data.daily_summary || null);
 }
 
 function formatIndoTime(dtStr) {
@@ -839,7 +839,7 @@ function renderClusterBreakdownTable(clusters) {
 // -------------------------------------------------------------
 // TABLE 2: SALES LEADERBOARD TABLE
 // -------------------------------------------------------------
-function renderSalesLeaderboardTable(salesList) {
+function renderSalesLeaderboardTable(salesList, dailySummary = null) {
   const tbody = document.getElementById('tbodySalesLeaderboard');
   if (!tbody) return;
 
@@ -849,8 +849,23 @@ function renderSalesLeaderboardTable(salesList) {
   const countBadge = document.getElementById('salesLeaderboardCount');
   if (countBadge) countBadge.textContent = `${validSales.length} Wiraniaga Aktif`;
 
+  const dailyBadge = document.getElementById('dailyFollowupSummaryBadge');
+  if (dailyBadge) {
+    const targetPerSales = (dailySummary && dailySummary.target_per_sales) ? dailySummary.target_per_sales : 20;
+    const totalFuToday = (dailySummary && dailySummary.total_fu_today !== undefined)
+      ? dailySummary.total_fu_today
+      : validSales.reduce((acc, x) => acc + (x.fu_today || 0), 0);
+    const totalDailyTarget = (dailySummary && dailySummary.total_daily_target)
+      ? dailySummary.total_daily_target
+      : (validSales.length * targetPerSales);
+    const avgTeam = (dailySummary && dailySummary.avg_fu_per_sales_per_day !== undefined)
+      ? dailySummary.avg_fu_per_sales_per_day
+      : 0;
+    dailyBadge.innerHTML = `<i class="fa-solid fa-calendar-day" style="color:#2563eb;"></i> Target: <b>${targetPerSales}/Sales/Hari</b> &bull; Hari Ini: <b>${Number(totalFuToday).toLocaleString('id-ID')}/${Number(totalDailyTarget).toLocaleString('id-ID')}</b> &bull; Ø <b>${avgTeam}</b>/hr`;
+  }
+
   if (validSales.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:32px; color:#64748b; font-weight:600;">Tidak ada data performa wiraniaga untuk filter ini.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="14" style="text-align:center; padding:32px; color:#64748b; font-weight:600;">Tidak ada data performa wiraniaga untuk filter ini.</td></tr>`;
     return;
   }
 
@@ -868,6 +883,13 @@ function renderSalesLeaderboardTable(salesList) {
     const fuProgress = potency > 0 ? Math.min(100, Math.round((sudahFu / potency) * 100)) : 0;
     const fuProgressColor = fuProgress >= 80 ? '#15803d' : (fuProgress >= 40 ? '#2563eb' : '#b45309');
     const fuProgressBg = fuProgress >= 80 ? '#10b981' : (fuProgress >= 40 ? '#3b82f6' : '#f59e0b');
+
+    const fuToday = s.fu_today || 0;
+    const avgPerDay = s.avg_fu_per_day !== undefined ? s.avg_fu_per_day : 0;
+    const dailyTarget = s.daily_target || 20;
+    const dailyPct = dailyTarget > 0 ? Math.round((fuToday / dailyTarget) * 100) : 0;
+    const targetColor = dailyPct >= 100 ? '#15803d' : (dailyPct >= 50 ? '#2563eb' : '#b45309');
+    const targetBg = dailyPct >= 100 ? '#10b981' : (dailyPct >= 50 ? '#3b82f6' : '#f59e0b');
 
     const spvTeam = s.spv ? `<div style="font-size:11px; color:#64748b; font-weight:600; margin-top:2px;"><i class="fa-solid fa-user-tie" style="font-size:10px; margin-right:3px; color:#94a3b8;"></i>${escapeHtml(s.spv)}</div>` : '';
 
@@ -902,6 +924,16 @@ function renderSalesLeaderboardTable(salesList) {
             <div class="fu-rate-track" style="width:65px;">
               <div class="fu-rate-fill" style="width:${fuProgress}%; background:${fuProgressBg};"></div>
             </div>
+          </div>
+        </td>
+        <td class="num" title="Follow-up hari ini (${fuToday}) & rata-rata harian (${avgPerDay}/hari)">
+          <div style="font-weight:800; color:#0f172a; font-size:12.5px;">${fuToday.toLocaleString('id-ID')} <span style="font-size:10px; color:#64748b; font-weight:600;">hari ini</span></div>
+          <div style="font-size:10.5px; color:#2563eb; font-weight:700;">Ø ${avgPerDay} / hr</div>
+        </td>
+        <td title="Target follow-up harian: ${dailyTarget} database/hari">
+          <div style="font-size:11.5px; font-weight:800; color:${targetColor}; white-space:nowrap;">${fuToday}/${dailyTarget} <span style="font-size:10px;">(${dailyPct}%)</span></div>
+          <div class="fu-rate-track" style="width:72px; margin-top:3px;">
+            <div class="fu-rate-fill" style="width:${Math.min(100, dailyPct)}%; background:${targetBg};"></div>
           </div>
         </td>
         <td class="num">${(s.connected || 0).toLocaleString('id-ID')}</td>

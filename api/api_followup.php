@@ -672,7 +672,7 @@ if ($action === 'dashboard_analytics') {
         SELECT id, customer_code, name, phone, car_model, last_car_model, car_age,
                recommended_model, cluster_name, priority, priority_class, district,
                connected, contacted, prospect, spk, remarks, sales_fu_status,
-               reason_followup, followup_date, followup_status, sync_source,
+               reason_followup, followup_date, last_contacted_at, followup_status, sync_source,
                vehicle_filter, cust_type, outlet_name, sales_fu, assigned_spv, do_unit, all_spk, all_do,
                data_type, customer_migration, vehicle_model_spk, vehicle_match
         FROM followup_customers
@@ -898,10 +898,52 @@ if ($action === 'dashboard_analytics') {
         $salesMap[$sName][] = $r;
     }
 
+    $todayStr = date('Y-m-d');
+    $dailyTarget = 20;
+    $totalFuToday = 0;
+    $sumAvgPerDay = 0.0;
+
     $salesPerformance = [];
     foreach ($salesMap as $sName => $sRecords) {
         $sFunnel = $calcFunnel($sRecords);
         $sFunnel['sales_name'] = $sName;
+
+        // Calculate daily follow-up volume (today & daily average) vs daily target
+        $fuDates = [];
+        $fuToday = 0;
+        foreach ($sRecords as $sr) {
+            $srStatus = trim((string)($sr['followup_status'] ?? ''));
+            $srRem = trim((string)($sr['remarks'] ?? ''));
+            $isFu = ($srRem !== '' || ($srStatus !== '' && $srStatus !== 'Belum Dihubungi') || strtoupper(trim($sr['connected'] ?? 'FALSE')) === 'TRUE' || strtoupper(trim($sr['contacted'] ?? 'FALSE')) === 'TRUE' || strtoupper(trim($sr['prospect'] ?? 'FALSE')) === 'TRUE' || strtoupper(trim($sr['spk'] ?? 'FALSE')) === 'TRUE');
+            if (!$isFu) continue;
+
+            $rawDt = trim((string)($sr['last_contacted_at'] ?? ''));
+            if ($rawDt === '') $rawDt = trim((string)($sr['followup_date'] ?? ''));
+            $dayKey = '';
+            if (preg_match('/^(\d{4}-\d{2}-\d{2})/', $rawDt, $dm)) {
+                $dayKey = $dm[1];
+            }
+            if ($dayKey !== '') {
+                $fuDates[$dayKey] = ($fuDates[$dayKey] ?? 0) + 1;
+                if ($dayKey === $todayStr) {
+                    $fuToday++;
+                }
+            }
+        }
+        $activeDays = count($fuDates) > 0 ? count($fuDates) : ($sFunnel['cust_fu'] > 0 ? 1 : 0);
+        $avgPerDay = $activeDays > 0 ? round($sFunnel['cust_fu'] / $activeDays, 1) : 0;
+        $dailyPct = $dailyTarget > 0 ? (int)min(150, round(($fuToday / $dailyTarget) * 100)) : 0;
+        $avgDailyPct = $dailyTarget > 0 ? (int)min(150, round(($avgPerDay / $dailyTarget) * 100)) : 0;
+
+        $sFunnel['fu_today'] = $fuToday;
+        $sFunnel['avg_fu_per_day'] = $avgPerDay;
+        $sFunnel['active_fu_days'] = $activeDays;
+        $sFunnel['daily_target'] = $dailyTarget;
+        $sFunnel['daily_pct'] = $dailyPct;
+        $sFunnel['avg_daily_pct'] = $avgDailyPct;
+
+        $totalFuToday += $fuToday;
+        $sumAvgPerDay += $avgPerDay;
 
         // Match SPV team & Foto
         $sLower = strtolower($sName);
@@ -965,6 +1007,13 @@ if ($action === 'dashboard_analytics') {
         'migration_breakdown' => $migrationBreakdown,
         'cluster_breakdown' => $clusterBreakdown,
         'sales_performance' => $salesPerformance,
+        'daily_summary' => [
+            'date' => $todayStr,
+            'target_per_sales' => $dailyTarget,
+            'total_fu_today' => $totalFuToday,
+            'total_daily_target' => count($salesPerformance) * $dailyTarget,
+            'avg_fu_per_sales_per_day' => count($salesPerformance) > 0 ? round($sumAvgPerDay / count($salesPerformance), 1) : 0
+        ],
         'top_models' => $topModels,
         'last_sync' => $settings['last_sync_time'] ?? date('Y-m-d H:i:s'),
         'sheet_url' => !empty($settings['google_sheet_url']) ? $settings['google_sheet_url'] : $defaultSheet
