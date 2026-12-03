@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="../css/style_spv.css?v=20260915_layout_perfect">
   <link rel="stylesheet" href="../css/followup.css?v=20260922_searchable_filter">
   <link rel="stylesheet" href="../css/radar.css?v=20261202_radar">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 
   <link rel="icon" type="image/x-icon" href="../favicon.ico">
   <link rel="manifest" href="../manifest.json">
@@ -117,7 +119,10 @@
       <!-- VIEW SWITCHER SEGMENTED CONTROL -->
       <div class="fu-view-nav-wrap">
         <div class="fu-view-segmented">
-          <button class="fu-view-tab active" id="tabDatabaseView" onclick="switchFollowupView('database')">
+          <button class="fu-view-tab active" id="tabExecutiveView" onclick="switchFollowupView('executive')">
+            <i class="fa-solid fa-chart-pie"></i> Dashboard Analisis Tim
+          </button>
+          <button class="fu-view-tab" id="tabDatabaseView" onclick="switchFollowupView('database')">
             <i class="fa-solid fa-table-list"></i> Database &amp; Penugasan Tim <span class="badge-count" id="badgeTotalCust">0</span>
           </button>
           <button class="fu-view-tab" id="tabRadarView" onclick="switchFollowupView('radar')">
@@ -126,7 +131,344 @@
         </div>
       </div>
 
-      <div id="sectionCustomerDatabase">
+            <div id="sectionExecutiveDashboard">
+        <!-- LIVE SYNC BANNER & MODEL FILTER TOOLBAR -->
+        <div class="fu-sync-banner">
+          <div class="fu-sync-banner-left">
+            <div class="fu-sync-icon-box">
+              <i class="fa-solid fa-chart-line"></i>
+            </div>
+            <div class="fu-sync-info">
+              <h4>
+                <span class="fu-sync-pulse"></span>
+                Tunas Toyota Kiara Condong — CRM Analytics Tim SPV
+              </h4>
+              <p id="sheetSourceInfo">Monitoring analitik eksekutif dan pembagian database prospek wiraniaga cabang</p>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div class="fu-model-filter-pills">
+              <button class="fu-model-btn active" id="btnModelAll" onclick="setDashboardModelFilter('all')">
+                <i class="fa-solid fa-layer-group"></i> Semua Model
+              </button>
+              <button class="fu-model-btn" id="btnModelVeloz" onclick="setDashboardModelFilter('veloz_hybrid')">
+                <i class="fa-solid fa-car-side"></i> Veloz Hybrid
+              </button>
+              <button class="fu-model-btn" id="btnModelOthers" onclick="setDashboardModelFilter('others')">
+                <i class="fa-solid fa-car"></i> Others Model
+              </button>
+            </div>
+            <button class="fu-sync-btn-direct" id="btnSyncDirect" onclick="syncGoogleSheetNow()" title="Tarik data sinkronisasi terbaru dari Google Spreadsheet">
+              <i class="fa-solid fa-arrows-rotate"></i> Sinkron Spreadsheet
+            </button>
+          </div>
+        </div>
+
+        <!-- 7 EXECUTIVE FUNNEL KPI TILES -->
+        <div class="fu-funnel-grid-7">
+          <!-- Step 1: Potency -->
+          <div class="fu-funnel-card step-1">
+            <div class="fu-fcard-top">
+              <span class="fu-fcard-step-tag">Tahap 1</span>
+              <div class="fu-fcard-icon"><i class="fa-solid fa-users"></i></div>
+            </div>
+            <div class="fu-fcard-name">Potency (Attacklist)</div>
+            <div class="fu-fcard-val" id="fnPotency">0</div>
+            <div class="fu-fcard-ratio">
+              <span>100% Target Base</span>
+            </div>
+            <div class="fu-fcard-progress-bar">
+              <div class="fu-fcard-progress-fill" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <!-- Step 2: Cust FU -->
+          <div class="fu-funnel-card step-2">
+            <div class="fu-fcard-top">
+              <span class="fu-fcard-step-tag">Tahap 2</span>
+              <div class="fu-fcard-icon"><i class="fa-solid fa-headset"></i></div>
+            </div>
+            <div class="fu-fcard-name">Customer FU</div>
+            <div class="fu-fcard-val" id="fnCustFu">0</div>
+            <div class="fu-fcard-ratio ratio-high">
+              <i class="fa-solid fa-arrow-right-arrow-left"></i> <span id="fnRatioCustFu">0%</span>
+            </div>
+            <div class="fu-fcard-progress-bar">
+              <div class="fu-fcard-progress-fill" id="fnBarCustFu" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Step 3: Connected -->
+          <div class="fu-funnel-card step-3">
+            <div class="fu-fcard-top">
+              <span class="fu-fcard-step-tag">Tahap 3</span>
+              <div class="fu-fcard-icon"><i class="fa-solid fa-phone-volume"></i></div>
+            </div>
+            <div class="fu-fcard-name">Connected (Terhubung)</div>
+            <div class="fu-fcard-val" id="fnConnected">0</div>
+            <div class="fu-fcard-ratio">
+              <i class="fa-solid fa-percent"></i> <span id="fnRatioConnected">0%</span>
+            </div>
+            <div class="fu-fcard-progress-bar">
+              <div class="fu-fcard-progress-fill" id="fnBarConnected" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Step 4: Contacted -->
+          <div class="fu-funnel-card step-4">
+            <div class="fu-fcard-top">
+              <span class="fu-fcard-step-tag">Tahap 4</span>
+              <div class="fu-fcard-icon"><i class="fa-solid fa-comments"></i></div>
+            </div>
+            <div class="fu-fcard-name">Contacted (2-Way)</div>
+            <div class="fu-fcard-val" id="fnContacted">0</div>
+            <div class="fu-fcard-ratio">
+              <i class="fa-solid fa-percent"></i> <span id="fnRatioContacted">0%</span>
+            </div>
+            <div class="fu-fcard-progress-bar">
+              <div class="fu-fcard-progress-fill" id="fnBarContacted" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Step 5: Hot Prospect -->
+          <div class="fu-funnel-card step-5">
+            <div class="fu-fcard-top">
+              <span class="fu-fcard-step-tag">Tahap 5</span>
+              <div class="fu-fcard-icon"><i class="fa-solid fa-fire"></i></div>
+            </div>
+            <div class="fu-fcard-name">Hot Prospek</div>
+            <div class="fu-fcard-val" id="fnHotProspect">0</div>
+            <div class="fu-fcard-ratio">
+              <i class="fa-solid fa-percent"></i> <span id="fnRatioHotProspect">0%</span>
+            </div>
+            <div class="fu-fcard-progress-bar">
+              <div class="fu-fcard-progress-fill" id="fnBarHotProspect" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Step 6: SPK -->
+          <div class="fu-funnel-card step-6">
+            <div class="fu-fcard-top">
+              <span class="fu-fcard-step-tag">Tahap 6</span>
+              <div class="fu-fcard-icon"><i class="fa-solid fa-file-signature"></i></div>
+            </div>
+            <div class="fu-fcard-name">SPK (Closing)</div>
+            <div class="fu-fcard-val" id="fnSpk">0</div>
+            <div class="fu-fcard-ratio">
+              <i class="fa-solid fa-percent"></i> <span id="fnRatioSpk">0%</span>
+            </div>
+            <div class="fu-fcard-progress-bar">
+              <div class="fu-fcard-progress-fill" id="fnBarSpk" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Step 7: DO Unit -->
+          <div class="fu-funnel-card step-7">
+            <div class="fu-fcard-top">
+              <span class="fu-fcard-step-tag">Tahap 7</span>
+              <div class="fu-fcard-icon"><i class="fa-solid fa-truck-ramp-box"></i></div>
+            </div>
+            <div class="fu-fcard-name">DO (Delivery)</div>
+            <div class="fu-fcard-val" id="fnDo">0</div>
+            <div class="fu-fcard-ratio ratio-high">
+              <i class="fa-solid fa-trophy"></i> <span id="fnRatioDo">0%</span>
+            </div>
+            <div class="fu-fcard-progress-bar">
+              <div class="fu-fcard-progress-fill" id="fnBarDo" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHARTS ROW 1 (2 Columns: Funnel Conversion Chart & Fleet vs Retail Donut) -->
+        <div class="fu-charts-row-2">
+          <div class="fu-chart-card">
+            <div class="fu-chart-card-head">
+              <div>
+                <h3><i class="fa-solid fa-filter" style="color:#3b82f6;"></i> Funnel Konversi Follow-Up (7 Tahap)</h3>
+                <span class="card-sub">Perjalanan leads dari Potensi awal hingga Delivery Unit (DO)</span>
+              </div>
+            </div>
+            <div class="fu-chart-canvas-wrap">
+              <canvas id="chartFunnelConversion"></canvas>
+            </div>
+          </div>
+
+          <div class="fu-chart-card">
+            <div class="fu-chart-card-head">
+              <div>
+                <h3><i class="fa-solid fa-chart-pie" style="color:#0ea5e9;"></i> Segmentasi Pelanggan (Fleet vs Retail)</h3>
+                <span class="card-sub">Distribusi basis data dan kontribusi SPK berdasarkan tipe customer</span>
+              </div>
+            </div>
+            <div class="fu-chart-canvas-wrap">
+              <canvas id="chartFleetRetail"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHARTS ROW: DATA TYPE (ADDITIONAL VS REPLACEMENT) & CUSTOMER MIGRATION -->
+        <div class="fu-charts-row-2">
+          <div class="fu-chart-card">
+            <div class="fu-chart-card-head">
+              <div>
+                <h3><i class="fa-solid fa-code-compare" style="color:#2563eb;"></i> Tipe Pembelian Leads (Additional vs Replacement)</h3>
+                <span class="card-sub">Distribusi transaksi leads repurchase: Penambahan Unit vs Penggantian Mobil</span>
+              </div>
+            </div>
+            <div class="fu-chart-canvas-wrap">
+              <canvas id="chartDataType"></canvas>
+            </div>
+            <div class="fu-chart-chips-wrap" id="chipsDataTypeSummary">
+              <div class="fu-chart-chip">
+                <span class="fu-chip-dot" style="background:#2563eb;"></span>
+                <span>Additional: <strong id="chipValAdditional">0 (0%)</strong></span>
+              </div>
+              <div class="fu-chart-chip">
+                <span class="fu-chip-dot" style="background:#059669;"></span>
+                <span>Replacement: <strong id="chipValReplacement">0 (0%)</strong></span>
+              </div>
+              <div class="fu-chart-chip">
+                <i class="fa-solid fa-file-signature" style="color:#d7123a;"></i>
+                <span>Total SPK Tipe: <strong id="chipValTotalType">0 Unit</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="fu-chart-card">
+            <div class="fu-chart-card-head">
+              <div>
+                <h3><i class="fa-solid fa-arrow-trend-up" style="color:#9333ea;"></i> Pola Migrasi Pelanggan (Customer Migration)</h3>
+                <span class="card-sub">Upgrade kelas unit, Straight Replacement (sekelas), atau Downgrade</span>
+              </div>
+            </div>
+            <div class="fu-chart-canvas-wrap">
+              <canvas id="chartCustomerMigration"></canvas>
+            </div>
+            <div class="fu-chart-chips-wrap" id="chipsMigrationSummary">
+              <div class="fu-chart-chip">
+                <span class="fu-chip-dot" style="background:#9333ea;"></span>
+                <span>Upgrade: <strong id="chipValUpgrade">0</strong></span>
+              </div>
+              <div class="fu-chart-chip">
+                <span class="fu-chip-dot" style="background:#3b82f6;"></span>
+                <span>Straight: <strong id="chipValStraight">0</strong></span>
+              </div>
+              <div class="fu-chart-chip">
+                <span class="fu-chip-dot" style="background:#f59e0b;"></span>
+                <span>Downgrade: <strong id="chipValDowngrade">0</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHARTS ROW 2 (3 Columns: Class HIGH/MED/LOW, Remarks Response, Top Models) -->
+        <div class="fu-charts-row-3">
+          <div class="fu-chart-card">
+            <div class="fu-chart-card-head">
+              <div>
+                <h3><i class="fa-solid fa-temperature-half" style="color:#f59e0b;"></i> Prioritas / Suhu Leads</h3>
+                <span class="card-sub">HIGH, MEDIUM, dan LOW</span>
+              </div>
+            </div>
+            <div class="fu-chart-canvas-wrap">
+              <canvas id="chartTemperatureClass"></canvas>
+            </div>
+          </div>
+
+          <div class="fu-chart-card">
+            <div class="fu-chart-card-head">
+              <div>
+                <h3><i class="fa-solid fa-comments-dollar" style="color:#10b981;"></i> Distribusi Respon Follow-Up</h3>
+                <span class="card-sub">Status hasil kontak wiraniaga</span>
+              </div>
+            </div>
+            <div class="fu-chart-canvas-wrap">
+              <canvas id="chartResponseDistribution"></canvas>
+            </div>
+          </div>
+
+          <div class="fu-chart-card">
+            <div class="fu-chart-card-head">
+              <div>
+                <h3><i class="fa-solid fa-car-rear" style="color:#d7123a;"></i> Top Model Kendaraan</h3>
+                <span class="card-sub">Basis model kendaraan repurchase</span>
+              </div>
+            </div>
+            <div class="fu-chart-canvas-wrap">
+              <canvas id="chartTopModels"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- CLUSTER PERFORMANCE TABLE -->
+        <div class="fu-table-card">
+          <div class="fu-table-head-bar">
+            <h3><i class="fa-solid fa-sitemap" style="color:#d7123a;"></i> Analisis Performa Klaster Pelanggan (Cluster Matrix)</h3>
+            <span style="font-size:12px; color:#64748b; font-weight:600;" id="clusterCountText">9 Klaster Segmentasi TAM</span>
+          </div>
+          <div class="fu-table-scroll-hint"><i class="fa-solid fa-arrows-left-right"></i> Geser tabel ke samping untuk melihat detail lengkap</div>
+          <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
+            <table class="fu-analytics-table">
+              <thead>
+                <tr>
+                  <th>Klaster Pelanggan</th>
+                  <th class="num">Potency</th>
+                  <th class="num">Cust FU</th>
+                  <th class="num">FU %</th>
+                  <th class="num">Connected</th>
+                  <th class="num">Contacted</th>
+                  <th class="num">Hot Prospek</th>
+                  <th class="num">SPK</th>
+                  <th class="num">DO</th>
+                  <th class="num">Closing Rate (%)</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyClusterBreakdown">
+                <tr>
+                  <td colspan="10" style="text-align:center; padding:24px; color:#64748b;">Memuat data analisis klaster...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SALES PERFORMANCE LEADERBOARD TABLE -->
+        <div class="fu-table-card">
+          <div class="fu-table-head-bar">
+            <h3><i class="fa-solid fa-trophy" style="color:#f59e0b;"></i> Leaderboard Performa Follow-Up Wiraniaga (Sales PIC)</h3>
+            <span style="font-size:12px; color:#64748b; font-weight:600;" id="salesLeaderboardCount">50 Wiraniaga</span>
+          </div>
+          <div class="fu-table-scroll-hint"><i class="fa-solid fa-arrows-left-right"></i> Geser tabel ke samping untuk melihat detail lengkap</div>
+          <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
+            <table class="fu-analytics-table">
+              <thead>
+                <tr>
+                  <th style="width:48px; text-align:center;">No.</th>
+                  <th>Nama Wiraniaga</th>
+                  <th class="num" title="Total database customer yang dibagikan ke sales">Ditugaskan</th>
+                  <th class="num" style="color:#15803d;" title="Jumlah customer yang sudah di-follow up">Sudah FU</th>
+                  <th class="num" style="color:#b45309;" title="Jumlah customer yang belum di-follow up">Belum FU</th>
+                  <th style="min-width:115px;" title="Persentase penyelesaian follow-up">Progres FU</th>
+                  <th class="num">Connected</th>
+                  <th class="num">Contacted</th>
+                  <th class="num">Hot Prospek</th>
+                  <th class="num">SPK</th>
+                  <th class="num">DO</th>
+                  <th style="text-align:center; min-width:85px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodySalesLeaderboard">
+                <tr>
+                  <td colspan="10" style="text-align:center; padding:24px; color:#64748b;">Memuat data performa wiraniaga...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="sectionCustomerDatabase" style="display:none;">
       <!-- 5 KPI TILES -->
       <div class="kpi-grid-5">
         <div class="kpi-card card-blue">
