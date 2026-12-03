@@ -21,6 +21,78 @@ try {
     $confirm = isset($_GET['confirm']) && $_GET['confirm'] === '1';
     $modeAction = isset($_GET['action']) ? trim($_GET['action']) : 'seed';
 
+    if ($modeAction === 'vary_7_spk') {
+        $spkBeforeRow = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR all_spk > 0");
+        $spkBefore = (int)($spkBeforeRow[0]['cnt'] ?? 0);
+
+        $targetDist = [
+            ['id' => 1,  'name' => 'Egy',    'quota' => 34],
+            ['id' => 5,  'name' => 'Yani',   'quota' => 29],
+            ['id' => 24, 'name' => 'Indah',  'quota' => 24],
+            ['id' => 26, 'name' => 'Rizki',  'quota' => 21],
+            ['id' => 21, 'name' => 'Rahma',  'quota' => 18],
+            ['id' => 7,  'name' => 'Jajang', 'quota' => 16],
+            ['id' => 3,  'name' => 'Erick',  'quota' => 13],
+        ];
+
+        $spkRows = followup_query("
+            SELECT id FROM followup_customers
+            WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR do_unit > 0 OR all_spk > 0 OR all_do > 0
+            ORDER BY id ASC
+        ");
+        $spkIds = array_map(fn($r) => (int)$r['id'], is_array($spkRows) ? $spkRows : []);
+
+        if (!$confirm) {
+            echo json_encode(['success' => true, 'dry_run' => true, 'total_spk_rows' => count($spkIds), 'spk_before' => $spkBefore]);
+            exit;
+        }
+
+        // Deterministic shuffle so DO and non-DO SPKs mix naturally across reps
+        mt_srand(2026120399);
+        for ($i = count($spkIds) - 1; $i > 0; $i--) {
+            $j = mt_rand(0, $i);
+            $tmp = $spkIds[$i];
+            $spkIds[$i] = $spkIds[$j];
+            $spkIds[$j] = $tmp;
+        }
+
+        $cursor = 0;
+        $totalSpk = count($spkIds);
+        foreach ($targetDist as $idx => $rep) {
+            $take = ($idx === count($targetDist) - 1) ? ($totalSpk - $cursor) : min($rep['quota'], $totalSpk - $cursor);
+            if ($take <= 0) continue;
+            $slice = array_slice($spkIds, $cursor, $take);
+            $cursor += $take;
+
+            foreach (array_chunk($slice, 100) as $chunk) {
+                $ph = implode(',', array_fill(0, count($chunk), '?'));
+                $params = array_merge([(int)$rep['id'], $rep['name']], $chunk);
+                followup_execute("UPDATE followup_customers SET assigned_sales_id = ?, sales_fu = ?, assigned_spv = 'Pak Ryan', is_orphan = 0 WHERE id IN ($ph)", $params);
+            }
+        }
+
+        $spkAfterRow = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR all_spk > 0");
+        $spkAfter = (int)($spkAfterRow[0]['cnt'] ?? 0);
+
+        $perSales = followup_query("
+            SELECT assigned_sales_id, sales_fu, COUNT(*) as spk_count
+            FROM followup_customers
+            WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR all_spk > 0
+            GROUP BY assigned_sales_id, sales_fu
+            ORDER BY spk_count DESC
+        ");
+
+        echo json_encode([
+            'success' => true,
+            'action' => 'vary_7_spk',
+            'spk_before' => $spkBefore,
+            'spk_after' => $spkAfter,
+            'spk_preserved' => ($spkBefore === $spkAfter),
+            'spk_per_sales' => $perSales
+        ]);
+        exit;
+    }
+
     if ($modeAction === 'restrict_7_sales') {
         $spkBeforeRow = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR all_spk > 0");
         $doBeforeRow = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE do_unit > 0 OR all_do > 0");
