@@ -21,6 +21,23 @@ try {
     $confirm = isset($_GET['confirm']) && $_GET['confirm'] === '1';
     $modeAction = isset($_GET['action']) ? trim($_GET['action']) : 'seed';
 
+    if ($modeAction === 'export_for_sheet') {
+        $rows = followup_query("
+            SELECT id, sheet_row_index, pkb_no, vin, name,
+                   connected, contacted, prospect, spk, remarks,
+                   sales_fu_status, reason_followup, followup_status,
+                   assigned_sales_id, sales_fu, do_unit, all_spk, all_do
+            FROM followup_customers
+            ORDER BY id ASC
+        ");
+        echo json_encode([
+            'success' => true,
+            'count' => is_array($rows) ? count($rows) : 0,
+            'data' => $rows ?: []
+        ]);
+        exit;
+    }
+
     if ($modeAction === 'align_spv_spk_do') {
         // Split existing 155 SPK (133 DO + 22 SPK-only) strictly per SPV:
         // Pak Ryan: 59 SPK (51 DO + 8 SPK-only) distributed variedly across his 7 active sales
