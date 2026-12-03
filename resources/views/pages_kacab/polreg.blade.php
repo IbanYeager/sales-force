@@ -99,6 +99,20 @@
 
       <div class="sidebar-footer">
         <div class="kcb-footer-profile">
+          <div class="kcb-footer-avatar-wrap">
+            <img src="https://ui-avatars.com/api/?name=Dendi+Holius&background=0f172a&color=ffffff&bold=true" alt="Dendi Holius" class="kcb-footer-avatar" id="kcbFooterAvatar">
+            <span class="kcb-footer-dot" title="Sistem Aktif &amp; Terhubung"></span>
+          </div>
+          <div class="kcb-footer-meta">
+            <span class="kcb-footer-name" id="kcbFooterName">Dendi Holius</span>
+            <span class="kcb-footer-role"><i class="fa-solid fa-user-tie" style="font-size:10px; color:#94a3b8;"></i> Kepala Cabang</span>
+          </div>
+        </div>
+        <button type="button" class="kcb-logout-btn" onclick="logoutUser()">
+          <i class="fa-solid fa-right-from-bracket"></i> <span>Keluar</span>
+        </button>
+      </div>
+    </aside>
 
     <!-- MAIN CONTENT -->
     <main class="kcb-main">
