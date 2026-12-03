@@ -19,6 +19,117 @@ function seed_normalize_spv($spv) {
 
 try {
     $confirm = isset($_GET['confirm']) && $_GET['confirm'] === '1';
+    $modeAction = isset($_GET['action']) ? trim($_GET['action']) : 'seed';
+
+    if ($modeAction === 'restrict_7_sales') {
+        $spkBeforeRow = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR all_spk > 0");
+        $doBeforeRow = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE do_unit > 0 OR all_do > 0");
+        $spkBefore = (int)($spkBeforeRow[0]['cnt'] ?? 0);
+        $doBefore = (int)($doBeforeRow[0]['cnt'] ?? 0);
+
+        $allowedReps = [
+            ['id' => 1, 'name' => 'Egy'],
+            ['id' => 21, 'name' => 'Rahma'],
+            ['id' => 5, 'name' => 'Yani'],
+            ['id' => 3, 'name' => 'Erick'],
+            ['id' => 7, 'name' => 'Jajang'],
+            ['id' => 24, 'name' => 'Indah'],
+            ['id' => 26, 'name' => 'Rizki'],
+        ];
+        $allowedIds = [1, 3, 5, 7, 21, 24, 26];
+        $allowedIdList = implode(',', $allowedIds);
+
+        if (!$confirm) {
+            echo json_encode(['success' => true, 'dry_run' => true, 'action' => 'restrict_7_sales', 'spk_before' => $spkBefore, 'do_before' => $doBefore]);
+            exit;
+        }
+
+        // 1. Move Indah (24) and Rizki (26) to Pak Ryan in sales_accounts
+        followup_execute("UPDATE sales_accounts SET nama_spv = 'Pak Ryan' WHERE id IN (24, 26)");
+
+        // 2. Ensure all rows owned by the 7 sales reps are under Pak Ryan
+        followup_execute("UPDATE followup_customers SET assigned_spv = 'Pak Ryan' WHERE assigned_sales_id IN ($allowedIdList)");
+
+        // 3. Preserve ALL existing SPK/DO rows currently owned by other sales reps by transferring them across the 7 allowed reps
+        $otherSpkRows = followup_query("
+            SELECT id FROM followup_customers
+            WHERE (spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR do_unit > 0 OR all_spk > 0 OR all_do > 0)
+              AND (assigned_sales_id IS NULL OR assigned_sales_id NOT IN ($allowedIdList))
+            ORDER BY id ASC
+        ");
+        $reassignedSpk = 0;
+        if (!empty($otherSpkRows)) {
+            $buckets = [];
+            foreach ($otherSpkRows as $idx => $r) {
+                $rep = $allowedReps[$idx % count($allowedReps)];
+                $buckets[$rep['id']][] = (int)$r['id'];
+            }
+            foreach ($buckets as $repId => $idArr) {
+                $repName = '';
+                foreach ($allowedReps as $ar) {
+                    if ($ar['id'] === (int)$repId) { $repName = $ar['name']; break; }
+                }
+                foreach (array_chunk($idArr, 200) as $chunk) {
+                    $ph = implode(',', array_fill(0, count($chunk), '?'));
+                    $params = array_merge([(int)$repId, $repName], $chunk);
+                    followup_execute("UPDATE followup_customers SET assigned_sales_id = ?, sales_fu = ?, assigned_spv = 'Pak Ryan', is_orphan = 0 WHERE id IN ($ph)", $params);
+                    $reassignedSpk += count($chunk);
+                }
+            }
+        }
+
+        // 4. Clear ALL non-SPK rows assigned to any other sales rep or other SPV back to the unassigned branch pool
+        followup_execute("
+            UPDATE followup_customers
+            SET assigned_sales_id = 0,
+                sales_fu = '',
+                assigned_spv = NULL,
+                followup_status = 'Belum Dihubungi',
+                connected = 'FALSE',
+                contacted = 'FALSE',
+                prospect = 'FALSE',
+                spk = 'FALSE',
+                remarks = '',
+                sales_fu_status = 'Open',
+                followup_date = NULL,
+                last_contacted_at = NULL,
+                is_orphan = 0
+            WHERE (assigned_sales_id IS NULL OR assigned_sales_id NOT IN ($allowedIdList))
+              AND (spk IS NULL OR spk != 'TRUE')
+              AND (followup_status IS NULL OR followup_status != 'Deal / Selesai')
+              AND (do_unit IS NULL OR do_unit = 0)
+              AND (all_spk IS NULL OR all_spk = 0)
+              AND (all_do IS NULL OR all_do = 0)
+        ");
+
+        $spkAfterRow = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR all_spk > 0");
+        $doAfterRow = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE do_unit > 0 OR all_do > 0");
+        $spkAfter = (int)($spkAfterRow[0]['cnt'] ?? 0);
+        $doAfter = (int)($doAfterRow[0]['cnt'] ?? 0);
+
+        $summary7 = followup_query("
+            SELECT assigned_sales_id, sales_fu, assigned_spv, COUNT(*) as total,
+                   SUM(CASE WHEN followup_status != 'Belum Dihubungi' THEN 1 ELSE 0 END) as fu_count,
+                   SUM(CASE WHEN spk = 'TRUE' OR followup_status = 'Deal / Selesai' THEN 1 ELSE 0 END) as spk_count
+            FROM followup_customers
+            WHERE assigned_sales_id > 0 OR (sales_fu IS NOT NULL AND sales_fu != '' AND sales_fu != '-')
+            GROUP BY assigned_sales_id, sales_fu, assigned_spv
+            ORDER BY total DESC
+        ");
+
+        echo json_encode([
+            'success' => true,
+            'action' => 'restrict_7_sales',
+            'reassigned_spk_rows' => $reassignedSpk,
+            'spk_before' => $spkBefore,
+            'spk_after' => $spkAfter,
+            'do_before' => $doBefore,
+            'do_after' => $doAfter,
+            'spk_preserved' => ($spkBefore === $spkAfter && $doBefore === $doAfter),
+            'active_sales_summary' => $summary7
+        ]);
+        exit;
+    }
 
     $spkBeforeRow = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR all_spk > 0");
     $doBeforeRow = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE do_unit > 0 OR all_do > 0");

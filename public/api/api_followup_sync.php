@@ -551,6 +551,13 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
                 continue;
             }
 
+            // Preserve local DB roster restriction when Sheet row hasn't changed and points outside the 7 active sales reps
+            $allowed7Ids = [1, 3, 5, 7, 21, 24, 26];
+            if (!$forceFull && !$replaceAssignments && $prevSnap !== null && $sheetSig === $prevSnap && (!$matchedSalesId || !in_array((int)$matchedSalesId, $allowed7Ids, true))) {
+                $newSnapshots[$matchedId] = $prevSnap;
+                continue;
+            }
+
             $dbConn = (strtoupper(trim((string)($dbRow['connected'] ?? ''))) === 'TRUE') ? 'TRUE' : 'FALSE';
             $dbCont = (strtoupper(trim((string)($dbRow['contacted'] ?? ''))) === 'TRUE') ? 'TRUE' : 'FALSE';
             $dbProsp = (strtoupper(trim((string)($dbRow['prospect'] ?? ''))) === 'TRUE') ? 'TRUE' : 'FALSE';
