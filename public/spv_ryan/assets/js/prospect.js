@@ -80,14 +80,10 @@
       }
     }
 
-    // Filter strictly for Tim Ryan (SPV FERYANTO + override Indah & Rizki -> FERYANTO)
+    // Filter strictly for SPV Ryan (FERYANTO / RYAN) only
     rawProspects = allRecs.filter(p => {
       const sp = (p.spv || '').toUpperCase();
-      if (sp.includes('FERY') || sp.includes('RYAN')) return true;
-      if (p.sales_person && typeof window.isSalesInRyanTeam === 'function') {
-        return window.isSalesInRyanTeam(p.sales_person);
-      }
-      return false;
+      return sp.includes('FERY') || sp.includes('RYAN');
     });
 
     updateMetaUI({ total: rawProspects.length, source: 'Google Spreadsheet: Sheet Prospek (Tim Ryan)' });
