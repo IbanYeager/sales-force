@@ -80,11 +80,22 @@
       }
     }
 
-    // Filter strictly for SPV Ryan (FERYANTO / RYAN) only
-    rawProspects = allRecs.filter(p => {
-      const sp = (p.spv || '').toUpperCase();
-      return sp.includes('FERY') || sp.includes('RYAN');
-    });
+    // Filter untuk SPV Ryan (FERYANTO) + override Rizki & Indah ke Tim Ryan
+    rawProspects = allRecs
+      .filter(p => {
+        const sp = (p.spv || '').toUpperCase();
+        if (sp.includes('FERY') || sp.includes('RYAN')) return true;
+        if (p.sales_person && typeof window.isSalesInRyanTeam === 'function') {
+          return window.isSalesInRyanTeam(p.sales_person);
+        }
+        return false;
+      })
+      .map(p => {
+        if (p.sales_person && typeof window.isSalesInRyanTeam === 'function' && window.isSalesInRyanTeam(p.sales_person)) {
+          return { ...p, spv: 'FERYANTO' };
+        }
+        return p;
+      });
 
     updateMetaUI({ total: rawProspects.length, source: 'Google Spreadsheet: Sheet Prospek (Tim Ryan)' });
     return rawProspects;
@@ -591,11 +602,16 @@
 
     const salesMap = {};
     filteredProspects.forEach(p => {
-      const sp = (p.sales_person || 'SALES').trim().toUpperCase();
+      const rawSp = (p.sales_person || '').trim().toUpperCase();
+      if (!rawSp) return;
+      if (typeof window.isSalesInRyanTeam === 'function' && !window.isSalesInRyanTeam(rawSp)) {
+        return;
+      }
+      const sp = (typeof window.getRyanCanonicalSalesName === 'function' ? window.getRyanCanonicalSalesName(rawSp) : null) || rawSp;
       if (!salesMap[sp]) {
         salesMap[sp] = {
           sales_person: sp,
-          spv: p.spv || '-',
+          spv: 'RYAN (FERYANTO)',
           total: 0,
           won: 0,
           inprog: 0,
