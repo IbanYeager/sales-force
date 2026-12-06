@@ -266,11 +266,6 @@
       color: #64748b;
       margin: 2px 0 0 0;
     }
-    .spv-nav a.active {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
-      color: #ffffff !important;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
-    }
     .spv-sidebar-ext-link {
       display: flex;
       align-items: center;
@@ -315,14 +310,14 @@
         </div>
         <div class="spv-brand-title">
           <span class="panel-tag"><i class="fa-solid fa-user-tie"></i> SPV PANEL</span>
-          <p class="panel-sub">Dashboard Tim Ryan (Feryanto)</p>
+          <p class="panel-sub">Desktop Supervisor</p>
         </div>
       </div>
 
       <div class="spv-search-wrap">
         <div class="spv-search-box">
           <i class="fa-solid fa-magnifying-glass spv-search-icon"></i>
-          <input type="text" class="spv-search-input" id="spvSearchInput" placeholder="Cari menu dashboard..." autocomplete="off" spellcheck="false">
+          <input type="text" class="spv-search-input" id="spvSearchInput" placeholder="Cari menu & fitur..." autocomplete="off" spellcheck="false">
           <kbd class="spv-search-kbd">Ctrl+K</kbd>
           <button type="button" class="spv-search-clear" id="spvSearchClear" style="display:none;" title="Bersihkan pencarian">
             <i class="fa-solid fa-xmark"></i>
@@ -332,69 +327,57 @@
 
       <nav class="spv-nav" id="spvRyanSidebarNav">
         <div class="spv-nav-category">
-          <span class="spv-category-title"><i class="fa-solid fa-chart-line"></i> Eksekutif &amp; Target</span>
+          <span class="spv-category-title"><i class="fa-solid fa-chart-line"></i> Overview &amp; Target</span>
+          <a href="/pages_spv/index_spv.html" id="navDash"><i class="fa-solid fa-gauge"></i>Dashboard SPV</a>
+          <a href="/pages_spv/target.html" id="navTarget"><i class="fa-solid fa-bullseye"></i>Target &amp; Pencapaian</a>
+          <a href="/pages_spv/penjualan_kircon.html" id="navPenjualan"><i class="fa-solid fa-table-list"></i>Penjualan Kircon</a>
+          <a href="/pages_spv/penjualan_tco.html" id="navTco"><i class="fa-solid fa-gem"></i>Penjualan &amp; Polreg TCO</a>
+          <a href="/pages_spv/polreg.html" id="navPolreg"><i class="fa-solid fa-map"></i>Peta Polreg Wilayah</a>
+          <a href="/pages_spv/penjualan_merchandise.html" id="navMerchandise"><i class="fa-solid fa-shirt"></i>Penjualan Merchandise</a>
+        </div>
+
+        <div class="spv-nav-category">
+          <span class="spv-category-title"><i class="fa-solid fa-funnel-dollar"></i> Pipeline &amp; Approval</span>
+          <a href="/pages_spv/followup_database.html" id="navFollowup"><i class="fa-solid fa-bullhorn"></i>Database Follow-Up (CRM)</a>
+          <a href="/pages_spv/approval.html" id="navApproval"><i class="fa-solid fa-check-to-slot"></i>Otorisasi &amp; Approval<span class="nav-badge" id="navApprovalBadge" style="display:none;">0</span></a>
+          <a href="/pages_spv/ao_report_spv.html" id="navAO"><i class="fa-solid fa-chalkboard-user"></i>AO Report Cabang</a>
+        </div>
+
+        <div class="spv-nav-category">
+          <span class="spv-category-title"><i class="fa-solid fa-users-gear"></i> Supervisi Tim Sales</span>
+          <a href="/pages_spv/wiraniaga.html" id="navWiraniaga"><i class="fa-solid fa-users"></i>Tim Wiraniaga</a>
+          <a href="/pages_spv/aktivitas.html" id="navAktivitas"><i class="fa-solid fa-list-check"></i>Monitoring Aktivitas<span class="nav-badge nav-badge-blue" id="navAktivitasBadge" style="display:none;">0</span></a>
+          <a href="/pages_spv/riwayat_foto_aktivitas.html" id="navFotoAktivitas"><i class="fa-solid fa-images"></i>Galeri Foto Aktivitas</a>
+          <a href="/pages_spv/spv_coaching.html" id="navCoaching"><i class="fa-solid fa-chalkboard-user"></i>Coaching Radar</a>
+          <a href="/pages_spv/briefing_generator.html" id="navBriefing"><i class="fa-solid fa-wand-magic-sparkles"></i>Briefing Auto-Gen</a>
+          <a href="/pages_spv/peta_canvassing.html" id="navCanvassing"><i class="fa-solid fa-map-location-dot"></i>Canvassing Heatmap</a>
+        </div>
+
+        <div class="spv-nav-category">
+          <span class="spv-category-title"><i class="fa-solid fa-warehouse"></i> Stok &amp; Operasional</span>
+          <a href="/pages_spv/inventory.html" id="navInventory"><i class="fa-solid fa-warehouse"></i>Live Stok Unit</a>
+          <a href="/pages_spv/olx.html" id="navOlx"><i class="fa-solid fa-repeat"></i>Trade-In &amp; OLX</a>
+          <a href="/pages_spv/mtoyota_service.html" id="navMtoyota"><i class="fa-solid fa-car-on"></i>m-Toyota &amp; Service</a>
+          <a href="/pages_spv/kelola_data.html" id="navKelola"><i class="fa-solid fa-database"></i>Kelola Data Cabang</a>
+        </div>
+
+        <div class="spv-nav-category" id="spvRyanSidebarCat">
+          <span class="spv-category-title"><i class="fa-solid fa-chart-pie"></i> Dashboard SPV Ryan</span>
           <a href="#pane-executive" data-pane="pane-executive" class="active"><i class="fa-solid fa-gauge-high"></i>Ringkasan Eksekutif &amp; Tren</a>
           <a href="#pane-summary-foa" data-pane="pane-summary-foa"><i class="fa-solid fa-bullseye"></i>Summary &amp; FOA</a>
+          <a href="#pane-spk-outstanding" data-pane="pane-spk-outstanding"><i class="fa-solid fa-file-signature"></i>SPK Outstanding</a>
+          <a href="#pane-prospect" data-pane="pane-prospect"><i class="fa-solid fa-address-card"></i>Prospek</a>
           <a href="#pane-salesmen" data-pane="pane-salesmen"><i class="fa-solid fa-trophy"></i>Sales Person Leaderboard</a>
           <a href="#pane-ws-matrix" data-pane="pane-ws-matrix"><i class="fa-solid fa-table-cells"></i>Sales Performance Matrix (SPM)</a>
           <a href="#pane-spm-fleet" data-pane="pane-spm-fleet"><i class="fa-solid fa-truck-fast"></i>SPM Fleet</a>
-        </div>
-
-        <div class="spv-nav-category">
-          <span class="spv-category-title"><i class="fa-solid fa-funnel-dollar"></i> Pipeline &amp; Prospek</span>
-          <a href="#pane-spk-outstanding" data-pane="pane-spk-outstanding"><i class="fa-solid fa-file-signature"></i>SPK Outstanding</a>
-          <a href="#pane-prospect" data-pane="pane-prospect"><i class="fa-solid fa-address-card"></i>Prospek</a>
           <a href="#pane-database" data-pane="pane-database"><i class="fa-solid fa-database"></i>Database &amp; Follow Up</a>
-          <a href="#pane-ao-report" data-pane="pane-ao-report"><i class="fa-solid fa-chalkboard-user"></i>AO Report</a>
-        </div>
-
-        <div class="spv-nav-category">
-          <span class="spv-category-title"><i class="fa-solid fa-coins"></i> Finance, Polreg &amp; OLX</span>
           <a href="#pane-finance" data-pane="pane-finance"><i class="fa-solid fa-file-invoice-dollar"></i>AR Tim Ryan</a>
+          <a href="#pane-ao-report" data-pane="pane-ao-report"><i class="fa-solid fa-chalkboard-user"></i>AO Report (Dashboard)</a>
           <a href="#pane-area-mapping" data-pane="pane-area-mapping"><i class="fa-solid fa-map-location-dot"></i>Market Share &amp; Polreg</a>
           <a href="#pane-olx" data-pane="pane-olx"><i class="fa-solid fa-repeat"></i>Trade-In OLX Autos</a>
           <a href="#pane-tco" data-pane="pane-tco"><i class="fa-solid fa-gem"></i>TCO &amp; Merchandise</a>
-        </div>
-
-        <div class="spv-nav-category">
-          <span class="spv-category-title"><i class="fa-solid fa-car-on"></i> Digital &amp; Aftersales</span>
           <a href="#pane-one-account" data-pane="pane-one-account"><i class="fa-solid fa-id-badge"></i>One Account ID</a>
           <a href="#pane-sbi" data-pane="pane-sbi"><i class="fa-solid fa-screwdriver-wrench"></i>Service Berkala (SBI)</a>
-        </div>
-
-        <div class="spv-nav-category">
-          <span class="spv-category-title"><i class="fa-solid fa-chart-line"></i> Sales Force — Overview &amp; Target</span>
-          <a href="/pages_spv/index_spv.html"><i class="fa-solid fa-gauge"></i>Dashboard SPV</a>
-          <a href="/pages_spv/target.html"><i class="fa-solid fa-bullseye"></i>Target &amp; Pencapaian</a>
-          <a href="/pages_spv/penjualan_kircon.html"><i class="fa-solid fa-table-list"></i>Penjualan Kircon</a>
-          <a href="/pages_spv/penjualan_tco.html"><i class="fa-solid fa-gem"></i>Penjualan &amp; Polreg TCO</a>
-          <a href="/pages_spv/polreg.html"><i class="fa-solid fa-map"></i>Peta Polreg Wilayah</a>
-          <a href="/pages_spv/penjualan_merchandise.html"><i class="fa-solid fa-shirt"></i>Penjualan Merchandise</a>
-        </div>
-
-        <div class="spv-nav-category">
-          <span class="spv-category-title"><i class="fa-solid fa-funnel-dollar"></i> Sales Force — Pipeline &amp; Approval</span>
-          <a href="/pages_spv/followup_database.html"><i class="fa-solid fa-bullhorn"></i>Database Follow-Up (CRM)</a>
-          <a href="/pages_spv/approval.html"><i class="fa-solid fa-check-to-slot"></i>Otorisasi &amp; Approval</a>
-          <a href="/pages_spv/ao_report_spv.html"><i class="fa-solid fa-chalkboard-user"></i>AO Report Cabang</a>
-        </div>
-
-        <div class="spv-nav-category">
-          <span class="spv-category-title"><i class="fa-solid fa-users-gear"></i> Sales Force — Supervisi Tim</span>
-          <a href="/pages_spv/wiraniaga.html"><i class="fa-solid fa-users"></i>Tim Wiraniaga</a>
-          <a href="/pages_spv/aktivitas.html"><i class="fa-solid fa-list-check"></i>Monitoring Aktivitas</a>
-          <a href="/pages_spv/riwayat_foto_aktivitas.html"><i class="fa-solid fa-images"></i>Galeri Foto Aktivitas</a>
-          <a href="/pages_spv/spv_coaching.html"><i class="fa-solid fa-chalkboard-user"></i>Coaching Radar</a>
-          <a href="/pages_spv/briefing_generator.html"><i class="fa-solid fa-wand-magic-sparkles"></i>Briefing Auto-Gen</a>
-          <a href="/pages_spv/peta_canvassing.html"><i class="fa-solid fa-map-location-dot"></i>Canvassing Heatmap</a>
-        </div>
-
-        <div class="spv-nav-category">
-          <span class="spv-category-title"><i class="fa-solid fa-warehouse"></i> Sales Force — Stok &amp; Operasional</span>
-          <a href="/pages_spv/inventory.html"><i class="fa-solid fa-warehouse"></i>Live Stok Unit</a>
-          <a href="/pages_spv/olx.html"><i class="fa-solid fa-repeat"></i>Trade-In &amp; OLX</a>
-          <a href="/pages_spv/mtoyota_service.html"><i class="fa-solid fa-car-on"></i>m-Toyota &amp; Service</a>
-          <a href="/pages_spv/kelola_data.html"><i class="fa-solid fa-database"></i>Kelola Data Cabang</a>
         </div>
 
         <div class="spv-search-empty" id="spvSearchEmpty" style="display:none;">
