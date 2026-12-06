@@ -954,6 +954,21 @@
     if (btnExport) {
       btnExport.onclick = () => exportToCsv();
     }
+
+    const syncGlobalMonthToDistricts = () => {
+      const globalMonthEl = document.getElementById('filter-month');
+      if (!globalMonthEl) return;
+      const mVal = globalMonthEl.value;
+      const nextMonth = mVal === 'all' ? 'ALL' : mVal.toUpperCase();
+      if (selectedMonth !== nextMonth) {
+        selectedMonth = nextMonth;
+        const mSelect = document.getElementById('kec30-month-select');
+        if (mSelect) mSelect.value = nextMonth;
+        if (dataset) renderAll();
+      }
+    };
+    window.addEventListener('filterChanged', syncGlobalMonthToDistricts);
+    syncGlobalMonthToDistricts();
   }
 
   function exportToCsv() {

@@ -454,6 +454,15 @@
     if (filterSpv) filterSpv.value = STATE.spv;
     if (filterPayment) filterPayment.value = STATE.payment;
 
+    if (typeof OA_STATE !== 'undefined') {
+      OA_STATE.spv = STATE.spv;
+      OA_STATE.month = STATE.month;
+      const filterSpvOaElInit = document.getElementById('oa-filter-spv');
+      if (filterSpvOaElInit) filterSpvOaElInit.value = STATE.spv;
+      const filterMonthOaElInit = document.getElementById('oa-filter-month');
+      if (filterMonthOaElInit) filterMonthOaElInit.value = STATE.month;
+    }
+
     // SPV Quick Pills
     document.querySelectorAll('.btn-seg-pill').forEach(btn => {
       const targetSpv = btn.getAttribute('data-spv');
@@ -1173,7 +1182,14 @@
         const rSpv = getOaRecordSpv(r);
         return rSpv.includes('FERYANTO') || 'FERYANTO'.includes(rSpv);
       });
-      const targetOaRecords = (STATE.month === 'all') ? ryanOaRecords : ryanOaRecords.filter(r => r.month === STATE.month);
+      let targetOaRecords = ryanOaRecords;
+      if (STATE.month && STATE.month !== 'all') {
+        targetOaRecords = targetOaRecords.filter(r => r.month === STATE.month);
+      } else if (STATE.quarter && STATE.quarter !== 'all') {
+        const qOaMap = { '1': ['Jan', 'Feb', 'Mar'], '2': ['Apr', 'May', 'Jun'], '3': ['Jul', 'Aug', 'Sep'], '4': ['Oct', 'Nov', 'Dec'] };
+        const allowedQ = qOaMap[STATE.quarter] || [];
+        targetOaRecords = targetOaRecords.filter(r => allowedQ.includes(r.month));
+      }
       oaTotal = targetOaRecords.length;
       oaRegistered = targetOaRecords.filter(r => (r.status || '').toUpperCase() === 'TERDAFTAR').length;
       oaPending = oaTotal - oaRegistered;
@@ -1553,17 +1569,22 @@
   // -------------------------------------------------------------
   function renderCharts() {
     const yearTxs = getYearTransactions();
+    const qMonthsMapChart = { '1': ['Jan', 'Feb', 'Mar'], '2': ['Apr', 'May', 'Jun'], '3': ['Jul', 'Aug', 'Sep'], '4': ['Oct', 'Nov', 'Dec'] };
+    const periodMonths = (STATE.month && STATE.month !== 'all')
+      ? [STATE.month]
+      : ((STATE.quarter && STATE.quarter !== 'all' && qMonthsMapChart[STATE.quarter]) ? qMonthsMapChart[STATE.quarter] : MONTHS);
 
     // 1. Tren Bulanan Unit Penjualan vs Target Garis
     const ctxSalesMonthly = document.getElementById('chart-sales-monthly');
     if (ctxSalesMonthly) {
       if (charts.salesMonthly) charts.salesMonthly.destroy();
 
-      const monthlyUnits = MONTHS.map(m => {
+      const monthlyUnits = periodMonths.map(m => {
         return yearTxs.filter(t => t.month === m && isSpvInFilter(t.spv, t.sales_person, t.year) && isPaymentInFilter(t.mop)).length;
       });
 
-      const targets = MONTHS.map((m, idx) => {
+      const targets = periodMonths.map((m) => {
+        const idx = MONTHS.indexOf(m);
         let tgt = MONTHLY_CABANG_TARGETS[idx] || 71;
         if (STATE.year === '2025') tgt = 51;
         else if (STATE.year === '2024') tgt = 50;
@@ -1585,7 +1606,7 @@
       charts.salesMonthly = new Chart(ctxSalesMonthly, {
         type: 'bar',
         data: {
-          labels: MONTHS,
+          labels: periodMonths,
           datasets: [
             {
               type: 'line',
@@ -1663,16 +1684,17 @@
       const cumActual = [];
       const cumTarget = [];
 
-      // Cari bulan terakhir yang memiliki transaksi aktual
+      // Cari bulan terakhir yang memiliki transaksi aktual dalam periode aktif
       let lastMonthWithDataIdx = -1;
-      MONTHS.forEach((m, idx) => {
+      periodMonths.forEach((m, idx) => {
         const hasData = yearTxs.some(t => t.month === m && isSpvInFilter(t.spv, t.sales_person, t.year) && isPaymentInFilter(t.mop));
         if (hasData) lastMonthWithDataIdx = idx;
       });
 
-      MONTHS.forEach((m, idx) => {
+      periodMonths.forEach((m, idx) => {
+        const origIdx = MONTHS.indexOf(m);
         const u = yearTxs.filter(t => t.month === m && isSpvInFilter(t.spv, t.sales_person, t.year) && isPaymentInFilter(t.mop)).length;
-        let tgt = MONTHLY_CABANG_TARGETS[idx] || 71;
+        let tgt = MONTHLY_CABANG_TARGETS[origIdx] || 71;
         if (STATE.year === '2025') tgt = 51;
         else if (STATE.year === '2024') tgt = 58;
         else if (STATE.year === 'all') tgt = Math.round(2260 / 12);
@@ -1707,7 +1729,7 @@
       charts.salesTargetGap = new Chart(ctxTargetGap, {
         type: 'line',
         data: {
-          labels: MONTHS,
+          labels: periodMonths,
           datasets: [
             {
               label: 'Akumulasi Aktual (AFI)',
@@ -1784,8 +1806,16 @@
           maxSpkRetIdx = idx;
         }
       });
-      const monthsLabels = allMLabels.slice(0, maxSpkRetIdx + 1);
-      const mKeys = allMKeys.slice(0, maxSpkRetIdx + 1);
+      let mKeys = allMKeys.slice(0, maxSpkRetIdx + 1);
+      if (STATE.month && STATE.month !== 'all') {
+        mKeys = [STATE.month];
+      } else if (STATE.quarter && STATE.quarter !== 'all' && qMonthsMapChart[STATE.quarter]) {
+        mKeys = qMonthsMapChart[STATE.quarter];
+      }
+      const monthsLabels = mKeys.map(k => {
+        const i = allMKeys.indexOf(k);
+        return i >= 0 ? allMLabels[i] : k;
+      });
 
       const yearFilter = STATE.year || '2026';
       const yearLabel = yearFilter === 'all' ? '2024 & 2026' : yearFilter;
@@ -2771,7 +2801,11 @@
       if (mapped && SPM_MONTH_LIST.some(m => m.key === mapped)) {
         SPM_ACTIVE_MONTH = mapped;
       }
-    } else if (!SPM_ACTIVE_MONTH) {
+    } else if (STATE && STATE.quarter && STATE.quarter !== 'all') {
+      const qSpmMap = { '1': ['mar', 'feb', 'jan'], '2': ['jun', 'mei', 'apr'], '3': ['sep', 'agu', 'jul'], '4': ['des', 'nov', 'okt'] };
+      const qMatch = (qSpmMap[STATE.quarter] || []).find(k => SPM_MONTH_LIST.some(m => m.key === k));
+      SPM_ACTIVE_MONTH = qMatch || getLatestSPMMonth();
+    } else {
       SPM_ACTIVE_MONTH = getLatestSPMMonth();
     }
 
@@ -4177,39 +4211,90 @@
       });
     }
 
-    // 2. KPI Cards
+    // 2. KPI Cards (Menyesuaikan Filter Bulan/Kuartal Global bila aktif)
+    let activeMonthlyTco = monthlyData;
+    let curRev = s.total_actual_revenue;
+    let curAch = s.achievement_percent;
+    let curAcc = s.tco_accessories_revenue;
+    let curMerc = s.merchandise_revenue;
+    let curAccShare = s.tco_share_percent;
+    let curMercShare = s.merchandise_share_percent;
+    let curSurplus = s.total_actual_revenue - s.total_target_revenue;
+    let curPeriodLabel = 'Akumulasi Feb - Nov 2026';
+
+    if (STATE.month !== 'all') {
+      const matchMonth = monthlyData.find(m =>
+        (m.month && m.month.toLowerCase() === STATE.month.toLowerCase()) ||
+        (m.key && m.key.toLowerCase() === STATE.month.toLowerCase())
+      );
+      if (matchMonth) {
+        activeMonthlyTco = [matchMonth];
+        curRev = matchMonth.actual_revenue;
+        curAch = matchMonth.achievement_percent;
+        curAcc = matchMonth.accessories_revenue;
+        curMerc = matchMonth.merchandise_revenue;
+        curSurplus = matchMonth.actual_revenue - matchMonth.target_nominal;
+        const sumParts = curAcc + curMerc;
+        curAccShare = sumParts > 0 ? ((curAcc / sumParts) * 100).toFixed(1) : curAccShare;
+        curMercShare = sumParts > 0 ? ((curMerc / sumParts) * 100).toFixed(1) : curMercShare;
+        curPeriodLabel = `Bulan ${matchMonth.month_label || matchMonth.month} (Tersaring)`;
+      }
+    } else if (STATE.quarter !== 'all') {
+      const qTcoMap = { '1': ['jan', 'feb', 'mar'], '2': ['apr', 'mei', 'may', 'jun'], '3': ['jul', 'agu', 'aug', 'sep'], '4': ['okt', 'oct', 'nov', 'des', 'dec'] };
+      const qKeys = qTcoMap[STATE.quarter] || [];
+      const qMonthsData = monthlyData.filter(m =>
+        qKeys.includes(String(m.key || m.month || '').toLowerCase())
+      );
+      if (qMonthsData.length > 0) {
+        activeMonthlyTco = qMonthsData;
+        curRev = qMonthsData.reduce((acc, m) => acc + (m.actual_revenue || 0), 0);
+        const curTgt = qMonthsData.reduce((acc, m) => acc + (m.target_nominal || 0), 0);
+        curAch = curTgt > 0 ? ((curRev / curTgt) * 100).toFixed(1) : '0.0';
+        curAcc = qMonthsData.reduce((acc, m) => acc + (m.accessories_revenue || 0), 0);
+        curMerc = qMonthsData.reduce((acc, m) => acc + (m.merchandise_revenue || 0), 0);
+        curSurplus = curRev - curTgt;
+        const sumParts = curAcc + curMerc;
+        curAccShare = sumParts > 0 ? ((curAcc / sumParts) * 100).toFixed(1) : curAccShare;
+        curMercShare = sumParts > 0 ? ((curMerc / sumParts) * 100).toFixed(1) : curMercShare;
+        curPeriodLabel = `Kuartal Q${STATE.quarter} (Tersaring)`;
+      }
+    }
+
     const totalSalesEl = document.getElementById('tco-total-sales');
-    if (totalSalesEl) totalSalesEl.textContent = (s.total_actual_revenue / 1e6).toFixed(2);
+    if (totalSalesEl) totalSalesEl.textContent = (curRev / 1e6).toFixed(2);
 
     const totalBadgeEl = document.getElementById('tco-total-badge');
-    if (totalBadgeEl) totalBadgeEl.textContent = s.achievement_percent + '% Target';
+    if (totalBadgeEl) totalBadgeEl.textContent = curAch + '% Target';
 
     const kpiMonthlyAvg = document.getElementById('tco-kpi-monthly-avg');
-    if (kpiMonthlyAvg && monthlyData.length > 0) {
-      kpiMonthlyAvg.textContent = 'Rp ' + ((s.total_actual_revenue / monthlyData.length) / 1e6).toFixed(2) + ' Jt / Bln';
+    if (kpiMonthlyAvg) {
+      if (STATE.month !== 'all') {
+        kpiMonthlyAvg.textContent = curPeriodLabel;
+      } else if (activeMonthlyTco.length > 0) {
+        kpiMonthlyAvg.textContent = 'Rp ' + ((curRev / activeMonthlyTco.length) / 1e6).toFixed(2) + ' Jt / Bln';
+      }
     }
 
     const kpiSurplus = document.getElementById('tco-kpi-surplus');
     if (kpiSurplus) {
-      const diff = s.total_actual_revenue - s.total_target_revenue;
-      kpiSurplus.textContent = (diff >= 0 ? '+Rp ' : '-Rp ') + Math.abs(diff / 1e6).toFixed(2) + ' Jt';
-      kpiSurplus.style.color = diff >= 0 ? '#059669' : '#dc2626';
+      kpiSurplus.textContent = (curSurplus >= 0 ? '+Rp ' : '-Rp ') + Math.abs(curSurplus / 1e6).toFixed(2) + ' Jt';
+      kpiSurplus.style.color = curSurplus >= 0 ? '#059669' : '#dc2626';
     }
 
     const accSalesEl = document.getElementById('tco-acc-sales');
-    if (accSalesEl) accSalesEl.textContent = (s.tco_accessories_revenue / 1e6).toFixed(2);
+    if (accSalesEl) accSalesEl.textContent = (curAcc / 1e6).toFixed(2);
 
     const accBadgeEl = document.getElementById('tco-acc-badge');
-    if (accBadgeEl) accBadgeEl.textContent = s.tco_share_percent + '% Share';
+    if (accBadgeEl) accBadgeEl.textContent = curAccShare + '% Share';
 
     const mercSalesEl = document.getElementById('tco-merc-sales');
-    if (mercSalesEl) mercSalesEl.textContent = (s.merchandise_revenue / 1e6).toFixed(2);
+    if (mercSalesEl) mercSalesEl.textContent = (curMerc / 1e6).toFixed(2);
 
     const mercBadgeEl = document.getElementById('tco-merc-badge');
-    if (mercBadgeEl) mercBadgeEl.textContent = s.merchandise_share_percent + '% Share';
+    if (mercBadgeEl) mercBadgeEl.textContent = curMercShare + '% Share';
 
     const trendBadge = document.getElementById('tco-trend-badge');
-    if (trendBadge) trendBadge.textContent = s.achievement_percent + '% Ach';
+    if (trendBadge) trendBadge.textContent = curAch + '% Ach';
 
     // 3. Chart: Trend
     const ctxTrend = document.getElementById('chart-tco-trend');
@@ -4218,11 +4303,11 @@
         try { charts.tcoTrend.destroy(); } catch (e) { }
       }
 
-      const mLabels = monthlyData.map(m => m.month);
-      const aktualJuta = monthlyData.map(m => +(m.actual_revenue / 1e6).toFixed(2));
-      const targetJuta = monthlyData.map(m => +(m.target_nominal / 1e6).toFixed(2));
-      const rasioPercent = monthlyData.map(m => m.unit_ratio_percent);
-      const barColors = monthlyData.map(m => m.is_meet_target ? '#2563eb' : '#ef4444');
+      const mLabels = activeMonthlyTco.map(m => m.month);
+      const aktualJuta = activeMonthlyTco.map(m => +(m.actual_revenue / 1e6).toFixed(2));
+      const targetJuta = activeMonthlyTco.map(m => +(m.target_nominal / 1e6).toFixed(2));
+      const rasioPercent = activeMonthlyTco.map(m => m.unit_ratio_percent);
+      const barColors = activeMonthlyTco.map(m => m.is_meet_target ? '#2563eb' : '#ef4444');
 
       charts.tcoTrend = new Chart(ctxTrend, {
         type: 'bar',
@@ -4863,18 +4948,20 @@
       }
     }
 
-    // 3. Mini KPI Cards
-    const totalDelivery = OA_STATE.month === 'all'
-      ? data.summary.total_delivery
-      : (data.monthly[OA_STATE.month]?.total_delivery || 0);
+    // 3. Mini KPI Cards (Filtered by Month / Quarter)
+    let activeOaRecords = ryanRecords;
+    if (OA_STATE.month !== 'all') {
+      activeOaRecords = activeOaRecords.filter(r => normOaMonth(r.month || '') === OA_STATE.month);
+    } else if (STATE.quarter && STATE.quarter !== 'all') {
+      const qOaMap = { '1': ['Jan', 'Feb', 'Mar'], '2': ['Apr', 'May', 'Jun'], '3': ['Jul', 'Aug', 'Sep'], '4': ['Oct', 'Nov', 'Dec'] };
+      const allowedQ = qOaMap[STATE.quarter] || [];
+      activeOaRecords = activeOaRecords.filter(r => allowedQ.includes(normOaMonth(r.month || '')));
+    }
 
-    const registered = OA_STATE.month === 'all'
-      ? data.summary.registered
-      : (data.monthly[OA_STATE.month]?.registered || 0);
-
-    const pending = OA_STATE.month === 'all'
-      ? data.summary.pending
-      : (data.monthly[OA_STATE.month]?.pending || 0);
+    const isOaFiltered = OA_STATE.month !== 'all' || (STATE.quarter && STATE.quarter !== 'all');
+    const totalDelivery = isOaFiltered ? activeOaRecords.length : data.summary.total_delivery;
+    const registered = isOaFiltered ? activeOaRecords.filter(r => (r.status || '').toUpperCase() === 'TERDAFTAR').length : data.summary.registered;
+    const pending = totalDelivery - registered;
 
     const ratePct = totalDelivery > 0 ? ((registered / totalDelivery) * 100).toFixed(1) : '0';
     const pendingPct = totalDelivery > 0 ? ((pending / totalDelivery) * 100).toFixed(1) : '0';

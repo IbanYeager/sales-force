@@ -23,8 +23,27 @@
     supervisor: 'FERYANTO', // Tim Ryan
     paymentMethod: 'all',
     modelGroup: 'all',
-    aging: 'all'
+    aging: 'all',
+    month: 'all',
+    quarter: 'all'
   };
+
+  function getSpkMonthKey(dateStr) {
+    if (!dateStr) return '';
+    const s = String(dateStr).trim();
+    const mNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) {
+      const idx = parseInt(iso[2], 10) - 1;
+      return mNames[idx] || '';
+    }
+    const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+    if (dmy) {
+      const idx = parseInt(dmy[2], 10) - 1;
+      return mNames[idx] || '';
+    }
+    return '';
+  }
 
   async function loadData() {
     if (rawData) return rawData;
@@ -90,6 +109,16 @@
         if (filters.aging === '8-14' && (days < 8 || days > 14)) return false;
         if (filters.aging === '15-30' && (days < 15 || days > 30)) return false;
         if (filters.aging === '>30' && days <= 30) return false;
+      }
+
+      // Global Month / Quarter
+      if (filters.month && filters.month !== 'all') {
+        const mk = getSpkMonthKey(r.trans_date);
+        if (mk && mk !== filters.month) return false;
+      } else if (filters.quarter && filters.quarter !== 'all') {
+        const qMap = { '1': ['Jan', 'Feb', 'Mar'], '2': ['Apr', 'May', 'Jun'], '3': ['Jul', 'Aug', 'Sep'], '4': ['Oct', 'Nov', 'Dec'] };
+        const mk = getSpkMonthKey(r.trans_date);
+        if (mk && qMap[filters.quarter] && !qMap[filters.quarter].includes(mk)) return false;
       }
 
       return true;
@@ -602,9 +631,58 @@
     applyFilters();
   };
 
+  function syncGlobalFiltersToSpk() {
+    const globalSpvEl = document.getElementById('filter-spv');
+    const globalPayEl = document.getElementById('filter-payment');
+    const globalMonthEl = document.getElementById('filter-month');
+    const globalQuarterEl = document.getElementById('filter-quarter');
+    let changed = false;
+
+    if (globalSpvEl) {
+      const nextSpv = globalSpvEl.value || 'all';
+      if (filters.supervisor !== nextSpv) {
+        filters.supervisor = nextSpv;
+        const selSpv = document.getElementById('spk-filter-supervisor');
+        if (selSpv) selSpv.value = nextSpv;
+        changed = true;
+      }
+    }
+    if (globalPayEl) {
+      const nextPay = globalPayEl.value || 'all';
+      if (filters.paymentMethod !== nextPay) {
+        filters.paymentMethod = nextPay;
+        const selPay = document.getElementById('spk-filter-payment');
+        if (selPay) selPay.value = nextPay;
+        changed = true;
+      }
+    }
+    if (globalMonthEl) {
+      const nextMonth = globalMonthEl.value || 'all';
+      if (filters.month !== nextMonth) {
+        filters.month = nextMonth;
+        changed = true;
+      }
+    }
+    if (globalQuarterEl) {
+      const nextQ = globalQuarterEl.value || 'all';
+      if (filters.quarter !== nextQ) {
+        filters.quarter = nextQ;
+        changed = true;
+      }
+    }
+
+    if (changed && records.length > 0) {
+      renderAnalytics();
+      applyFilters();
+    }
+  }
+
+  window.addEventListener('filterChanged', syncGlobalFiltersToSpk);
+
   // Pre-load data on DOM ready and auto-render
   async function autoInitSpk() {
     await loadData();
+    syncGlobalFiltersToSpk();
     renderAnalytics();
     applyFilters();
   }

@@ -351,18 +351,24 @@
   window.selectAoMonth = selectMonth;
   window.selectAoSheet = selectSheet;
 
-  // Global filter sync (Bulan AO Report)
+  // Global filter sync (Bulan & Kuartal AO Report)
   window.addEventListener('filterChanged', () => {
     const globalMonthEl = document.getElementById('filter-month');
-    if (!globalMonthEl) return;
-    const mVal = globalMonthEl.value;
+    const globalQuarterEl = document.getElementById('filter-quarter');
+    const mVal = globalMonthEl ? globalMonthEl.value : 'all';
+    const qVal = globalQuarterEl ? globalQuarterEl.value : 'all';
     const map = {
       'Jan': 'jan', 'Feb': 'feb', 'Mar': 'mar', 'Apr': 'apr',
       'May': 'mei', 'Jun': 'jun', 'Jul': 'jul', 'Aug': 'agu',
       'Sep': 'sep', 'Oct': 'okt'
     };
+    const qMap = { '1': 'mar', '2': 'jun', '3': 'sep', '4': 'okt' };
     if (mVal !== 'all' && map[mVal]) {
       selectMonth(map[mVal]);
+    } else if (mVal === 'all' && qVal !== 'all' && qMap[qVal]) {
+      selectMonth(qMap[qVal]);
+    } else if (mVal === 'all' && qVal === 'all') {
+      selectMonth(AO_MONTHS[AO_MONTHS.length - 1].id);
     }
   });
 

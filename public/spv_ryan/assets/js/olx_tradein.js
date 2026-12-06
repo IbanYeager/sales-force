@@ -774,6 +774,23 @@
       if (changed) {
         currentPage = 1;
         renderAppraisalsTable();
+        const filteredItems = getFilteredItems();
+        const filteredDeals = filteredItems.filter(i => i.is_deal).length;
+        const filteredWr = filteredItems.length > 0 ? ((filteredDeals / filteredItems.length) * 100).toFixed(1) : '0.0';
+        const totalEl = document.getElementById('olxKpiTotalDeals');
+        const ryanEl = document.getElementById('olxKpiRyanDeals');
+        const ryanWinRateEl = document.getElementById('olxKpiRyanWinRate');
+        const stripTot = document.getElementById('olx-strip-total');
+        const stripDeals = document.getElementById('olx-strip-deals');
+        if (tableFilters.spv === 'all' && tableFilters.month === 'all') {
+          renderKpiCards();
+        } else {
+          if (totalEl) totalEl.textContent = `${filteredDeals} Unit`;
+          if (ryanEl) ryanEl.textContent = `${filteredItems.length} Unit`;
+          if (ryanWinRateEl) ryanWinRateEl.textContent = `${filteredWr}% Deal`;
+          if (stripTot) stripTot.textContent = `${filteredItems.length} Unit`;
+          if (stripDeals) stripDeals.textContent = `${filteredDeals} Unit (${filteredWr}%)`;
+        }
       }
     });
   }

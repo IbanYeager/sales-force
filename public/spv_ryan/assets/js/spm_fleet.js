@@ -465,6 +465,52 @@
         }
       });
     }
+
+    const syncGlobalFiltersToFleet = () => {
+      const globalSpvEl = document.getElementById('filter-spv');
+      const globalMonthEl = document.getElementById('filter-month');
+      let changed = false;
+
+      if (globalSpvEl) {
+        const spvVal = globalSpvEl.value;
+        let nextSpv = 'all';
+        if (spvVal === 'FERYANTO') nextSpv = 'ryan_only';
+        else if (spvVal === 'ALVIN') nextSpv = 'Tim Alvin';
+        else if (spvVal === 'RIVA') nextSpv = 'Tim Riva';
+
+        if (filterSpv !== nextSpv) {
+          filterSpv = nextSpv;
+          if (elSpv) {
+            elSpv.value = nextSpv === 'ryan_only' ? 'Tim Ryan (Feryanto)' : nextSpv;
+          }
+          changed = true;
+        }
+      }
+
+      if (globalMonthEl) {
+        const mVal = globalMonthEl.value;
+        const mMap = {
+          Jan: 'Januari', Feb: 'Februari', Mar: 'Maret', Apr: 'April',
+          May: 'Mei', Jun: 'Juni', Jul: 'Juli', Aug: 'Agustus',
+          Sep: 'September', Oct: 'Oktober', Nov: 'November', Dec: 'Desember'
+        };
+        const nextDo = mVal === 'all' ? 'all' : (mMap[mVal] || 'all');
+        if (filterDoPlan !== nextDo) {
+          if (nextDo === 'all' || (elDo && Array.from(elDo.options).some(o => o.value === nextDo))) {
+            filterDoPlan = nextDo;
+            if (elDo) elDo.value = nextDo;
+            changed = true;
+          }
+        }
+      }
+
+      if (changed && allRecords.length > 0) {
+        applyFleetFilters();
+      }
+    };
+
+    window.addEventListener('filterChanged', syncGlobalFiltersToFleet);
+    syncGlobalFiltersToFleet();
   }
 
   let isInitialized = false;
