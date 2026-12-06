@@ -102,43 +102,41 @@ class PageController extends Controller
     {
         $cleanPage = str_replace('.html', '', $page);
 
-        if ($cleanPage === 'index' || empty($cleanPage)) {
-            $cleanPage = 'index_spv';
+        if ($cleanPage === 'index' || $cleanPage === 'index_spv' || empty($cleanPage)) {
+            return view('pages_spv.index_spv');
         }
 
-        if ($cleanPage === 'panduan' || $cleanPage === 'panduan_alur_kerja_sales_app') {
-            return redirect('/pages_spv/index_spv.html');
-        }
-
-        if ($cleanPage === 'sph' || $cleanPage === 'quotation') {
-            return redirect('/pages_spv/index_spv.html');
-        }
-
-        if ($cleanPage === 'ao_report' || $cleanPage === 'ao_report_cabang') {
-            $cleanPage = 'ao_report_spv';
-        }
-
-        if ($cleanPage === 'peta_kunjungan') {
-            $cleanPage = 'peta_canvassing';
-        }
-
-        if ($cleanPage === 'approval_kacab') {
-            $cleanPage = 'approval';
-        }
-
-        if ($cleanPage === 'target_kacab') {
-            $cleanPage = 'target';
-        }
-
-        if ($cleanPage === 'mtoyota' || $cleanPage === 'booking_service' || $cleanPage === 'm-toyota') {
-            $cleanPage = 'mtoyota_service';
-        }
-
-        if (View::exists("pages_spv.{$cleanPage}")) {
-            return view("pages_spv.{$cleanPage}");
-        }
-
-        abort(404, "Halaman SPV '{$cleanPage}' tidak ditemukan.");
+        // Map legacy SPV URLs directly into the 15 Dashboard Ryan menus
+        $paneMap = [
+            'target' => '#pane-summary-foa',
+            'target_kacab' => '#pane-summary-foa',
+            'penjualan_kircon' => '#pane-executive',
+            'penjualan_tco' => '#pane-tco',
+            'penjualan_merchandise' => '#pane-tco',
+            'polreg' => '#pane-area-mapping',
+            'peta_canvassing' => '#pane-area-mapping',
+            'peta_kunjungan' => '#pane-area-mapping',
+            'followup_database' => '#pane-database',
+            'ao_report' => '#pane-ao-report',
+            'ao_report_cabang' => '#pane-ao-report',
+            'ao_report_spv' => '#pane-ao-report',
+            'wiraniaga' => '#pane-salesmen',
+            'aktivitas' => '#pane-ws-matrix',
+            'riwayat_foto_aktivitas' => '#pane-ws-matrix',
+            'spv_coaching' => '#pane-salesmen',
+            'briefing_generator' => '#pane-executive',
+            'approval' => '#pane-spk-outstanding',
+            'approval_kacab' => '#pane-spk-outstanding',
+            'olx' => '#pane-olx',
+            'mtoyota_service' => '#pane-sbi',
+            'mtoyota' => '#pane-sbi',
+            'booking_service' => '#pane-sbi',
+            'm-toyota' => '#pane-sbi',
+            'inventory' => '#pane-spk-outstanding',
+            'kelola_data' => '#pane-executive',
+        ];
+        $hash = $paneMap[$cleanPage] ?? '#pane-executive';
+        return redirect('/pages_spv/index_spv.html' . $hash);
     }
 
     /**
