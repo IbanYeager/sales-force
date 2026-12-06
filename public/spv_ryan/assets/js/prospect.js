@@ -37,30 +37,30 @@
 
     let allRecs = [];
 
-    // 1. Primary: load pre-filtered ryan_prospect_data.json (1.017 records strictly Tim Ryan)
+    // 1. Primary: Live API endpoint (/api/prospect-data)
     try {
-      const resRyan = await fetch('data/ryan_prospect_data.json?v=' + Date.now());
-      if (resRyan.ok) {
-        let text = await resRyan.text();
-        if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
-        const json = JSON.parse(text);
-        allRecs = Array.isArray(json) ? json : (json.records || []);
+      const url = '/api/prospect-data' + (forceRefresh ? '?refresh=1&t=' + Date.now() : '?t=' + Date.now());
+      const res = await fetch(url);
+      if (res.ok) {
+        const json = await res.json();
+        allRecs = json.records || [];
       }
-    } catch (e0) {
-      console.warn('Fallback static ryan_prospect_data.json failed:', e0);
+    } catch (e) {
+      console.warn('API /api/prospect-data error, fallback to static:', e);
     }
 
-    // 2. Secondary: API endpoint
+    // 2. Secondary fallback: pre-filtered ryan_prospect_data.json
     if (!allRecs || allRecs.length === 0) {
       try {
-        const url = '/api/prospect-data' + (forceRefresh ? '?refresh=1&t=' + Date.now() : '');
-        const res = await fetch(url);
-        if (res.ok) {
-          const json = await res.json();
-          allRecs = json.records || [];
+        const resRyan = await fetch('data/ryan_prospect_data.json?v=' + Date.now());
+        if (resRyan.ok) {
+          let text = await resRyan.text();
+          if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+          const json = JSON.parse(text);
+          allRecs = Array.isArray(json) ? json : (json.records || []);
         }
-      } catch (e) {
-        console.warn('API /api/prospect-data error, fallback to static:', e);
+      } catch (e0) {
+        console.warn('Fallback static ryan_prospect_data.json failed:', e0);
       }
     }
 
@@ -80,13 +80,13 @@
       }
     }
 
-    // Filter strictly for 10 Salespersons in Tim Ryan (override Indah & Rizki -> FERYANTO)
+    // Filter strictly for Tim Ryan (SPV FERYANTO + override Indah & Rizki -> FERYANTO)
     rawProspects = allRecs.filter(p => {
+      const sp = (p.spv || '').toUpperCase();
+      if (sp.includes('FERY') || sp.includes('RYAN')) return true;
       if (p.sales_person && typeof window.isSalesInRyanTeam === 'function') {
         return window.isSalesInRyanTeam(p.sales_person);
       }
-      const sp = (p.spv || '').toUpperCase();
-      if (sp.includes('FERY') || sp.includes('RYAN')) return true;
       return false;
     });
 
