@@ -118,8 +118,8 @@
       "department": "Sales",
       "indicator": "NPS Sales",
       "actual": "100%",
-      "target": "90%",
-      "gap": "10%",
+      "target": "85%",
+      "gap": "15%",
       "eval": "O"
     },
     {

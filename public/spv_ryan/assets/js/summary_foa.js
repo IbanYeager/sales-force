@@ -172,7 +172,8 @@
         }
         if (row.kpi === 'Ratio Sales in FOA') {
           const diff = liveStats.cabangFoaRatio - 64;
-          return { ...row, actual: `${liveStats.cabangFoaRatio}%`, gap: `${diff >= 0 ? '+' : ''}${diff}%`, actRyan: `${liveStats.ryanFoaRatio}%` };
+          const ryanFoaShareVal = liveStats.ryanShareFoa !== undefined ? liveStats.ryanShareFoa : 48;
+          return { ...row, actual: `${liveStats.cabangFoaRatio}%`, gap: `${diff >= 0 ? '+' : ''}${diff}%`, actRyan: `${ryanFoaShareVal}%` };
         }
         if (row.kpi === 'Sales in FOA') {
           const diff = liveStats.cabangFoa - cabFoaTgt;

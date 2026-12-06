@@ -14,8 +14,8 @@
     {
       "kpi": "NPS Sales",
       "actual": "100%",
-      "target": "90%",
-      "gap": "+10%",
+      "target": "85%",
+      "gap": "+15%",
       "actRyan": "100%",
       "eva": "O"
     },
@@ -64,8 +64,8 @@
     {
       "kpi": "NPS Sales",
       "actual": "100%",
-      "target": "90%",
-      "gap": "+10%",
+      "target": "85%",
+      "gap": "+15%",
       "actRyan": "100%",
       "eva": "O"
     },
@@ -82,7 +82,7 @@
       "actual": "69%",
       "target": "64%",
       "gap": "+5%",
-      "actRyan": "74%",
+      "actRyan": "48%",
       "eva": "O"
     },
     {
