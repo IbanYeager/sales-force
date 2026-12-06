@@ -121,14 +121,34 @@ if (!function_exists('get_sales_list')) {
 
         if ($is_mysql && $conn) {
             try {
+                $isRyanScope = (!empty($spv) && (stripos($spv, 'ryan') !== false || stripos($spv, 'fery') !== false));
+                $ryanTenNames = ['egy', 'erick', 'rahma', 'jajang', 'yani', 'indah', 'rizki', 'deno', 'fia', 'isna'];
                 $where = "1=1";
-                if (!empty($spv) && strtolower($spv) !== 'semua' && strtolower($spv) !== 'all' && strtolower($spv) !== 'master') {
+                if ($isRyanScope) {
+                    $inList = "'" . implode("','", $ryanTenNames) . "'";
+                    $where .= " AND (nama_spv = '" . $conn->real_escape_string($spv) . "' OR nama_spv LIKE '%Ryan%' OR LOWER(TRIM(nama_lengkap)) IN ($inList))";
+                } elseif (!empty($spv) && strtolower($spv) !== 'semua' && strtolower($spv) !== 'all' && strtolower($spv) !== 'master') {
                     $spvClean = str_replace('Pak ', '', $conn->real_escape_string($spv));
                     $where .= " AND (nama_spv = '" . $conn->real_escape_string($spv) . "' OR nama_spv LIKE '%$spvClean%')";
                 }
                 $res = $conn->query("SELECT id, nama_lengkap as name, no_hp as phone, tingkatan as role, foto, nama_spv FROM sales_accounts WHERE $where ORDER BY nama_spv ASC, nama_lengkap ASC");
+                $seenRyanKeys = [];
                 if ($res && $res->num_rows > 0) {
                     while ($r = $res->fetch_assoc()) {
+                        $nmLower = strtolower(trim($r['name'] ?? ''));
+                        if ($isRyanScope) {
+                            $matchedKey = null;
+                            foreach ($ryanTenNames as $rk) {
+                                if ($nmLower === $rk || strpos($nmLower, $rk . ' ') === 0) {
+                                    $matchedKey = $rk;
+                                    break;
+                                }
+                            }
+                            if ($matchedKey === null || isset($seenRyanKeys[$matchedKey])) {
+                                continue;
+                            }
+                            $seenRyanKeys[$matchedKey] = true;
+                        }
                         $f = trim($r['foto'] ?? '');
                         if ($f !== '' && str_starts_with($f, 'http://') && !str_contains($f, 'localhost')) {
                             $f = 'https://' . substr($f, 7);
@@ -139,7 +159,7 @@ if (!function_exists('get_sales_list')) {
                             'phone' => clean_phone_number($r['phone'] ?: '6281223344551'),
                             'role' => $r['role'] ?: 'Sales Consultant',
                             'foto' => $f,
-                            'spv' => $r['nama_spv'] ?: 'Umum',
+                            'spv' => $isRyanScope ? 'Pak Ryan' : ($r['nama_spv'] ?: 'Umum'),
                             'target_monthly' => 30
                         ];
                     }

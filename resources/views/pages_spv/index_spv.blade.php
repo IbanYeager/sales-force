@@ -129,9 +129,9 @@
             <select id="selectSpvTeamFilter" class="form-control scope-select" onchange="changeSpvTeamFilter(this.value)">
               <option value="Semua">Semua Tim (Total Cabang - Tanpa Dobel)</option>
               <optgroup label="Tim Pak Ryan (Induk &amp; Coaching)">
-                <option value="Ryan">Tim Pak Ryan (Total: 25 Sales)</option>
+                <option value="Ryan">Tim Pak Ryan (Total: 10 Sales)</option>
                 <option value="Rahma">&nbsp;&nbsp;↳ Coaching Bu Rahma - Calon SPV (5 Sales)</option>
-                <option value="Ryan_Direct">&nbsp;&nbsp;↳ Tim Langsung Pak Ryan (20 Sales)</option>
+                <option value="Ryan_Direct">&nbsp;&nbsp;↳ Tim Langsung Pak Ryan (10 Sales)</option>
               </optgroup>
               <option value="Alvin">Tim Pak Alvin (20 Sales)</option>
               <option value="Riva">Tim Pak Riva (14 Sales)</option>
