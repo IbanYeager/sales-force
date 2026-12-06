@@ -293,6 +293,33 @@ function initSpvSidebarNav(sidebar) {
         }
     }
 
+    // 2b. Inject 15 Menu Dashboard Eksekutif Ryan (jika belum ada di halaman SPV ini)
+    if (!nav.querySelector('#spvRyanSidebarCat') && !nav.querySelector('a[data-pane="pane-executive"]')) {
+        const ryanMenus = [
+            { pane: 'pane-executive', icon: 'fa-solid fa-gauge-high', label: 'Ringkasan Eksekutif & Tren' },
+            { pane: 'pane-summary-foa', icon: 'fa-solid fa-bullseye', label: 'Summary & FOA' },
+            { pane: 'pane-spk-outstanding', icon: 'fa-solid fa-file-signature', label: 'SPK Outstanding' },
+            { pane: 'pane-prospect', icon: 'fa-solid fa-address-card', label: 'Prospek' },
+            { pane: 'pane-salesmen', icon: 'fa-solid fa-trophy', label: 'Sales Person Leaderboard' },
+            { pane: 'pane-ws-matrix', icon: 'fa-solid fa-table-cells', label: 'Sales Performance Matrix (SPM)' },
+            { pane: 'pane-spm-fleet', icon: 'fa-solid fa-truck-fast', label: 'SPM Fleet' },
+            { pane: 'pane-database', icon: 'fa-solid fa-database', label: 'Database & Follow Up' },
+            { pane: 'pane-finance', icon: 'fa-solid fa-file-invoice-dollar', label: 'AR Tim Ryan' },
+            { pane: 'pane-ao-report', icon: 'fa-solid fa-chalkboard-user', label: 'AO Report (Dashboard)' },
+            { pane: 'pane-area-mapping', icon: 'fa-solid fa-map-location-dot', label: 'Market Share & Polreg' },
+            { pane: 'pane-olx', icon: 'fa-solid fa-repeat', label: 'Trade-In OLX Autos' },
+            { pane: 'pane-tco', icon: 'fa-solid fa-gem', label: 'TCO & Merchandise' },
+            { pane: 'pane-one-account', icon: 'fa-solid fa-id-badge', label: 'One Account ID' },
+            { pane: 'pane-sbi', icon: 'fa-solid fa-screwdriver-wrench', label: 'Service Berkala (SBI)' }
+        ];
+        const ryanCat = document.createElement('div');
+        ryanCat.className = 'spv-nav-category';
+        ryanCat.id = 'spvRyanSidebarCat';
+        ryanCat.innerHTML = '<span class="spv-category-title"><i class="fa-solid fa-chart-pie"></i> Dashboard SPV Ryan</span>' +
+            ryanMenus.map(m => `<a href="/pages_spv/dashboard_ryan.html#${m.pane}"><i class="${m.icon}"></i>${m.label}</a>`).join('');
+        nav.appendChild(ryanCat);
+    }
+
     // 3. Empty Search State
     let emptyState = nav.querySelector('#spvSearchEmpty');
     if (!emptyState) {
