@@ -189,10 +189,14 @@
     const globalSpv = globalState.spv || 'all';
 
     filteredProspects = rawProspects.filter(p => {
-      // 1. Month Filter (from local month pills or global month if set)
+      // 1. Month Filter (from local month pills or global month/quarter if set)
       if (localFilters.month !== 'all') {
         const targetMonthNum = parseInt(localFilters.month, 10);
         if (p.month_num !== targetMonthNum) return false;
+      } else if (globalState.quarter && globalState.quarter !== 'all') {
+        const qNums = { '1': [1, 2, 3], '2': [4, 5, 6], '3': [7, 8, 9], '4': [10, 11, 12] };
+        const allowed = qNums[globalState.quarter];
+        if (allowed && !allowed.includes(p.month_num)) return false;
       }
 
       // 2. Global SPV Filter (FERYANTO / ALVIN / RIVA)
@@ -358,7 +362,7 @@
       if (charts.monthlyTrend) charts.monthlyTrend.destroy();
 
       const allMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
-      let maxMonthNum = 11;
+      let maxMonthNum = 12;
       filteredProspects.forEach(p => {
         if (p.month_num && p.month_num > maxMonthNum && p.month_num <= 12) maxMonthNum = p.month_num;
       });
@@ -987,6 +991,18 @@
 
   // Listen to global filter changes from dashboard.js
   window.addEventListener('filterChanged', () => {
+    const globalMonthEl = document.getElementById('filter-month');
+    if (globalMonthEl) {
+      const mMap = { Jan: '1', Feb: '2', Mar: '3', Apr: '4', May: '5', Jun: '6', Jul: '7', Aug: '8', Sep: '9', Oct: '10', Nov: '11', Dec: '12' };
+      const mapped = globalMonthEl.value === 'all' ? 'all' : (mMap[globalMonthEl.value] || 'all');
+      localFilters.month = mapped;
+      const container = document.getElementById('prospect-month-pills');
+      if (container) {
+        container.querySelectorAll('.prospect-month-pill').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-month') === mapped);
+        });
+      }
+    }
     if (rawProspects.length > 0) {
       applyProspectFilters();
     }

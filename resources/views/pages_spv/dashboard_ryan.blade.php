@@ -3456,6 +3456,7 @@
             <button type="button" class="prospect-month-pill" data-month="9">September</button>
             <button type="button" class="prospect-month-pill" data-month="10">Oktober</button>
             <button type="button" class="prospect-month-pill" data-month="11">November</button>
+            <button type="button" class="prospect-month-pill" data-month="12">Desember</button>
           </div>
         </div>
       </div>
