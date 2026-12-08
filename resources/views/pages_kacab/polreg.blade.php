@@ -53,6 +53,7 @@
         <div class="kcb-nav-category">
           <span class="kcb-category-title"><i class="fa-solid fa-chart-line"></i> Eksekutif &amp; Dashboard</span>
           <a href="index_kacab.html" id="navDash"><i class="fa-solid fa-gauge-high"></i> Dashboard Cabang</a>
+          <a href="executive_intelligence.html" id="navExecIntel"><i class="fa-solid fa-chart-column"></i> Executive Intelligence</a>
           <a href="laporan_kacab.html" id="navLaporan"><i class="fa-solid fa-chart-pie"></i> Laporan Eksekutif</a>
           <a href="performa_regional.html" id="navRegional"><i class="fa-solid fa-earth-asia"></i> Performa Regional Jabar</a>
         </div>
