@@ -56,6 +56,11 @@
 
             <!-- Navigasi -->
             <div class="sidebar-nav">
+                <p class="sidebar-nav-label">Menu Utama</p>
+                <a href="index.html" class="sidebar-nav-link active" data-tags="home beranda ringkasan halaman utama">
+                    <i class="fa-solid fa-house"></i> Dashboard
+                </a>
+
                 <p class="sidebar-nav-label">Aktivitas &amp; Target</p>
                 <a href="pages/input.html" class="sidebar-nav-link" data-tags="input aktivitas laporan suara mic voice spm checkin gps geotag">
                     <i class="fa-solid fa-camera"></i> Input Aktivitas Sales

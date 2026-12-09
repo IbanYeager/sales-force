@@ -258,6 +258,9 @@
             </div>
 
             <div class="sidebar-nav">
+                <p class="sidebar-nav-label">Menu Utama</p>
+                ${navLink('index.html', 'fa-solid fa-house', 'Dashboard', 'home beranda ringkasan halaman utama')}
+
                 <p class="sidebar-nav-label">Aktivitas &amp; Target</p>
                 ${navLink('pages/input.html', 'fa-solid fa-camera', 'Input Aktivitas Sales', 'input aktivitas laporan suara mic voice spm checkin gps geotag')}
                 ${navLink('pages/target.html', 'fa-solid fa-bullseye', 'Target &amp; Input SPK/DO', 'target spk do pencapaian kuota input bulan ini')}
