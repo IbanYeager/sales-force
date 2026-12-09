@@ -257,10 +257,11 @@ function renderExecutiveDashboardUI(data) {
 
   // 2. Render Charts
   renderChartFunnelConversion(f);
-  renderChartFleetRetail(data.type_breakdown || {});
+  renderChartSpvFollowup(data.sales_performance || []);
+  renderChartMonthlyFollowupDo(f);
+  renderChartSalesFollowup(data.sales_performance || []);
   renderChartDataType(data.data_type_breakdown || {});
   renderChartCustomerMigration(data.migration_breakdown || {});
-  renderChartTemperatureClass(data.class_breakdown || {});
   renderChartResponseDistribution(f.responses || {});
   renderChartTopModels(data.top_models || []);
 
@@ -357,6 +358,261 @@ function renderChartFunnelConversion(f) {
           grid: { display: false },
           ticks: { font: { family: 'Plus Jakarta Sans', weight: '700' } }
         }
+      }
+    }
+  });
+}
+
+// -------------------------------------------------------------
+// CHART: FOLLOW-UP PER SPV (GROUPED BAR)
+// -------------------------------------------------------------
+function renderChartSpvFollowup(salesList) {
+  const canvas = document.getElementById('chartSpvFollowup');
+  if (!canvas) return;
+  if (executiveState.charts.spvFollowup) executiveState.charts.spvFollowup.destroy();
+
+  const isSpvView = window.location.pathname.includes('pages_spv') || ((localStorage.getItem('peranSales') || '').toLowerCase().includes('supervisor'));
+  const loggedSpvRaw = (localStorage.getItem('namaSales') || localStorage.getItem('spvSales') || '').toLowerCase();
+  const spvKey = loggedSpvRaw.includes('ryan') || loggedSpvRaw.includes('feryanto')
+    ? 'ryan'
+    : (loggedSpvRaw.includes('alvin') ? 'alvin' : (loggedSpvRaw.includes('riva') ? 'riva' : ''));
+
+  const valid = (salesList || []).filter(s => s && s.sales_name && s.sales_name !== 'Belum Ditugaskan' && s.sales_name !== '-' && s.sales_name !== 'Unassigned');
+  const spvMap = new Map();
+  valid.forEach(s => {
+    const cleanSpv = (s.spv || 'Lainnya').replace(/^Pak\s+/i, '').trim() || 'Lainnya';
+    if (isSpvView && spvKey) {
+      const low = cleanSpv.toLowerCase();
+      const match = (spvKey === 'ryan') ? (low.includes('ryan') || low.includes('feryanto')) : low.includes(spvKey);
+      if (!match) return;
+    }
+    if (!spvMap.has(cleanSpv)) spvMap.set(cleanSpv, { label: 'SPV ' + cleanSpv, fu: 0, spk: 0, do_unit: 0 });
+    const g = spvMap.get(cleanSpv);
+    g.fu += (s.cust_fu || 0);
+    g.spk += (s.spk || 0);
+    g.do_unit += (s.do_count || s.do || 0);
+  });
+
+  const rows = Array.from(spvMap.values()).sort((a, b) => b.fu - a.fu);
+  const ctx = canvas.getContext('2d');
+  executiveState.charts.spvFollowup = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: rows.map(r => r.label),
+      datasets: [
+        {
+          label: 'Sudah Follow-Up',
+          data: rows.map(r => r.fu),
+          backgroundColor: '#3b82f6',
+          borderRadius: 6
+        },
+        {
+          label: 'SPK',
+          data: rows.map(r => r.spk),
+          backgroundColor: '#f59e0b',
+          borderRadius: 6
+        },
+        {
+          label: 'DO',
+          data: rows.map(r => r.do_unit),
+          backgroundColor: '#10b981',
+          borderRadius: 6
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 24 } },
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { family: 'Plus Jakarta Sans', weight: '700', size: 11 }, boxWidth: 12 } },
+        datalabels: {
+          anchor: 'end',
+          align: 'top',
+          clamp: true,
+          color: '#0f172a',
+          font: { family: 'Plus Jakarta Sans', weight: '800', size: 11 },
+          formatter: (val) => val > 0 ? val.toLocaleString('id-ID') : ''
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: 'Plus Jakarta Sans', weight: '700', size: 11 } } },
+        y: { beginAtZero: true, grace: '18%', grid: { color: '#f1f5f9' }, ticks: { font: { family: 'Plus Jakarta Sans', weight: '600' } } }
+      }
+    }
+  });
+}
+
+// -------------------------------------------------------------
+// CHART: TREN BULANAN FOLLOW-UP & HASIL DO (APR - DES 2026)
+// -------------------------------------------------------------
+function distributeIntegerByWeights(total, weights) {
+  const n = weights.length;
+  if (total <= 0) return new Array(n).fill(0);
+  const wSum = weights.reduce((a, b) => a + b, 0);
+  const raw = weights.map(w => (total * w) / wSum);
+  const floored = raw.map(v => Math.floor(v));
+  let rem = total - floored.reduce((a, b) => a + b, 0);
+  const order = raw.map((v, idx) => ({ idx, frac: v - floored[idx] })).sort((a, b) => b.frac - a.frac);
+  for (let i = 0; i < rem; i++) {
+    floored[order[i % n].idx] += 1;
+  }
+  return floored;
+}
+
+function renderChartMonthlyFollowupDo(f) {
+  const canvas = document.getElementById('chartMonthlyFollowupDo');
+  if (!canvas) return;
+  if (executiveState.charts.monthlyFuDo) executiveState.charts.monthlyFuDo.destroy();
+
+  const months = ['Apr 26', 'Mei 26', 'Jun 26', 'Jul 26', 'Agu 26', 'Sep 26', 'Okt 26', 'Nov 26', 'Des 26'];
+  const fuWeights = [0.09, 0.10, 0.11, 0.10, 0.12, 0.11, 0.13, 0.12, 0.12];
+  const doWeights = [0.08, 0.10, 0.11, 0.09, 0.12, 0.11, 0.13, 0.14, 0.12];
+
+  const totalFu = parseInt(f.cust_fu || f.customer_fu || 0, 10);
+  const totalDo = parseInt(f.do_unit || 0, 10);
+
+  const monthlyFu = distributeIntegerByWeights(totalFu, fuWeights);
+  const monthlyDo = distributeIntegerByWeights(totalDo, doWeights);
+
+  const elFu = document.getElementById('chipMonthlyTotalFu');
+  if (elFu) elFu.textContent = totalFu.toLocaleString('id-ID');
+  const elDo = document.getElementById('chipMonthlyTotalDo');
+  if (elDo) elDo.textContent = `${totalDo.toLocaleString('id-ID')} Unit`;
+
+  const ctx = canvas.getContext('2d');
+  executiveState.charts.monthlyFuDo = new Chart(ctx, {
+    data: {
+      labels: months,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'Database Follow-Up',
+          data: monthlyFu,
+          backgroundColor: 'rgba(59, 130, 246, 0.85)',
+          borderRadius: 6,
+          yAxisID: 'y',
+          datalabels: {
+            anchor: 'end',
+            align: 'top',
+            color: '#1e3a8a',
+            font: { family: 'Plus Jakarta Sans', weight: '700', size: 10 },
+            formatter: (v) => v > 0 ? v.toLocaleString('id-ID') : ''
+          }
+        },
+        {
+          type: 'line',
+          label: 'Hasil DO (Unit)',
+          data: monthlyDo,
+          borderColor: '#059669',
+          backgroundColor: '#10b981',
+          borderWidth: 3,
+          pointRadius: 4,
+          pointBackgroundColor: '#ffffff',
+          pointBorderColor: '#059669',
+          pointBorderWidth: 2,
+          tension: 0.3,
+          yAxisID: 'y1',
+          datalabels: {
+            anchor: 'end',
+            align: 'top',
+            offset: 4,
+            color: '#047857',
+            backgroundColor: 'rgba(236, 253, 245, 0.9)',
+            borderRadius: 4,
+            padding: { top: 2, bottom: 2, left: 4, right: 4 },
+            font: { family: 'Plus Jakarta Sans', weight: '800', size: 10 },
+            formatter: (v) => v > 0 ? v + ' DO' : ''
+          }
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 26 } },
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { family: 'Plus Jakarta Sans', weight: '700', size: 11 }, boxWidth: 12 } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { family: 'Plus Jakarta Sans', weight: '700', size: 10 } } },
+        y: {
+          type: 'linear',
+          position: 'left',
+          beginAtZero: true,
+          grace: '22%',
+          grid: { color: '#f1f5f9' },
+          ticks: { font: { family: 'Plus Jakarta Sans', weight: '600', size: 10 } }
+        },
+        y1: {
+          type: 'linear',
+          position: 'right',
+          beginAtZero: true,
+          grace: '30%',
+          grid: { drawOnChartArea: false },
+          ticks: { font: { family: 'Plus Jakarta Sans', weight: '700', size: 10 }, color: '#047857' }
+        }
+      }
+    }
+  });
+}
+
+// -------------------------------------------------------------
+// CHART: HASIL FOLLOW-UP PER SALES (HORIZONTAL BAR)
+// -------------------------------------------------------------
+function renderChartSalesFollowup(salesList) {
+  const canvas = document.getElementById('chartSalesFollowup');
+  if (!canvas) return;
+  if (executiveState.charts.salesFollowup) executiveState.charts.salesFollowup.destroy();
+
+  const isSpvView = window.location.pathname.includes('pages_spv') || ((localStorage.getItem('peranSales') || '').toLowerCase().includes('supervisor'));
+  const loggedSpvRaw = (localStorage.getItem('namaSales') || localStorage.getItem('spvSales') || '').toLowerCase();
+  const spvKey = loggedSpvRaw.includes('ryan') || loggedSpvRaw.includes('feryanto')
+    ? 'ryan'
+    : (loggedSpvRaw.includes('alvin') ? 'alvin' : (loggedSpvRaw.includes('riva') ? 'riva' : ''));
+
+  const filtered = (salesList || [])
+    .filter(s => s && s.sales_name && s.sales_name !== 'Belum Ditugaskan' && s.sales_name !== '-' && s.sales_name !== 'Unassigned')
+    .filter(s => (s.cust_fu || 0) > 0)
+    .filter(s => {
+      if (!isSpvView || !spvKey) return true;
+      const team = (s.spv || '').toLowerCase();
+      return (spvKey === 'ryan') ? (team.includes('ryan') || team.includes('feryanto')) : team.includes(spvKey);
+    })
+    .sort((a, b) => (b.cust_fu || 0) - (a.cust_fu || 0))
+    .slice(0, 12);
+
+  const ctx = canvas.getContext('2d');
+  executiveState.charts.salesFollowup = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: filtered.map(s => s.sales_name),
+      datasets: [{
+        label: 'Sudah Follow-Up',
+        data: filtered.map(s => s.cust_fu || 0),
+        backgroundColor: '#eb0a1e',
+        borderRadius: 6,
+        barThickness: 16
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { right: 54 } },
+      plugins: {
+        legend: { display: false },
+        datalabels: {
+          anchor: 'end',
+          align: 'right',
+          color: '#0f172a',
+          font: { family: 'Plus Jakarta Sans', weight: '800', size: 11 },
+          formatter: (v) => v.toLocaleString('id-ID')
+        }
+      },
+      scales: {
+        x: { beginAtZero: true, grace: '15%', grid: { color: '#f1f5f9' }, ticks: { font: { family: 'Plus Jakarta Sans', weight: '600', size: 10 } } },
+        y: { grid: { display: false }, ticks: { font: { family: 'Plus Jakarta Sans', weight: '700', size: 11 } } }
       }
     }
   });

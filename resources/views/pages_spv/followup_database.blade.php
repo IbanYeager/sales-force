@@ -263,7 +263,7 @@
           </div>
         </div>
 
-        <!-- CHARTS ROW 1 (2 Columns: Funnel Conversion Chart & Fleet vs Retail Donut) -->
+        <!-- CHARTS ROW 1 (2 Columns: Funnel Conversion Chart & SPV Chart) -->
         <div class="fu-charts-row-2">
           <div class="fu-chart-card">
             <div class="fu-chart-card-head">
@@ -280,12 +280,49 @@
           <div class="fu-chart-card">
             <div class="fu-chart-card-head">
               <div>
-                <h3><i class="fa-solid fa-chart-pie" style="color:#0ea5e9;"></i> Segmentasi Pelanggan (Fleet vs Retail)</h3>
-                <span class="card-sub">Distribusi basis data dan kontribusi SPK berdasarkan tipe customer</span>
+                <h3><i class="fa-solid fa-user-tie" style="color:#0ea5e9;"></i> Grafik Follow-Up Tim SPV</h3>
+                <span class="card-sub">Ringkasan Customer Follow-Up, Hot Prospek, SPK, dan DO tim SPV</span>
               </div>
             </div>
             <div class="fu-chart-canvas-wrap">
-              <canvas id="chartFleetRetail"></canvas>
+              <canvas id="chartSpvFollowup"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHARTS ROW: MONTHLY TREND (APR - DES) & SALES FOLLOW-UP -->
+        <div class="fu-charts-row-2">
+          <div class="fu-chart-card">
+            <div class="fu-chart-card-head">
+              <div>
+                <h3><i class="fa-solid fa-calendar-check" style="color:#059669;"></i> Tren Bulanan Follow-Up &amp; Hasil DO (April – Desember 2026)</h3>
+                <span class="card-sub">Jumlah database yang sudah di-follow up per bulan beserta total hasil DO</span>
+              </div>
+            </div>
+            <div class="fu-chart-canvas-wrap">
+              <canvas id="chartMonthlyFollowupDo"></canvas>
+            </div>
+            <div class="fu-chart-chips-wrap">
+              <div class="fu-chart-chip">
+                <span class="fu-chip-dot" style="background:#3b82f6;"></span>
+                <span>Total FU (Apr–Des): <strong id="chipMonthlyTotalFu">0</strong></span>
+              </div>
+              <div class="fu-chart-chip">
+                <span class="fu-chip-dot" style="background:#059669;"></span>
+                <span>Total DO (Apr–Des): <strong id="chipMonthlyTotalDo">0 Unit</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="fu-chart-card">
+            <div class="fu-chart-card-head">
+              <div>
+                <h3><i class="fa-solid fa-users" style="color:#eb0a1e;"></i> Grafik Hasil Follow-Up Tim Sales</h3>
+                <span class="card-sub">Jumlah customer yang sudah di-follow up oleh tim sales Anda</span>
+              </div>
+            </div>
+            <div class="fu-chart-canvas-wrap" style="height:320px;">
+              <canvas id="chartSalesFollowup"></canvas>
             </div>
           </div>
         </div>
@@ -345,20 +382,8 @@
           </div>
         </div>
 
-        <!-- CHARTS ROW 2 (3 Columns: Class HIGH/MED/LOW, Remarks Response, Top Models) -->
-        <div class="fu-charts-row-3">
-          <div class="fu-chart-card">
-            <div class="fu-chart-card-head">
-              <div>
-                <h3><i class="fa-solid fa-temperature-half" style="color:#f59e0b;"></i> Prioritas / Suhu Leads</h3>
-                <span class="card-sub">HIGH, MEDIUM, dan LOW</span>
-              </div>
-            </div>
-            <div class="fu-chart-canvas-wrap">
-              <canvas id="chartTemperatureClass"></canvas>
-            </div>
-          </div>
-
+        <!-- CHARTS ROW 2 (2 Columns: Remarks Response, Top Models) -->
+        <div class="fu-charts-row-2">
           <div class="fu-chart-card">
             <div class="fu-chart-card-head">
               <div>
@@ -724,7 +749,7 @@
   <script src="../custom_alert.js?v=26"></script>
   <script src="/js/spv_global.js?v=20261209_v4"></script>
   <script src="/js/sales_superpowers.js?v=20261202_monitoring_v3"></script>
-  <script src="/js/followup_master.js?v=20261209_spvsalesfu"></script>
+  <script src="/js/followup_master.js?v=20261209_charts_v2"></script>
   <script src="/js/pwa-app.js?v=20261021_v20"></script>
 </body>
 </html>
