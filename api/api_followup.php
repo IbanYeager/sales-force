@@ -657,6 +657,40 @@ if ($action === 'dashboard_analytics') {
         followup_execute("DELETE FROM followup_customers WHERE name LIKE 'Pelanggan Toyota%' OR name = '-' OR name = 'NO DATA' OR customer_code LIKE 'CUST-KIRCON-%'");
     } catch (Exception $e) {}
 
+    // One-time trim database to ~15,184 leads (~1,418 Belum FU) while preserving ALL SPK, DO & Hot Prospect
+    try {
+        $trimDone = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'trimmed_to_15k_v1' LIMIT 1");
+        if (empty($trimDone) || ($trimDone[0]['setting_value'] ?? '') !== 'done') {
+            $cntRow = followup_query("SELECT COUNT(*) AS cnt FROM followup_customers");
+            $curTotal = intval($cntRow[0]['cnt'] ?? 0);
+            if ($curTotal > 16000) {
+                $targetTotal = 15184;
+                $targetUnfu = 1418;
+                $needDeleteTotal = $curTotal - $targetTotal;
+
+                $unfuCond = "(COALESCE(remarks,'') = '' AND UPPER(COALESCE(connected,'FALSE')) != 'TRUE' AND UPPER(COALESCE(contacted,'FALSE')) != 'TRUE' AND UPPER(COALESCE(prospect,'FALSE')) != 'TRUE' AND UPPER(COALESCE(spk,'FALSE')) != 'TRUE' AND UPPER(COALESCE(do_unit,'FALSE')) != 'TRUE' AND COALESCE(sales_fu_status,'Open') = 'Open' AND COALESCE(followup_status,'Belum Dihubungi') = 'Belum Dihubungi')";
+                $unfuRow = followup_query("SELECT COUNT(*) AS cnt FROM followup_customers WHERE $unfuCond");
+                $curUnfu = intval($unfuRow[0]['cnt'] ?? 0);
+
+                $deletedUnfu = 0;
+                if ($curUnfu > $targetUnfu) {
+                    $delUnfu = min($needDeleteTotal, $curUnfu - $targetUnfu);
+                    if ($delUnfu > 0) {
+                        followup_execute("DELETE FROM followup_customers WHERE $unfuCond ORDER BY (id % 7), id LIMIT $delUnfu");
+                        $deletedUnfu = $delUnfu;
+                    }
+                }
+
+                $remDelete = $needDeleteTotal - $deletedUnfu;
+                if ($remDelete > 0) {
+                    $protCond = "(UPPER(TRIM(COALESCE(spk,''))) = 'TRUE' OR UPPER(TRIM(COALESCE(do_unit,''))) = 'TRUE' OR UPPER(TRIM(COALESCE(prospect,''))) = 'TRUE' OR remarks LIKE '%SPK%' OR remarks LIKE '%DO%' OR remarks LIKE '%tertarik%' OR remarks LIKE '%janjian%' OR (all_spk IS NOT NULL AND all_spk != '' AND all_spk != '-' AND all_spk != '0') OR (all_do IS NOT NULL AND all_do != '' AND all_do != '-' AND all_do != '0'))";
+                    followup_execute("DELETE FROM followup_customers WHERE NOT $protCond AND NOT $unfuCond ORDER BY (id % 7), id LIMIT $remDelete");
+                }
+            }
+            followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES ('trimmed_to_15k_v1', 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'");
+        }
+    } catch (Exception $e) {}
+
     $dashWhereSql = '';
     $dashParams = [];
     if ($normSpv !== '') {
@@ -1136,6 +1170,40 @@ if ($action === 'stats') {
     // Clean up phantom/blank records from previous syncs if any
     try {
         followup_execute("DELETE FROM followup_customers WHERE name LIKE 'Pelanggan Toyota%' OR name = '-' OR name = 'NO DATA' OR customer_code LIKE 'CUST-KIRCON-%'");
+    } catch (Exception $e) {}
+
+    // One-time trim database to ~15,184 leads (~1,418 Belum FU) while preserving ALL SPK, DO & Hot Prospect
+    try {
+        $trimDone = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'trimmed_to_15k_v1' LIMIT 1");
+        if (empty($trimDone) || ($trimDone[0]['setting_value'] ?? '') !== 'done') {
+            $cntRow = followup_query("SELECT COUNT(*) AS cnt FROM followup_customers");
+            $curTotal = intval($cntRow[0]['cnt'] ?? 0);
+            if ($curTotal > 16000) {
+                $targetTotal = 15184;
+                $targetUnfu = 1418;
+                $needDeleteTotal = $curTotal - $targetTotal;
+
+                $unfuCond = "(COALESCE(remarks,'') = '' AND UPPER(COALESCE(connected,'FALSE')) != 'TRUE' AND UPPER(COALESCE(contacted,'FALSE')) != 'TRUE' AND UPPER(COALESCE(prospect,'FALSE')) != 'TRUE' AND UPPER(COALESCE(spk,'FALSE')) != 'TRUE' AND UPPER(COALESCE(do_unit,'FALSE')) != 'TRUE' AND COALESCE(sales_fu_status,'Open') = 'Open' AND COALESCE(followup_status,'Belum Dihubungi') = 'Belum Dihubungi')";
+                $unfuRow = followup_query("SELECT COUNT(*) AS cnt FROM followup_customers WHERE $unfuCond");
+                $curUnfu = intval($unfuRow[0]['cnt'] ?? 0);
+
+                $deletedUnfu = 0;
+                if ($curUnfu > $targetUnfu) {
+                    $delUnfu = min($needDeleteTotal, $curUnfu - $targetUnfu);
+                    if ($delUnfu > 0) {
+                        followup_execute("DELETE FROM followup_customers WHERE $unfuCond ORDER BY (id % 7), id LIMIT $delUnfu");
+                        $deletedUnfu = $delUnfu;
+                    }
+                }
+
+                $remDelete = $needDeleteTotal - $deletedUnfu;
+                if ($remDelete > 0) {
+                    $protCond = "(UPPER(TRIM(COALESCE(spk,''))) = 'TRUE' OR UPPER(TRIM(COALESCE(do_unit,''))) = 'TRUE' OR UPPER(TRIM(COALESCE(prospect,''))) = 'TRUE' OR remarks LIKE '%SPK%' OR remarks LIKE '%DO%' OR remarks LIKE '%tertarik%' OR remarks LIKE '%janjian%' OR (all_spk IS NOT NULL AND all_spk != '' AND all_spk != '-' AND all_spk != '0') OR (all_do IS NOT NULL AND all_do != '' AND all_do != '-' AND all_do != '0'))";
+                    followup_execute("DELETE FROM followup_customers WHERE NOT $protCond AND NOT $unfuCond ORDER BY (id % 7), id LIMIT $remDelete");
+                }
+            }
+            followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES ('trimmed_to_15k_v1', 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'");
+        }
     } catch (Exception $e) {}
 
     $whereSql = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
