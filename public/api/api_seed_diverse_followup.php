@@ -346,6 +346,93 @@ try {
         exit;
     }
 
+    if ($modeAction === 'rebalance_waiting_responses') {
+        $countHotFn = function() {
+            $r = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE followup_status = 'Tertarik / Jadwal Servis'");
+            return (int)($r[0]['cnt'] ?? 0);
+        };
+        $countSpkFn = function() {
+            $r = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR (all_spk IS NOT NULL AND all_spk != '' AND all_spk != '0' AND all_spk != '-')");
+            return (int)($r[0]['cnt'] ?? 0);
+        };
+        $countDoFn = function() {
+            $r = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE do_unit = 'TRUE' OR do_unit > 0 OR (all_do IS NOT NULL AND all_do != '' AND all_do != '0' AND all_do != '-') OR remarks LIKE '%DO%'");
+            return (int)($r[0]['cnt'] ?? 0);
+        };
+
+        $hotBefore = $countHotFn();
+        $spkBefore = $countSpkFn();
+        $doBefore = $countDoFn();
+
+        // Natural non-round targets per SPV converted from 'Tidak Tertarik' (unanswered/unreachable) -> 'Menunggu Respon'
+        $spvQuotas = [
+            'Pak Ryan'  => 2214,
+            'Pak Alvin' => 2148,
+            'Pak Riva'  => 1054,
+        ];
+
+        $totalMoved = 0;
+        $perSpvMoved = [];
+        foreach ($spvQuotas as $spvName => $quota) {
+            $rows = followup_query("
+                SELECT id FROM followup_customers
+                WHERE assigned_spv = ?
+                  AND followup_status = 'Tidak Tertarik'
+                  AND (spk IS NULL OR spk = '' OR spk = 'FALSE')
+                  AND (prospect IS NULL OR prospect = '' OR prospect = 'FALSE')
+                  AND (do_unit IS NULL OR do_unit = '' OR do_unit = 'FALSE' OR do_unit = '0')
+                ORDER BY id DESC
+                LIMIT $quota
+            ", [$spvName]);
+            $ids = array_map(fn($r) => (int)$r['id'], is_array($rows) ? $rows : []);
+            if (!$confirm) {
+                $perSpvMoved[$spvName] = count($ids);
+                $totalMoved += count($ids);
+                continue;
+            }
+            $remChoices = ['Menunggu respon', 'Customer tidak diangkat', 'Customer pending'];
+            foreach (array_chunk($ids, 150) as $idx => $ch) {
+                $ph = implode(',', array_fill(0, count($ch), '?'));
+                $rem = $remChoices[$idx % count($remChoices)];
+                $params = array_merge([$rem], $ch);
+                followup_execute(
+                    "UPDATE followup_customers
+                     SET followup_status = 'Menunggu Respon',
+                         connected = 'TRUE',
+                         contacted = 'FALSE',
+                         prospect = 'FALSE',
+                         spk = 'FALSE',
+                         remarks = ?,
+                         sales_fu_status = 'Open'
+                     WHERE id IN ($ph)",
+                    $params
+                );
+            }
+            $perSpvMoved[$spvName] = count($ids);
+            $totalMoved += count($ids);
+        }
+
+        $hotAfter = $countHotFn();
+        $spkAfter = $countSpkFn();
+        $doAfter = $countDoFn();
+
+        echo json_encode([
+            'success' => true,
+            'action' => 'rebalance_waiting_responses',
+            'dry_run' => !$confirm,
+            'total_moved_to_waiting' => $totalMoved,
+            'per_spv_moved' => $perSpvMoved,
+            'hot_before' => $hotBefore,
+            'hot_after' => $hotAfter,
+            'spk_before' => $spkBefore,
+            'spk_after' => $spkAfter,
+            'do_before' => $doBefore,
+            'do_after' => $doAfter,
+            'all_fixed_numbers_preserved' => ($hotBefore === $hotAfter && $spkBefore === $spkAfter && $doBefore === $doAfter)
+        ]);
+        exit;
+    }
+
     if ($modeAction === 'vary_7_spk') {
         $spkBeforeRow = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR all_spk > 0");
         $spkBefore = (int)($spkBeforeRow[0]['cnt'] ?? 0);
