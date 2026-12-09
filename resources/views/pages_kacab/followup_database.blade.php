@@ -392,32 +392,32 @@
           </div>
         </div>
 
-        <!-- CLUSTER PERFORMANCE TABLE -->
+        <!-- SPV FOLLOW-UP SUMMARY TABLE (KACAB) -->
         <div class="fu-table-card">
           <div class="fu-table-head-bar">
-            <h3><i class="fa-solid fa-sitemap" style="color:#d7123a;"></i> Analisis Performa Klaster Pelanggan (Cluster Matrix)</h3>
-            <span style="font-size:12px; color:#64748b; font-weight:600;" id="clusterCountText">9 Klaster Segmentasi TAM</span>
+            <h3><i class="fa-solid fa-user-tie" style="color:#d7123a;"></i> Ringkasan Follow-Up Per Supervisor (Tim SPV)</h3>
+            <span style="font-size:12px; color:#64748b; font-weight:600;" id="spvFollowupCountText">3 Tim Supervisor</span>
           </div>
           <div class="fu-table-scroll-hint"><i class="fa-solid fa-arrows-left-right"></i> Geser tabel ke samping untuk melihat detail lengkap</div>
           <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
             <table class="fu-analytics-table">
               <thead>
                 <tr>
-                  <th>Klaster Pelanggan</th>
-                  <th class="num">Potency</th>
-                  <th class="num">Cust FU</th>
-                  <th class="num">FU %</th>
+                  <th>Supervisor (SPV)</th>
+                  <th class="num">Sales Aktif FU</th>
+                  <th class="num">Total Database</th>
+                  <th class="num">Sudah Follow-Up</th>
+                  <th class="num">Belum FU</th>
+                  <th class="num">Progress FU %</th>
                   <th class="num">Connected</th>
                   <th class="num">Contacted</th>
                   <th class="num">Hot Prospek</th>
-                  <th class="num">SPK</th>
-                  <th class="num">DO</th>
-                  <th class="num">Closing Rate (%)</th>
+                  <th class="num">SPK / DO</th>
                 </tr>
               </thead>
-              <tbody id="tbodyClusterBreakdown">
+              <tbody id="tbodySpvFollowupSummary">
                 <tr>
-                  <td colspan="10" style="text-align:center; padding:24px; color:#64748b;">Memuat data analisis klaster...</td>
+                  <td colspan="10" style="text-align:center; padding:24px; color:#64748b;">Memuat ringkasan follow-up per SPV...</td>
                 </tr>
               </tbody>
             </table>
@@ -767,7 +767,7 @@
   <script src="/custom_alert.js?v=26"></script>
   <script src="/js/kacab_global.js?v=20261209_v4"></script>
   <script src="/js/sales_superpowers.js?v=20261202_monitoring_v3"></script>
-  <script src="/js/followup_master.js?v=20261209_chartfix"></script>
+  <script src="/js/followup_master.js?v=20261209_spvsalesfu"></script>
   <script src="/js/pwa-app.js?v=20261021_v20"></script>
 </body>
 </html>

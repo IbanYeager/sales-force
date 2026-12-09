@@ -264,8 +264,8 @@ function renderExecutiveDashboardUI(data) {
   renderChartResponseDistribution(f.responses || {});
   renderChartTopModels(data.top_models || []);
 
-  // 3. Render Cluster Table
-  renderClusterBreakdownTable(data.cluster_breakdown || []);
+  // 3. Render SPV Follow-Up Summary Table (Kacab)
+  renderSpvFollowupSummaryTable(data.sales_performance || []);
 
   // 4. Render Sales Leaderboard Table
   renderSalesLeaderboardTable(data.sales_performance || [], data.daily_summary || null);
@@ -777,7 +777,91 @@ function renderChartTopModels(models) {
 }
 
 // -------------------------------------------------------------
-// TABLE 1: CLUSTER BREAKDOWN TABLE
+// TABLE 1: SPV FOLLOW-UP SUMMARY TABLE (KACAB)
+// -------------------------------------------------------------
+function renderSpvFollowupSummaryTable(salesList) {
+  const tbody = document.getElementById('tbodySpvFollowupSummary');
+  if (!tbody) return;
+
+  const valid = (salesList || []).filter(s => s && s.sales_name && s.sales_name !== 'Belum Ditugaskan' && s.sales_name !== '-' && s.sales_name !== 'Unassigned');
+  const spvMap = new Map();
+
+  valid.forEach(s => {
+    const rawSpv = (s.spv || 'Lainnya').replace(/^Pak\s+/i, '').trim() || 'Lainnya';
+    if (!spvMap.has(rawSpv)) {
+      spvMap.set(rawSpv, {
+        spv: rawSpv,
+        totalSales: 0,
+        salesAktifFu: 0,
+        potency: 0,
+        cust_fu: 0,
+        connected: 0,
+        contacted: 0,
+        hot: 0,
+        spk: 0,
+        do_count: 0
+      });
+    }
+    const g = spvMap.get(rawSpv);
+    g.totalSales += 1;
+    if ((s.cust_fu || 0) > 0) g.salesAktifFu += 1;
+    g.potency += (s.potency || 0);
+    g.cust_fu += (s.cust_fu || 0);
+    g.connected += (s.connected || 0);
+    g.contacted += (s.contacted || 0);
+    g.hot += (s.hot_prospect || s.hot || 0);
+    g.spk += (s.spk || 0);
+    g.do_count += (s.do_count || s.do || 0);
+  });
+
+  const rows = Array.from(spvMap.values()).sort((a, b) => b.cust_fu - a.cust_fu);
+  const countBadge = document.getElementById('spvFollowupCountText');
+  if (countBadge) countBadge.textContent = `${rows.length} Tim Supervisor`;
+
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:28px; color:#64748b; font-weight:600;">Belum ada data follow-up SPV.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows.map(r => {
+    const belumFu = Math.max(0, r.potency - r.cust_fu);
+    const fuPct = r.potency > 0 ? Math.round((r.cust_fu / r.potency) * 100) : 0;
+    const fuColor = fuPct >= 80 ? '#15803d' : (fuPct >= 40 ? '#2563eb' : '#b45309');
+    const fuBg = fuPct >= 80 ? '#10b981' : (fuPct >= 40 ? '#3b82f6' : '#f59e0b');
+    return `
+      <tr>
+        <td>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:32px; height:32px; border-radius:50%; background:#0f172a; color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800;">${escapeHtml(r.spv.slice(0, 2).toUpperCase())}</div>
+            <div>
+              <div style="font-weight:800; color:#0f172a; font-size:13.5px;">SPV ${escapeHtml(r.spv)}</div>
+              <div style="font-size:11px; color:#64748b;">${r.totalSales} Wiraniaga</div>
+            </div>
+          </div>
+        </td>
+        <td class="num"><span style="background:#eff6ff; color:#1d4ed8; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:800;">${r.salesAktifFu} / ${r.totalSales} Sales</span></td>
+        <td class="num font-bold">${r.potency.toLocaleString('id-ID')}</td>
+        <td class="num"><span style="background:#dcfce7; color:#15803d; padding:3px 8px; border-radius:6px; font-weight:800;">${r.cust_fu.toLocaleString('id-ID')}</span></td>
+        <td class="num"><span style="background:#fef3c7; color:#b45309; padding:3px 8px; border-radius:6px; font-weight:700;">${belumFu.toLocaleString('id-ID')}</span></td>
+        <td>
+          <div class="fu-rate-cell">
+            <span style="font-weight:800; font-size:12px; color:${fuColor};">${fuPct}%</span>
+            <div class="fu-rate-track" style="width:65px;">
+              <div class="fu-rate-fill" style="width:${fuPct}%; background:${fuBg};"></div>
+            </div>
+          </div>
+        </td>
+        <td class="num font-bold">${r.connected.toLocaleString('id-ID')}</td>
+        <td class="num font-bold">${r.contacted.toLocaleString('id-ID')}</td>
+        <td class="num font-bold" style="color:#d97706;">${r.hot.toLocaleString('id-ID')}</td>
+        <td class="num font-bold" style="color:#15803d;">${r.spk.toLocaleString('id-ID')} / ${r.do_count.toLocaleString('id-ID')}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// -------------------------------------------------------------
+// TABLE 1B: CLUSTER BREAKDOWN TABLE (LEGACY FALLBACK)
 // -------------------------------------------------------------
 function renderClusterBreakdownTable(clusters) {
   const tbody = document.getElementById('tbodyClusterBreakdown');
@@ -851,11 +935,27 @@ function renderSalesLeaderboardTable(salesList, dailySummary = null) {
   const tbody = document.getElementById('tbodySalesLeaderboard');
   if (!tbody) return;
 
-  // Filter out any invalid / unassigned names
-  const validSales = (salesList || []).filter(s => s && s.sales_name && s.sales_name !== 'Belum Ditugaskan' && s.sales_name !== '-' && s.sales_name !== 'Unassigned');
+  // Filter out invalid / unassigned names, keep sales who already did follow-up (> 0),
+  // and in SPV POV restrict strictly to the logged-in SPV's own sales team.
+  const isSpvView = window.location.pathname.includes('pages_spv') || ((localStorage.getItem('peranSales') || '').toLowerCase().includes('supervisor'));
+  const loggedSpvRaw = (localStorage.getItem('namaSales') || localStorage.getItem('spvSales') || '').toLowerCase();
+  const spvKey = loggedSpvRaw.includes('ryan') || loggedSpvRaw.includes('feryanto')
+    ? 'ryan'
+    : (loggedSpvRaw.includes('alvin') ? 'alvin' : (loggedSpvRaw.includes('riva') ? 'riva' : ''));
+
+  const validSales = (salesList || [])
+    .filter(s => s && s.sales_name && s.sales_name !== 'Belum Ditugaskan' && s.sales_name !== '-' && s.sales_name !== 'Unassigned')
+    .filter(s => (s.cust_fu || 0) > 0)
+    .filter(s => {
+      if (!isSpvView || !spvKey) return true;
+      const team = (s.spv || '').toLowerCase();
+      if (spvKey === 'ryan') return team.includes('ryan') || team.includes('feryanto');
+      return team.includes(spvKey);
+    })
+    .sort((a, b) => (b.cust_fu || 0) - (a.cust_fu || 0));
 
   const countBadge = document.getElementById('salesLeaderboardCount');
-  if (countBadge) countBadge.textContent = `${validSales.length} Wiraniaga Aktif`;
+  if (countBadge) countBadge.textContent = `${validSales.length} Sales Sudah Follow-Up`;
 
   const dailyBadge = document.getElementById('dailyFollowupSummaryBadge');
   if (dailyBadge) {
@@ -899,7 +999,8 @@ function renderSalesLeaderboardTable(salesList, dailySummary = null) {
     const targetColor = dailyPct >= 100 ? '#15803d' : (dailyPct >= 50 ? '#2563eb' : '#b45309');
     const targetBg = dailyPct >= 100 ? '#10b981' : (dailyPct >= 50 ? '#3b82f6' : '#f59e0b');
 
-    const spvTeam = s.spv ? `<div style="font-size:11px; color:#64748b; font-weight:600; margin-top:2px;"><i class="fa-solid fa-user-tie" style="font-size:10px; margin-right:3px; color:#94a3b8;"></i>${escapeHtml(s.spv)}</div>` : '';
+    const cleanSpv = (s.spv || '').replace(/^Pak\s+/i, '').trim();
+    const spvTeam = (!isSpvView && cleanSpv) ? `<div style="font-size:11px; color:#64748b; font-weight:600; margin-top:2px;"><i class="fa-solid fa-user-tie" style="font-size:10px; margin-right:3px; color:#94a3b8;"></i>SPV ${escapeHtml(cleanSpv)}</div>` : '';
 
     const avatarUrl = (s.foto && s.foto.trim() !== '') ? s.foto : `https://ui-avatars.com/api/?name=${encodeURIComponent(s.sales_name)}&background=0d1b3e&color=ffffff&bold=true`;
 
