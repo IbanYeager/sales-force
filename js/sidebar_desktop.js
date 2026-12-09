@@ -286,20 +286,12 @@
                 <p class="sidebar-nav-label">Tier 3: Product Knowledge & Pasar</p>
                 ${navLink('pages/elibrary.html', 'fa-solid fa-book-open', 'E-Catalog', 'catalog ecatalog e-catalog library brosur pdf spesifikasi mobil')}
                 ${navLink('pages/market_analysis.html', 'fa-solid fa-chart-pie', 'Analisis Pasar & Kanvasing', 'pasar market analisis wilayah pangsa bbn plat kodepos kecamatan komplek')}
-                ${navLink('pages/penjualan_kircon.html', 'fa-solid fa-chart-line', 'Penjualan Kiara Condong', 'penjualan kircon kiara condong rekap cabang')}
 
                 <p class="sidebar-nav-label">Tier 4: Trade-In, Aksesoris & Merch</p>
                 ${navLink('pages/tradein.html', 'fa-solid fa-right-left', 'Trade-In & Mobil Bekas Center', 'trade in tukar tambah over kredit mobil bekas inspeksi fisik jadwal appraisal olx riset pasar')}
                 ${navLink('pages/tco.html', 'fa-solid fa-car-tunnel', 'Aksesoris TCO & Builder', 'tco aksesoris custom bodykit kaca film karpet')}
                 ${navLink('pages/velg.html', 'fa-solid fa-compact-disc', 'Velg & Ban Customizer', 'velg ban wheel variasi')}
                 ${navLink('pages/merchandise.html', 'fa-solid fa-shirt', 'Merchandise Toyota', 'merch baju kaos topi gantungan payung jaket')}
-
-                <p class="sidebar-nav-label">Tier 5: Refreshment & Games</p>
-                ${navLink('pages/catur.html', 'fa-solid fa-chess-knight', 'Toyota Catur Master', 'catur chess strategi')}
-                ${navLink('pages/balap.html', 'fa-solid fa-flag-checkered', 'Toyota GR Racing', 'racing balapan sirkuit')}
-                ${navLink('pages/snake.html', 'fa-solid fa-gas-pump', 'Parkir Drift & Fuel Rush', 'snake ular drift pom bensin')}
-                ${navLink('pages/tebak.html', 'fa-solid fa-brain', 'Tebak Otomotif', 'tebak kuis trivia')}
-                ${navLink('pages/tts.html', 'fa-solid fa-puzzle-piece', 'TTS Otomotif', 'tts teka teki silang')}
 
                 <div class="sidebar-search-empty" id="sidebarSearchEmpty" style="display:none;">
                     <i class="fa-solid fa-magnifying-glass"></i>

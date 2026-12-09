@@ -128,9 +128,6 @@
                 <a href="pages/market_analysis.html" class="sidebar-nav-link" data-tags="pasar market analisis wilayah pangsa bbn plat kodepos kecamatan komplek">
                     <i class="fa-solid fa-chart-pie"></i> Analisis Pasar &amp; Kanvasing
                 </a>
-                <a href="pages/penjualan_kircon.html" class="sidebar-nav-link" data-tags="penjualan kircon kiara condong rekap cabang">
-                    <i class="fa-solid fa-chart-line"></i> Penjualan Kiara Condong
-                </a>
 
                 <p class="sidebar-nav-label">Tier 4: Trade-In, Aksesoris &amp; Merch</p>
                 <a href="pages/tradein.html" class="sidebar-nav-link" data-tags="trade in tukar tambah over kredit mobil bekas inspeksi fisik jadwal appraisal olx riset pasar">
@@ -144,23 +141,6 @@
                 </a>
                 <a href="pages/merchandise.html" class="sidebar-nav-link" data-tags="merch baju kaos topi gantungan payung jaket">
                     <i class="fa-solid fa-shirt"></i> Merchandise Toyota
-                </a>
-
-                <p class="sidebar-nav-label">Tier 5: Refreshment &amp; Games</p>
-                <a href="pages/catur.html" class="sidebar-nav-link" data-tags="catur chess strategi">
-                    <i class="fa-solid fa-chess-knight"></i> Toyota Catur Master
-                </a>
-                <a href="pages/balap.html" class="sidebar-nav-link" data-tags="racing balapan sirkuit">
-                    <i class="fa-solid fa-flag-checkered"></i> Toyota GR Racing
-                </a>
-                <a href="pages/snake.html" class="sidebar-nav-link" data-tags="snake ular drift pom bensin">
-                    <i class="fa-solid fa-gas-pump"></i> Parkir Drift &amp; Fuel Rush
-                </a>
-                <a href="pages/tebak.html" class="sidebar-nav-link" data-tags="tebak kuis trivia">
-                    <i class="fa-solid fa-brain"></i> Tebak Otomotif
-                </a>
-                <a href="pages/tts.html" class="sidebar-nav-link" data-tags="tts teka teki silang">
-                    <i class="fa-solid fa-puzzle-piece"></i> TTS Otomotif
                 </a>
 
                 <div class="sidebar-search-empty" id="sidebarSearchEmpty" style="display:none;">
@@ -894,10 +874,6 @@
                                 <div class="category-icon"><i class="fa-solid fa-chart-pie"></i></div>
                                 <span class="category-text">Analisis Pasar</span>
                             </a>
-                            <a href="pages/penjualan_kircon.html" class="category-item modal-feature-item" data-tags="penjualan kircon kiara condong rekap cabang ranking">
-                                <div class="category-icon"><i class="fa-solid fa-chart-line"></i></div>
-                                <span class="category-text">Penjualan Kircon</span>
-                            </a>
 
                             <!-- SECTION: TIER 4 AKSESORIS, CUSTOM & MERCHANDISE -->
                             <div class="modal-section-header" style="grid-column: 1 / -1; margin-top: 14px; padding: 6px 0 4px; border-bottom: 1px solid #f1f5f9; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
@@ -915,32 +891,6 @@
                             <a href="pages/merchandise.html" class="category-item modal-feature-item" data-tags="merch baju kaos topi gantungan payung jaket souvenir">
                                 <div class="category-icon"><i class="fa-solid fa-shirt"></i></div>
                                 <span class="category-text">Merchandise</span>
-                            </a>
-
-                            <!-- SECTION: TIER 5 REFRESHMENT & ARCADE GAMES -->
-                            <div class="modal-section-header" style="grid-column: 1 / -1; margin-top: 14px; padding: 6px 0 4px; border-bottom: 1px solid #f1f5f9; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
-                                <i class="fa-solid fa-gamepad" style="color: #ec4899;"></i> Tier 5: Refreshment &amp; Games (5 Games)
-                            </div>
-
-                            <a href="pages/catur.html" class="category-item modal-feature-item" data-tags="catur chess strategi knight pion raja">
-                                <div class="category-icon"><i class="fa-solid fa-chess-knight"></i></div>
-                                <span class="category-text">Catur Master</span>
-                            </a>
-                            <a href="pages/balap.html" class="category-item modal-feature-item" data-tags="balap mobil gr racing sirkuit">
-                                <div class="category-icon"><i class="fa-solid fa-flag-checkered"></i></div>
-                                <span class="category-text">Balap Mobil GR</span>
-                            </a>
-                            <a href="pages/snake.html" class="category-item modal-feature-item" data-tags="snake ular drift pom bensin rush">
-                                <div class="category-icon"><i class="fa-solid fa-gas-pump"></i></div>
-                                <span class="category-text">Parkir Drift</span>
-                            </a>
-                            <a href="pages/tebak.html" class="category-item modal-feature-item" data-tags="tebak kuis trivia otomotif mobil">
-                                <div class="category-icon"><i class="fa-solid fa-brain"></i></div>
-                                <span class="category-text">Tebak Otomotif</span>
-                            </a>
-                            <a href="pages/tts.html" class="category-item modal-feature-item" data-tags="tts teka teki silang puzzle kata">
-                                <div class="category-icon"><i class="fa-solid fa-puzzle-piece"></i></div>
-                                <span class="category-text">TTS Otomotif</span>
                             </a>
 
                             <!-- SECTION: AKUN & NOTIFIKASI -->
