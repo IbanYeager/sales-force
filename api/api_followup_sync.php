@@ -816,6 +816,20 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
 // Differential automatic sync from Google Sheet -> Salesforce
 // -------------------------------------------------------------
 if ($action === 'auto_sync_sheet') {
+    // Prevent auto_sync_sheet from re-inserting 15k+ duplicates when 15k trim is active
+    try {
+        $v3Done = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'dedup_and_trim_15k_v3' LIMIT 1");
+        if (!empty($v3Done) && ($v3Done[0]['setting_value'] ?? '') === 'done') {
+            echo json_encode([
+                'success' => true,
+                'message' => 'Database 15k aktif.',
+                'changed' => 0,
+                'inserted' => 0,
+                'last_sync' => date('Y-m-d H:i:s')
+            ]);
+            exit;
+        }
+    } catch (Exception $e) {}
     $force = !empty($_GET['force']) || !empty($_POST['force']);
     $res = sync_google_sheet_data(null, $force, 5);
     echo json_encode($res);

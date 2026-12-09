@@ -1665,21 +1665,6 @@ async function loadMasterStats() {
     const data = await res.json();
     if (data.success) {
       masterState.stats = data.stats || {};
-      // Auto-recover if v1 concurrent trim accidentally double-deleted below 14,500 rows
-      const noFilterActive = (!sales_id || sales_id === 'all') && (!spv_filter || spv_filter === 'all') && !spv;
-      if (noFilterActive && (masterState.stats.total || 0) > 0 && (masterState.stats.total || 0) < 14500 && !sessionStorage.getItem('sft_restored_15k_v2')) {
-        sessionStorage.setItem('sft_restored_15k_v2', '1');
-        try {
-          await fetch('/api/api_followup_sync.php?action=pull_sheet', { method: 'POST' });
-          const res2 = await fetch(`/api/api_followup.php?action=stats&sales_id=${sales_id}&spv=${encodeURIComponent(spv)}&spv_filter=${encodeURIComponent(spv_filter || 'all')}&db_source=${db_source || 'sales'}`);
-          const data2 = await res2.json();
-          if (data2.success && data2.stats) {
-            masterState.stats = data2.stats;
-          }
-          if (typeof loadAnalytics === 'function') loadAnalytics();
-          if (typeof loadCustomers === 'function') loadCustomers();
-        } catch (eRestore) {}
-      }
       if (masterState.stats.do_count === undefined) {
         try {
           const spvScope = spv || (spv_filter && spv_filter !== 'all' && spv_filter !== 'unassigned_spv' ? spv_filter : '');
