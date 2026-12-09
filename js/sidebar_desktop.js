@@ -9,7 +9,7 @@
         const link = document.createElement('link');
         link.id = 'officialAppThemeCss';
         link.rel = 'stylesheet';
-        link.href = (isSubDir ? '../' : '') + 'css/official_app_theme.css?v=20261209_v3';
+        link.href = (isSubDir ? '../' : '') + 'css/official_app_theme.css?v=20261209_v4';
         document.head.appendChild(link);
     }
 
@@ -23,7 +23,7 @@
                 return origSetItem(k, v);
             };
         }
-    } catch (e) {}
+    } catch (e) { }
 
     (function suppressUpdateToast() {
         function removeToast() {
@@ -34,7 +34,7 @@
                         el.remove();
                     }
                 });
-            } catch (e) {}
+            } catch (e) { }
         }
         removeToast();
         if (document.readyState === 'loading') {
@@ -53,7 +53,7 @@
             sessionStorage.setItem('sft_last_visited_page', window.location.href);
             localStorage.setItem('sft_last_visited_page', window.location.href);
         }
-    } catch (e) {}
+    } catch (e) { }
     const prefix = isRoot ? '' : '../';
 
     // ── Build sidebar HTML based on Role ────────────────────
@@ -374,7 +374,7 @@
             }
         }
 
-        window.logoutUser = function() {
+        window.logoutUser = function () {
             const role = localStorage.getItem('peranSales');
             const idSales = localStorage.getItem('idSales') || localStorage.getItem('salesId') || localStorage.getItem('sales_id');
             const username = localStorage.getItem('usernameSales') || localStorage.getItem('userSales') || localStorage.getItem('username');
@@ -384,19 +384,19 @@
             const apiHeartbeat = (isSub ? '../' : '') + 'api/api_heartbeat.php';
 
             if (idSales || username || namaSales) {
-                const payload = JSON.stringify({ 
-                    action: 'offline', 
-                    role: role || 'Sales', 
-                    id_sales: idSales || 0, 
-                    id_user: idSales || 0, 
-                    username: username || '', 
-                    nama: namaSales 
+                const payload = JSON.stringify({
+                    action: 'offline',
+                    role: role || 'Sales',
+                    id_sales: idSales || 0,
+                    id_user: idSales || 0,
+                    username: username || '',
+                    nama: namaSales
                 });
                 if (navigator.sendBeacon) {
                     try {
                         const blob = new Blob([payload], { type: 'application/json' });
                         navigator.sendBeacon(apiHeartbeat, blob);
-                    } catch(e) {}
+                    } catch (e) { }
                 } else {
                     try {
                         fetch(apiHeartbeat, {
@@ -405,14 +405,14 @@
                             body: payload,
                             keepalive: true
                         });
-                    } catch(e) {}
+                    } catch (e) { }
                 }
             }
 
             try {
                 localStorage.clear();
                 sessionStorage.clear();
-            } catch(e) {}
+            } catch (e) { }
 
             if (role === 'Kepala Cabang' || role === 'Kacab') {
                 window.location.replace('/pages/login_kacab');
@@ -461,7 +461,7 @@
                         const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
                         navigator.sendBeacon(apiHeartbeat, blob);
                         return;
-                    } catch(e) {}
+                    } catch (e) { }
                 }
 
                 lastPingTimestamp = Date.now();
@@ -470,7 +470,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload),
                     keepalive: true
-                }).catch(() => {});
+                }).catch(() => { });
             }
 
             // Expose global helper untuk refresh status online instan jika diperlukan modul lain
@@ -694,7 +694,7 @@
                         }
                     }
                 })
-                .catch(() => {});
+                .catch(() => { });
         }
         checkJadwalTodayBadge();
         setInterval(checkJadwalTodayBadge, 15000);

@@ -89,8 +89,8 @@
             <span class="kcb-breadcrumb-sep">/</span>
             <span class="kcb-breadcrumb-item active">Database Follow-Up (CRM)</span>
           </div>
-          <h2>Executive Master Follow-Up &amp; Repurchase CRM</h2>
-          <p class="page-sub">Pengawasan analitik eksekutif sesuai Google Spreadsheet, monitoring 7 tahap funnel, serta pembagian database leads wiraniaga cabang</p>
+          <h2>Ringkasan &amp; Monitoring Hasil Follow-Up Database</h2>
+          <p class="page-sub">Ringkasan hasil follow-up database yang sudah dilakukan, 7 tahap konversi funnel, serta monitoring progres tim cabang</p>
         </div>
         <div class="kcb-user">
           <div class="avatar-status">
@@ -108,7 +108,7 @@
       <div class="fu-view-nav-wrap">
         <div class="fu-view-segmented">
           <button class="fu-view-tab active" id="tabExecutiveView" onclick="switchFollowupView('executive')">
-            <i class="fa-solid fa-chart-pie"></i> Executive Analytics Dashboard
+            <i class="fa-solid fa-chart-pie"></i> Ringkasan Hasil Follow-Up
           </button>
           <button class="fu-view-tab" id="tabDatabaseView" onclick="switchFollowupView('database')">
             <i class="fa-solid fa-table-list"></i> Data Customer &amp; Penugasan <span class="badge-count" id="badgeTotalCust">0</span>
@@ -132,9 +132,9 @@
             <div class="fu-sync-info">
               <h4>
                 <span class="fu-sync-pulse"></span>
-                Tunas Toyota Kiara Condong — CRM Analytics Master
+                Tunas Toyota Kiara Condong — Ringkasan Hasil Follow-Up Database
               </h4>
-              <p id="sheetSourceInfo">Monitoring analitik eksekutif dan pembagian database prospek wiraniaga cabang</p>
+              <p id="sheetSourceInfo">Ringkasan progres follow-up database yang sudah dikerjakan beserta konversi ke Hot Prospek, SPK, dan DO</p>
             </div>
           </div>
 

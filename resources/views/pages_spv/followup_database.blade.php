@@ -85,8 +85,8 @@
     <main class="spv-main">
       <div class="spv-topbar">
         <div>
-          <h2>Master Database Follow-Up Customer</h2>
-          <p class="page-sub">Kelola data pembeli mobil, bagi tugas follow-up ke wiraniaga, dan monitor progres closing</p>
+          <h2>Ringkasan &amp; Monitoring Hasil Follow-Up Database</h2>
+          <p class="page-sub">Ringkasan hasil follow-up database yang sudah dilakukan tim Anda, bagi tugas ke wiraniaga, dan pantau progres closing</p>
         </div>
         <div class="spv-user">
           <div class="avatar-status">
@@ -104,7 +104,7 @@
       <div class="fu-view-nav-wrap">
         <div class="fu-view-segmented">
           <button class="fu-view-tab active" id="tabExecutiveView" onclick="switchFollowupView('executive')">
-            <i class="fa-solid fa-chart-pie"></i> Dashboard Analisis Tim
+            <i class="fa-solid fa-chart-pie"></i> Ringkasan Hasil Follow-Up
           </button>
           <button class="fu-view-tab" id="tabDatabaseView" onclick="switchFollowupView('database')">
             <i class="fa-solid fa-table-list"></i> Database &amp; Penugasan Tim <span class="badge-count" id="badgeTotalCust">0</span>
@@ -125,9 +125,9 @@
             <div class="fu-sync-info">
               <h4>
                 <span class="fu-sync-pulse"></span>
-                Tunas Toyota Kiara Condong — CRM Analytics Tim SPV
+                Tunas Toyota Kiara Condong — Ringkasan Hasil Follow-Up Tim SPV
               </h4>
-              <p id="sheetSourceInfo">Monitoring analitik eksekutif dan pembagian database prospek wiraniaga cabang</p>
+              <p id="sheetSourceInfo">Ringkasan progres follow-up database yang sudah dilakukan tim beserta konversi ke Hot Prospek, SPK, dan DO</p>
             </div>
           </div>
 

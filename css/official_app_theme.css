@@ -100,9 +100,120 @@ html, body {
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04) !important;
 }
 
+/* Unified Executive Dark Navy Sidebar (Kacab & SPV) */
+.kcb-sidebar, .spv-sidebar {
+  background: linear-gradient(180deg, #0b1324 0%, #111c33 100%) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #e2e8f0 !important;
+}
+
+.kcb-brand-container, .spv-brand-container {
+  background: rgba(255, 255, 255, 0.97) !important;
+  border-radius: 12px !important;
+  padding: 12px 14px !important;
+  margin: 12px 12px 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2) !important;
+}
+
+.kcb-brand-title .panel-sub, .spv-brand-title .panel-sub {
+  color: #475569 !important;
+  font-weight: 700 !important;
+}
+
+.kcb-search-wrap, .spv-search-wrap {
+  padding: 4px 12px 10px !important;
+}
+
+.kcb-search-box, .spv-search-box {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 10px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 10px !important;
+}
+
+.kcb-search-icon, .spv-search-icon {
+  position: static !important;
+  transform: none !important;
+  color: #94a3b8 !important;
+  flex-shrink: 0;
+}
+
+.kcb-search-input, .spv-search-input {
+  background: transparent !important;
+  border: none !important;
+  color: #f8fafc !important;
+  padding: 9px 4px !important;
+  font-size: 12.5px !important;
+  width: 100% !important;
+  outline: none !important;
+}
+
+.kcb-search-input::placeholder, .spv-search-input::placeholder {
+  color: #94a3b8 !important;
+}
+
+.kcb-search-kbd, .spv-search-kbd {
+  position: static !important;
+  transform: none !important;
+  flex-shrink: 0 !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  color: #cbd5e1 !important;
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+  border-radius: 5px !important;
+}
+
+.kcb-nav, .spv-nav {
+  padding: 4px 10px 14px !important;
+}
+
 .kcb-nav .kcb-category-title, .spv-nav .spv-category-title {
-  letter-spacing: 0.06em;
-  font-weight: 800;
+  color: #64748b !important;
+  font-size: 10px !important;
+  letter-spacing: 0.08em !important;
+  font-weight: 800 !important;
+  padding: 10px 10px 4px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.kcb-nav a, .spv-nav a {
+  color: #cbd5e1 !important;
+  border-radius: 10px !important;
+  padding: 9px 12px !important;
+  margin-bottom: 3px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  transition: all 0.16s ease !important;
+}
+
+.kcb-nav a:hover, .spv-nav a:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+}
+
+.kcb-nav a.active, .spv-nav a.active {
+  background: linear-gradient(135deg, var(--sft-red), var(--sft-red-dark)) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgba(235, 10, 30, 0.32) !important;
+}
+
+.kcb-sidebar .sidebar-footer, .spv-sidebar .sidebar-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: rgba(15, 23, 42, 0.5) !important;
+  padding: 12px !important;
+}
+
+.kcb-sidebar .kcb-user-footer, .kcb-sidebar .sidebar-user-card,
+.kcb-sidebar .kcb-user-footer .name, .kcb-sidebar .kcb-user-footer strong {
+  color: #ffffff !important;
 }
 
 .header-page a {
