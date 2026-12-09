@@ -494,6 +494,12 @@ function initKacabSidebarNav(sidebar) {
         icon: 'fa-solid fa-map',
         ids: ['navPolreg'],
         hrefs: ['polreg']
+      },
+      {
+        title: 'Laporan & Otomasi WA',
+        icon: 'fa-solid fa-robot',
+        ids: ['navSentinel'],
+        hrefs: ['ai_sentinel']
       }
     ];
 

@@ -63,6 +63,12 @@
           <a href="polreg.html" id="navPolreg"><i class="fa-solid fa-map"></i> Peta Polreg &amp; Market Share</a>
         </div>
 
+        <!-- Kategori 3: Laporan & Otomasi WA -->
+        <div class="kcb-nav-category">
+          <span class="kcb-category-title"><i class="fa-solid fa-robot"></i> Laporan &amp; Otomasi WA</span>
+          <a href="ai_sentinel.html" id="navSentinel"><i class="fa-solid fa-shield-halved"></i> AI Sentinel (SPK &amp; DO)</a>
+        </div>
+
         <div class="kcb-search-empty" id="kcbSearchEmpty" style="display:none;">
           <i class="fa-solid fa-magnifying-glass"></i>
           <p>Menu tidak ditemukan</p>

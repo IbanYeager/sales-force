@@ -65,6 +65,7 @@
           <span class="spv-category-title"><i class="fa-solid fa-users-gear"></i> Tim &amp; Target Sales</span>
           <a href="wiraniaga.html" id="navWiraniaga"><i class="fa-solid fa-users"></i>Data Wiraniaga</a>
           <a href="target.html" id="navTarget"><i class="fa-solid fa-bullseye"></i>Target DO &amp; SPK Sales</a>
+          <a href="ai_sentinel.html" id="navSentinel"><i class="fa-solid fa-shield-halved"></i>AI Sentinel (SPK &amp; DO)</a>
         </div>
 
         <div class="spv-search-empty" id="spvSearchEmpty" style="display:none;">
