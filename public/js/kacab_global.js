@@ -484,28 +484,16 @@ function initKacabSidebarNav(sidebar) {
   if (!nav.querySelector('.kcb-nav-category')) {
     const categoryDefs = [
       {
-        title: 'Eksekutif & Dashboard',
-        icon: 'fa-solid fa-chart-line',
-        ids: ['navDash', 'navExecIntel', 'navLaporan', 'navRegional'],
-        hrefs: ['index_kacab', 'executive_intelligence', 'laporan_kacab', 'performa_regional']
+        title: 'Database & Stok Unit',
+        icon: 'fa-solid fa-database',
+        ids: ['navFollowup', 'navStock', 'navKelola'],
+        hrefs: ['followup_database', 'inventory', 'kelola_data']
       },
       {
-        title: 'Pipeline & Sales CRM',
-        icon: 'fa-solid fa-funnel-dollar',
-        ids: ['navPenjualan', 'navFollowup', 'navAO', 'navApproval'],
-        hrefs: ['penjualan_kircon', 'followup_database', 'ao_report_kacab', 'ao_report', 'approval_kacab', 'approval']
-      },
-      {
-        title: 'Monitoring Tim & Sales',
-        icon: 'fa-solid fa-users-gear',
-        ids: ['navMonitoring', 'navWiraniaga', 'navTarget', 'navAktivitas', 'navFotoAktivitas', 'navPeta'],
-        hrefs: ['monitoring_spv', 'wiraniaga', 'target_kacab', 'target', 'aktivitas', 'riwayat_foto_aktivitas', 'peta_kunjungan']
-      },
-      {
-        title: 'Stok & Operasional',
-        icon: 'fa-solid fa-warehouse',
-        ids: ['navStock', 'navAfterSales', 'navMtoyota', 'navOlx'],
-        hrefs: ['inventory', 'after_sales', 'mtoyota_service', 'mtoyota', 'olx', 'jadwal_input', 'video_viral']
+        title: 'Polreg & Wilayah Pameran',
+        icon: 'fa-solid fa-map',
+        ids: ['navPolreg'],
+        hrefs: ['polreg']
       }
     ];
 
@@ -533,14 +521,6 @@ function initKacabSidebarNav(sidebar) {
 
         if (catBox.children.length > 1) {
           fragment.appendChild(catBox);
-        }
-      });
-
-      // Any remaining links get added to last category
-      links.forEach(a => {
-        if (!allocatedLinks.has(a)) {
-          let lastCat = fragment.querySelector('.kcb-nav-category:last-child');
-          if (lastCat) lastCat.appendChild(a);
         }
       });
 

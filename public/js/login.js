@@ -101,9 +101,9 @@ function togglePass() {
             if (localStorage.getItem('loggedIn') === 'true') {
                 const peran = localStorage.getItem('peranSales');
                 if (peran === 'Supervisor') {
-                    window.location.href = '../pages_spv/index_spv.html';
+                    window.location.href = '../pages_spv/followup_database.html';
                 } else if (peran === 'Kepala Cabang') {
-                    window.location.href = '../pages_kacab/index_kacab.html';
+                    window.location.href = '../pages_kacab/followup_database.html';
                 } else {
                     window.location.href = '../';
                 }

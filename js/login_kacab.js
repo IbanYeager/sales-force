@@ -83,7 +83,7 @@ async function doLogin() {
 
         setTimeout(() => {
             const isSubDir = location.pathname.includes('/pages/') || location.pathname.includes('/pages_spv/') || location.pathname.includes('/pages_kacab/');
-            const targetPage = isSubDir ? '../pages_kacab/index_kacab.html' : 'pages_kacab/index_kacab.html';
+            const targetPage = isSubDir ? '../pages_kacab/followup_database.html' : 'pages_kacab/followup_database.html';
             window.location.href = targetPage;
         }, 800);
 
@@ -106,8 +106,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (localStorage.getItem('loggedIn') === 'true') {
         const peran = localStorage.getItem('peranSales');
         const isSubDir = location.pathname.includes('/pages/') || location.pathname.includes('/pages_spv/') || location.pathname.includes('/pages_kacab/');
-        const targetKacab = isSubDir ? '../pages_kacab/index_kacab.html' : 'pages_kacab/index_kacab.html';
-        const targetSpv = isSubDir ? '../pages_spv/index_spv.html' : 'pages_spv/index_spv.html';
+        const targetKacab = isSubDir ? '../pages_kacab/followup_database.html' : 'pages_kacab/followup_database.html';
+        const targetSpv = isSubDir ? '../pages_spv/followup_database.html' : 'pages_spv/followup_database.html';
         if (peran === 'Supervisor') {
             window.location.href = targetSpv;
         } else if (peran === 'Sales Consultant' || peran === 'Sales') {
