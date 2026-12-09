@@ -91,12 +91,9 @@
                     <i class="fa-solid fa-chart-pie"></i> Analisis Pasar &amp; Kanvasing
                 </a>
 
-                <p class="sidebar-nav-label">TCO, Velg &amp; Merchandise</p>
+                <p class="sidebar-nav-label">TCO &amp; Merchandise</p>
                 <a href="pages/tco.html" class="sidebar-nav-link" data-tags="tco aksesoris custom bodykit kaca film karpet">
                     <i class="fa-solid fa-car-tunnel"></i> Aksesoris TCO &amp; Builder
-                </a>
-                <a href="pages/velg.html" class="sidebar-nav-link" data-tags="velg ban wheel variasi">
-                    <i class="fa-solid fa-compact-disc"></i> Velg &amp; Ban Customizer
                 </a>
                 <a href="pages/merchandise.html" class="sidebar-nav-link" data-tags="merch baju kaos topi gantungan payung jaket stok">
                     <i class="fa-solid fa-shirt"></i> Merchandise Toyota
@@ -114,11 +111,6 @@
                 <a href="javascript:void(0)" onclick="if(window.triggerPwaInstall) window.triggerPwaInstall();" class="sidebar-notif-btn" id="sidebarPwaInstallBtn" style="margin-bottom:4px; display:none; color: #cc1426; font-weight: 700;">
                     <i class="fa-solid fa-download"></i>
                     Install SFT App
-                </a>
-                <a href="pages/notifikasi.html" class="sidebar-notif-btn">
-                    <i class="fa-regular fa-bell"></i>
-                    Notifikasi
-                    <span class="sidebar-notif-badge" id="sidebarBellBadge" style="display:none;">0</span>
                 </a>
                 <a href="pages/profil.html" class="sidebar-notif-btn" style="margin-top:4px;">
                     <i class="fa-solid fa-user"></i>
@@ -162,12 +154,6 @@
                                             id="dashClock">00:00:00</span> WIB</span>
                                 </div>
                             </div>
-                        </div>
-                        <div class="bell-icon" onclick="window.location.href='pages/notifikasi.html'">
-                            <a href="pages/notifikasi.html" style="color: inherit;">
-                                <i class="fa-regular fa-bell"></i>
-                            </a>
-                            <div class="badge badge-count-red" id="bellBadge" style="display:none;">0</div>
                         </div>
                     </div>
                 </header>
@@ -429,33 +415,25 @@
                                 <span class="category-text">Analisis Pasar</span>
                             </a>
 
-                            <!-- SECTION: TCO, VELG & MERCHANDISE -->
+                            <!-- SECTION: TCO & MERCHANDISE -->
                             <div class="modal-section-header" style="grid-column: 1 / -1; margin-top: 14px; padding: 6px 0 4px; border-bottom: 1px solid #f1f5f9; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
-                                <i class="fa-solid fa-car-tunnel" style="color: #f59e0b;"></i> TCO, Velg &amp; Merchandise
+                                <i class="fa-solid fa-car-tunnel" style="color: #f59e0b;"></i> TCO &amp; Merchandise
                             </div>
 
                             <a href="pages/tco.html" class="category-item modal-feature-item" data-tags="tco aksesoris custom bodykit kaca film karpet">
                                 <div class="category-icon"><i class="fa-solid fa-car-tunnel"></i></div>
                                 <span class="category-text">Aksesoris TCO</span>
                             </a>
-                            <a href="pages/velg.html" class="category-item modal-feature-item" data-tags="velg ban wheel variasi ring velg ban">
-                                <div class="category-icon"><i class="fa-solid fa-compact-disc"></i></div>
-                                <span class="category-text">Velg &amp; Ban</span>
-                            </a>
                             <a href="pages/merchandise.html" class="category-item modal-feature-item" data-tags="merch baju kaos topi gantungan payung jaket souvenir stok">
                                 <div class="category-icon"><i class="fa-solid fa-shirt"></i></div>
                                 <span class="category-text">Merchandise</span>
                             </a>
 
-                            <!-- SECTION: AKUN & NOTIFIKASI -->
+                            <!-- SECTION: AKUN -->
                             <div class="modal-section-header" style="grid-column: 1 / -1; margin-top: 14px; padding: 6px 0 4px; border-bottom: 1px solid #f1f5f9; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
                                 <i class="fa-solid fa-user-gear" style="color: #0f172a;"></i> Akun &amp; Pengaturan
                             </div>
 
-                            <a href="pages/notifikasi.html" class="category-item modal-feature-item" data-tags="notifikasi pemberitahuan pesan lonceng peringatan">
-                                <div class="category-icon"><i class="fa-regular fa-bell"></i></div>
-                                <span class="category-text">Notifikasi</span>
-                            </a>
                             <a href="pages/profil.html" class="category-item modal-feature-item" data-tags="profil saya profil akun foto pengaturan logout">
                                 <div class="category-icon"><i class="fa-solid fa-user"></i></div>
                                 <span class="category-text">Profil Saya</span>

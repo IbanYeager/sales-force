@@ -1121,7 +1121,7 @@
     <!-- Script Panzoom & Custom Alert -->
     <script src="../custom_alert.js"></script>
     <script src="https://unpkg.com/panzoom@9.4.0/dist/panzoom.min.js"></script>
-    <script src="../js/tco.js"></script>
+    <script src="../js/tco.js?v=20261209_share"></script>
 </body>
 
 </html>

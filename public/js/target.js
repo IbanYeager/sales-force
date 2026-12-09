@@ -3,6 +3,13 @@ let targetDataCached = null;
 function openInputModal() {
   const modal = document.getElementById('inputModal');
   if (modal) modal.classList.add('show');
+  const bulanEl = document.getElementById('inputBulan');
+  if (bulanEl && !bulanEl.dataset.userPicked) {
+    bulanEl.value = String(new Date().getMonth() + 1);
+  }
+  if (typeof loadCurrentMonthValues === 'function') {
+    loadCurrentMonthValues();
+  }
 }
 
 function closeInputModal() {

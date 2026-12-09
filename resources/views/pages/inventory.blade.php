@@ -251,6 +251,6 @@
 
     <script src="../custom_alert.js"></script>
     <script src="../js/elibrary_data.js"></script>
-    <script src="../js/inventory.js?v=20260912_hold_lock_realtime"></script>
+    <script src="../js/inventory.js?v=20261209_ro"></script>
 </body>
 </html>

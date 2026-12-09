@@ -275,9 +275,8 @@
                 ${navLink('pages/polreg.html', 'fa-solid fa-map-location-dot', 'Peta Polreg Wilayah', 'polreg registrasi wilayah peta daerah kuota mobil kota bandung market share')}
                 ${navLink('pages/market_analysis.html', 'fa-solid fa-chart-pie', 'Analisis Pasar &amp; Kanvasing', 'pasar market analisis wilayah pangsa bbn plat kodepos kecamatan komplek')}
 
-                <p class="sidebar-nav-label">TCO, Velg &amp; Merchandise</p>
+                <p class="sidebar-nav-label">TCO &amp; Merchandise</p>
                 ${navLink('pages/tco.html', 'fa-solid fa-car-tunnel', 'Aksesoris TCO &amp; Builder', 'tco aksesoris custom bodykit kaca film karpet')}
-                ${navLink('pages/velg.html', 'fa-solid fa-compact-disc', 'Velg &amp; Ban Customizer', 'velg ban wheel variasi')}
                 ${navLink('pages/merchandise.html', 'fa-solid fa-shirt', 'Merchandise Toyota', 'merch baju kaos topi gantungan payung jaket stok')}
 
                 <div class="sidebar-search-empty" id="sidebarSearchEmpty" style="display:none;">
@@ -288,12 +287,7 @@
             </div>
 
             <div class="sidebar-bottom">
-                <a href="${prefix}pages/notifikasi.html" class="sidebar-notif-btn">
-                    <i class="fa-regular fa-bell"></i>
-                    Notifikasi
-                    <span class="sidebar-notif-badge" id="sidebarBellBadge" style="display:none;">0</span>
-                </a>
-                <a href="${prefix}pages/profil.html" class="sidebar-notif-btn" style="margin-top:4px;">
+                <a href="${prefix}pages/profil.html" class="sidebar-notif-btn">
                     <i class="fa-solid fa-user"></i>
                     Profil Saya
                 </a>

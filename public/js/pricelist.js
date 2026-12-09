@@ -319,45 +319,7 @@
                         gap: 6px;
                         outline: none;
                     " disabled onclick="executePricelistShare(event, '${cardId}')">
-                        <i class="fa-brands fa-whatsapp"></i> Share
-                    </button>
-                    <button id="btn-sim-${cardId}" class="btn-sim-pricelist" style="
-                        flex: 1.1;
-                        padding: 12px;
-                        background: #e2e8f0;
-                        color: #94a3b8;
-                        border: none;
-                        border-radius: 10px;
-                        font-weight: 700;
-                        font-size: 12.5px;
-                        cursor: not-allowed;
-                        transition: all 0.2s ease;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        gap: 6px;
-                        outline: none;
-                    " disabled onclick="executePricelistSimulasi(event, '${cardId}')">
-                        <i class="fa-solid fa-calculator"></i> Simulasi Kredit
-                    </button>
-                    <button id="btn-deal-${cardId}" class="btn-deal-pricelist" style="
-                        flex: 1.2;
-                        padding: 12px;
-                        background: #e2e8f0;
-                        color: #94a3b8;
-                        border: none;
-                        border-radius: 10px;
-                        font-weight: 700;
-                        font-size: 12.5px;
-                        cursor: not-allowed;
-                        transition: all 0.2s ease;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        gap: 6px;
-                        outline: none;
-                    " disabled onclick="executePricelistDeal(event, '${cardId}')">
-                        <i class="fa-solid fa-handshake"></i> Pilih Varian
+                        <i class="fa-brands fa-whatsapp"></i> Pilih Varian untuk Share WA
                     </button>
                   </div>
                   <button type="button" class="btn-share-all-model" onclick="shareEntireModel('${cleanModelName}', '${cardId}')" title="Share seluruh tipe ${modelName} sekaligus ke WhatsApp">

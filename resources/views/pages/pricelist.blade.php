@@ -144,7 +144,7 @@
   <script src="../custom_alert.js"></script>
   <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
   <script src="../js/sales_signature.js?v=20260901_final"></script>
-  <script src="../js/pricelist.js?v=20260901_final"></script>
+  <script src="../js/pricelist.js?v=20261209_share"></script>
 
   <!-- Image Lightbox Modal -->
   <div id="imageLightbox" class="lightbox-overlay" onclick="closeLightbox(event)">

@@ -521,9 +521,7 @@ function renderItems() {
       ? `<div class="stock-badge stock-ready"><i class="fa-solid fa-circle-check"></i> ${item.stock} Unit</div>`
       : `<div class="stock-badge stock-empty"><i class="fa-solid fa-clock"></i> Pre-order</div>`;
 
-    const orderBtnHtml = item.stock && item.stock > 0
-      ? `<button class="btn-order-tco" onclick="window.location.href='tco_order.html?model=${encodeURIComponent(tcoData[currentModelIndex].model)}&item=${encodeURIComponent(item.name)}&price=${encodeURIComponent(item.price)}&pn=${encodeURIComponent(item.part_number||'')}&tpos=${encodeURIComponent(item.price_tpos||'')}&tls=${encodeURIComponent(item.price_tls||'')}&grade=${encodeURIComponent(item.applicable_grade||'')}'"><i class="fa-solid fa-cart-plus"></i> Pesan</button>`
-      : `<button class="btn-order-disabled"><i class="fa-solid fa-ban"></i> Habis</button>`;
+    const orderBtnHtml = `<button class="btn-order-tco" style="background:linear-gradient(135deg,#25D366,#128C7E); color:#fff; border:none;" onclick="shareTcoItemWA('${escapeQuotes(tcoData[currentModelIndex].model)}','${escapeQuotes(item.name)}','${escapeQuotes(item.price || '')}','${escapeQuotes(item.part_number || '')}',${parseInt(item.stock, 10) || 0})"><i class="fa-brands fa-whatsapp"></i> Bagikan WA</button>`;
 
     const isPkg = isPackageItem(item);
     const pnHtml = (item.part_number && !isPkg)
@@ -604,6 +602,18 @@ function renderItems() {
 
 function escapeQuotes(str) {
   return (str || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
+}
+
+function shareTcoItemWA(model, itemName, price, partNumber, stock) {
+  const stokTxt = stock > 0 ? `Tersedia (${stock} Unit)` : 'Pre-order';
+  const text = `🚗 *AKSESORIS RESMI TOYOTA (TCO)*\n` +
+    `📌 *Model*: ${model}\n` +
+    `🧩 *Aksesoris*: ${itemName}\n` +
+    (partNumber ? `🔖 *Part No*: ${partNumber}\n` : '') +
+    `💰 *Harga*: ${price || 'Hubungi Dealer'}\n` +
+    `📦 *Stok*: ${stokTxt}\n\n` +
+    `Info lebih lanjut silakan hubungi saya ya! 😊`;
+  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
 }
 
 function updateTcoCartSummary() {

@@ -37,20 +37,6 @@
                 </a>
             </div>
 
-            <!-- VOICE-TO-ACTIVITY AI LOGGER BANNER -->
-            <div style="background: linear-gradient(135deg, #0d1b3e 0%, #1e3a8a 60%, #c8102e 100%); color: white; border-radius: 18px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 8px 25px rgba(13,27,62,0.18); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-                <div>
-                    <span style="background: rgba(255,255,255,0.2); color: #86efac; font-size: 10.5px; font-weight: 800; padding: 3px 10px; border-radius: 20px; text-transform: uppercase;">
-                        <i class="fa-solid fa-microphone-lines"></i> AI Smart Voice Logger
-                    </span>
-                    <h3 style="font-size: 16px; font-weight: 800; margin: 6px 0 2px; color: white;">Dikte Laporan Lapangan via Suara</h3>
-                    <p style="font-size: 12px; color: #cbd5e1; margin: 0;">Tekan tombol mic &amp; bicara bebas. AI akan mengisi form &amp; kategori otomatis.</p>
-                </div>
-                <button type="button" onclick="startVoiceToActivity()" style="background: linear-gradient(135deg, #22c55e, #16a34a); color: white; border: none; padding: 10px 18px; border-radius: 12px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(34,197,94,0.35); transition: all 0.2s;">
-                    <i class="fa-solid fa-microphone"></i> Mulai Bicara
-                </button>
-            </div>
-
             <!-- Quick Link to Gallery -->
             <a href="riwayat_foto_aktivitas.html" style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 12px 16px; margin-bottom: 20px; text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,0.03); transition: all 0.2s ease;">
                 <div style="display: flex; align-items: center; gap: 12px;">
@@ -138,17 +124,10 @@
                 </div>
 
                 <div class="form-group">
-                    <div class="voice-input-header">
-                        <label style="margin-bottom: 0; font-weight: 800; font-size: 13.5px; color: #1e293b;">
-                            <i class="fa-solid fa-pen-to-square" style="color: var(--primary-red); margin-right: 4px;"></i> Keterangan Aktivitas <span style="color: var(--primary-red);">*</span>
-                        </label>
-                        <button type="button" class="btn-voice-pill" id="btnVoiceAktivitas" title="Bicara untuk membuat laporan suara">
-                            <i class="fa-solid fa-microphone"></i>
-                            <span>Dikte Suara (Mic)</span>
-                        </button>
-                    </div>
-                    <textarea id="keteranganAktivitas" class="form-control" placeholder="Tuliskan detail aktivitas di lapangan atau klik tombol 'Dikte Suara' untuk bicara langsung..." required rows="3" style="font-size: 13.5px; line-height: 1.6;"></textarea>
-                    <div id="voiceStatusPillAktivitas" class="voice-live-status-box" style="display:none;"></div>
+                    <label style="margin-bottom: 6px; font-weight: 800; font-size: 13.5px; color: #1e293b;">
+                        <i class="fa-solid fa-pen-to-square" style="color: var(--primary-red); margin-right: 4px;"></i> Keterangan Aktivitas <span style="color: var(--primary-red);">*</span>
+                    </label>
+                    <textarea id="keteranganAktivitas" class="form-control" placeholder="Tuliskan detail aktivitas di lapangan..." required rows="3" style="font-size: 13.5px; line-height: 1.6;"></textarea>
                 </div>
 
                 <div class="form-group">
@@ -273,40 +252,6 @@
             <button type="submit" class="btn-main" style="width:auto; border-radius:10px; padding: 8px 20px; background:linear-gradient(135deg, #10b981, #059669); font-weight: 700;"><i class="fa-solid fa-paper-plane" style="margin-right:6px;"></i> Submit Laporan Selesai</button>
           </div>
         </form>
-      </div>
-    </div>
-
-    <!-- Modal Voice-to-Activity AI Logger -->
-    <div class="modal-overlay" id="voiceModal" onclick="stopVoiceToActivity(false)">
-      <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 460px; text-align: center;">
-        <div class="modal-header">
-          <h3 style="font-size: 16px; display: flex; align-items: center; gap: 8px;">
-            <i class="fa-solid fa-microphone-lines" style="color: #c8102e;"></i> AI Voice-to-Activity Logger
-          </h3>
-          <button class="btn-close-modal" onclick="stopVoiceToActivity(false)"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-
-        <div style="padding: 20px 10px;">
-          <!-- Pulsing Audio Wave Animation -->
-          <div id="voiceWaveContainer" style="width: 80px; height: 80px; margin: 0 auto 16px; border-radius: 50%; background: #fee2e2; display: flex; align-items: center; justify-content: center; position: relative;">
-            <div id="voicePulseCircle" style="position: absolute; width: 100%; height: 100%; border-radius: 50%; background: rgba(200, 16, 46, 0.2); animation: voice-pulse 1.5s infinite;"></div>
-            <i class="fa-solid fa-microphone" style="font-size: 32px; color: #c8102e; position: relative; z-index: 2;"></i>
-          </div>
-
-          <h4 id="voiceStatusTitle" style="font-size: 15px; font-weight: 800; color: #0f172a; margin: 0 0 6px;">Mendengarkan Suara Anda...</h4>
-          <p style="font-size: 12px; color: #64748b; margin: 0 0 14px;">Silakan bicara (contoh: <em>"Follow up Pak Budi di Buahbatu, minat Innova Zenix Hybrid DP 20%, rencana SPK hari Sabtu"</em>)</p>
-
-          <div style="background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 12px; padding: 12px; min-height: 85px; text-align: left; font-size: 13px; color: #0f172a; line-height: 1.5;" id="voiceLiveTranscript">
-            <span style="color: #94a3b8; font-style: italic;">Ucapkan laporan kegiatan Anda sekarang...</span>
-          </div>
-
-          <div style="display: flex; gap: 10px; margin-top: 18px;">
-            <button type="button" class="btn-main" style="background: #64748b; flex: 1; justify-content: center;" onclick="stopVoiceToActivity(false)">Batal</button>
-            <button type="button" class="btn-main" style="background: linear-gradient(135deg, #10b981, #059669); flex: 2; justify-content: center;" onclick="processVoiceResult()">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Proses &amp; Isi Form
-            </button>
-          </div>
-        </div>
       </div>
     </div>
 
