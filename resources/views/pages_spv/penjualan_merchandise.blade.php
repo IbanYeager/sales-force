@@ -52,7 +52,6 @@
           <span class="spv-category-title"><i class="fa-solid fa-database"></i> Database &amp; Stok Unit</span>
           <a href="followup_database.html" id="navFollowup"><i class="fa-solid fa-bullhorn"></i>Database Follow-Up (CRM)</a>
           <a href="inventory.html" id="navInventory"><i class="fa-solid fa-warehouse"></i>Live Stok Unit</a>
-          <a href="kelola_data.html" id="navKelola"><i class="fa-solid fa-database"></i>Kelola Data Cabang</a>
         </div>
 
         <!-- Kategori 2: Polreg & Wilayah Pameran -->

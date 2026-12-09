@@ -73,7 +73,7 @@ function renderSpvUser() {
     avatarEls.forEach(img => {
         if (img) {
             img.src = (foto && foto.trim() !== '') ? foto : defaultAvatar;
-            img.onerror = function() { this.src = defaultAvatar; };
+            img.onerror = function () { this.src = defaultAvatar; };
         }
     });
 
@@ -230,8 +230,8 @@ function initSpvSidebarNav(sidebar) {
             {
                 title: 'Database & Stok Unit',
                 icon: 'fa-solid fa-database',
-                ids: ['navFollowup', 'navInventory', 'navKelola'],
-                hrefs: ['followup_database', 'inventory', 'kelola_data']
+                ids: ['navFollowup', 'navInventory'],
+                hrefs: ['followup_database', 'inventory']
             },
             {
                 title: 'Polreg & Wilayah Pameran',
@@ -389,7 +389,7 @@ function initSpvSidebarNav(sidebar) {
 
 // ── Visual Notification Toast ──────────────────────────
 if (typeof window.showToastNotification === 'undefined') {
-    window.showToastNotification = function(msg) {
+    window.showToastNotification = function (msg) {
         let toastContainer = document.getElementById('toast-container-global');
         if (!toastContainer) {
             toastContainer = document.createElement('div');
@@ -401,12 +401,12 @@ if (typeof window.showToastNotification === 'undefined') {
         toast.style.cssText = 'background:#1e293b;color:#fff;padding:16px 24px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.3);font-family:Inter,sans-serif;font-size:14px;font-weight:600;display:flex;align-items:center;gap:12px;opacity:0;transform:translateY(-20px);transition:all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);pointer-events:auto;border-left:4px solid #ef4444;';
         toast.innerHTML = `<i class="fa-solid fa-bell" style="color:#ef4444;font-size:18px;"></i> <span>${msg}</span>`;
         toastContainer.appendChild(toast);
-        
+
         requestAnimationFrame(() => {
             toast.style.opacity = '1';
             toast.style.transform = 'translateY(0)';
         });
-        
+
         setTimeout(() => {
             toast.style.opacity = '0';
             toast.style.transform = 'translateY(-20px)';
@@ -424,7 +424,7 @@ if (typeof window.sharedAudioCtx === 'undefined') {
             if (AudioContext) window.sharedAudioCtx = new AudioContext();
         }
     }
-    
+
     document.addEventListener('click', () => {
         initAudio();
         if (window.sharedAudioCtx && window.sharedAudioCtx.state === 'suspended') {
@@ -434,36 +434,36 @@ if (typeof window.sharedAudioCtx === 'undefined') {
 }
 
 if (typeof window.playNotificationSound === 'undefined') {
-    window.playNotificationSound = function() {
+    window.playNotificationSound = function () {
         try {
             if (typeof initAudio === 'function') initAudio();
             const ctx = window.sharedAudioCtx;
             if (!ctx) return;
             if (ctx.state === 'suspended') ctx.resume();
-            
+
             function playTone(freq, type, startTime, duration, vol) {
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 osc.type = type;
                 osc.frequency.setValueAtTime(freq, startTime);
-                
+
                 gain.gain.setValueAtTime(0, startTime);
                 gain.gain.linearRampToValueAtTime(vol, startTime + 0.05);
                 gain.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
-                
+
                 osc.connect(gain);
                 gain.connect(ctx.destination);
-                
+
                 osc.start(startTime);
                 osc.stop(startTime + duration);
             }
-            
+
             const t = ctx.currentTime;
             playTone(1318.51, 'sine', t, 0.4, 0.8);
             playTone(1318.51, 'triangle', t, 0.4, 0.3);
             playTone(1046.50, 'sine', t + 0.3, 0.6, 0.8);
             playTone(1046.50, 'triangle', t + 0.3, 0.6, 0.3);
-        } catch(e) {
+        } catch (e) {
             console.error("Audio error", e);
         }
     };
@@ -513,7 +513,7 @@ if (typeof window.isFirstLoadSpvGlobal === 'undefined') {
         const spv = localStorage.getItem('namaSales') || '';
         let currentPending = 0;
         let fetchSuccess = false;
-        
+
         try {
             const spkRes = await fetch(`../api/api_spk.php?spv=${encodeURIComponent(spv)}`);
             const spkJson = await spkRes.json();
@@ -533,32 +533,32 @@ if (typeof window.isFirstLoadSpvGlobal === 'undefined') {
             if (tdJson.status === 'success' && Array.isArray(tdJson.data)) {
                 currentPending += tdJson.data.filter(t => t.status === 'Menunggu' || t.status === 'Pending').length;
             }
-            
+
             if (fetchSuccess) {
                 localStorage.setItem('spvApprovalBadgeCount', currentPending);
-                
+
                 if (!window.isFirstLoadSpvGlobal) {
                     if (currentPending !== window.lastSpvGlobalPendingCount) {
                         if (currentPending > window.lastSpvGlobalPendingCount) {
                             if (window.playNotificationSound) window.playNotificationSound();
                             if (window.showToastNotification) window.showToastNotification("Terdapat pengajuan persetujuan baru dari tim Anda.");
                         }
-                        
+
                         // Data changed behind the scenes, trigger auto-refresh for any open SPV page!
-                        if (typeof window.fetchData === 'function') window.fetchData(); 
-                        if (typeof window.loadPendingApprovals === 'function') window.loadPendingApprovals(); 
-                        if (typeof window.loadMonitoringBoard === 'function') window.loadMonitoringBoard(); 
-                        if (typeof window.loadWiraniaga === 'function') window.loadWiraniaga(); 
-                        if (typeof window.loadActivities === 'function') window.loadActivities(); 
+                        if (typeof window.fetchData === 'function') window.fetchData();
+                        if (typeof window.loadPendingApprovals === 'function') window.loadPendingApprovals();
+                        if (typeof window.loadMonitoringBoard === 'function') window.loadMonitoringBoard();
+                        if (typeof window.loadWiraniaga === 'function') window.loadWiraniaga();
+                        if (typeof window.loadActivities === 'function') window.loadActivities();
                     }
                 }
-                
+
                 window.lastSpvGlobalPendingCount = currentPending;
                 window.isFirstLoadSpvGlobal = false;
-                
+
                 const dashPendingEl = document.getElementById('dashPending');
                 if (dashPendingEl) dashPendingEl.textContent = currentPending;
-                
+
                 const navBadge = document.getElementById('navApprovalBadge');
                 const quickBadge = document.getElementById('quickApprovalBadge');
                 const mhDot = document.getElementById('mhPendingDot');
@@ -590,7 +590,7 @@ if (typeof window.isFirstLoadSpvGlobal === 'undefined') {
                         }
                     }
                 }
-            } catch(aktErr) { }
+            } catch (aktErr) { }
 
         } catch (e) {
             console.error("Global polling error", e);

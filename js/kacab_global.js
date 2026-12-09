@@ -486,8 +486,8 @@ function initKacabSidebarNav(sidebar) {
       {
         title: 'Database & Stok Unit',
         icon: 'fa-solid fa-database',
-        ids: ['navFollowup', 'navStock', 'navKelola'],
-        hrefs: ['followup_database', 'inventory', 'kelola_data']
+        ids: ['navFollowup', 'navStock'],
+        hrefs: ['followup_database', 'inventory']
       },
       {
         title: 'Polreg & Wilayah Pameran',
