@@ -641,7 +641,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="../custom_alert.js?v=26"></script>
-  <script src="/js/spv_global.js?v=20261209_v3"></script>
+  <script src="/js/spv_global.js?v=20261209_v4"></script>
   <script src="/js/polreg.js?v={{ time() }}"></script>
   <script src="/js/pwa-app.js?v=20261021_v20"></script>
 </body>

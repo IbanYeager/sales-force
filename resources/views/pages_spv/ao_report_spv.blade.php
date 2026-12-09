@@ -584,7 +584,7 @@
 
   <script src="../js/ao_report_data.js?v=20260917_pro_v1"></script>
   <script src="../js/ao_report.js?v=20260917_pro_v1"></script>
-  <script src="../js/spv_global.js?v=20261209_v3"></script>
+  <script src="../js/spv_global.js?v=20261209_v4"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function() {
         initAOReport('spv');

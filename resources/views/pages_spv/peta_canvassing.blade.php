@@ -384,7 +384,7 @@
     // Initialize on load
     window.addEventListener('load', initCanvassMap);
   </script>
-  <script src="../js/spv_global.js?v=20261209_v3"></script>
+  <script src="../js/spv_global.js?v=20261209_v4"></script>
 </body>
 
 </html>

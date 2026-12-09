@@ -676,7 +676,7 @@
   </div>
 
   <script src="../custom_alert.js"></script>
-  <script src="../js/spv_global.js?v=20261209_v3"></script>
+  <script src="../js/spv_global.js?v=20261209_v4"></script>
   <script src="../js/spv_olx.js?v=20261022_okt_v1"></script>
   <script src="../js/pwa-app.js?v=20260918_v8_lux"></script>
 </body>

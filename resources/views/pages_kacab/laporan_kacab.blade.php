@@ -440,7 +440,7 @@
   </div>
 
   <script src="../custom_alert.js"></script>
-  <script src="../js/kacab_global.js?v=20261209_v3"></script>
+  <script src="../js/kacab_global.js?v=20261209_v4"></script>
   <script src="../js/kacab_laporan.js?v=20260819_master"></script>
 
   <script src="../js/pwa-app.js?v=20261021_v20"></script>

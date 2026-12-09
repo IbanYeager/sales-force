@@ -1219,7 +1219,7 @@
   <script src="../custom_alert.js"></script>
   <script src="../js/spv_kelola.js?v=20261209_ux"></script>
   <script src="../js/pwa-app.js?v=20261021_v20"></script>
-<script src="../js/spv_global.js?v=20261209_v3"></script>
+<script src="../js/spv_global.js?v=20261209_v4"></script>
 
   <!-- Modal Tambah / Edit Promo -->
   <div class="modal-overlay" id="modalPromo">

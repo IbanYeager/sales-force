@@ -37,17 +37,18 @@ html, body {
 /* Unified Topbar & Page Headers */
 .kcb-topbar, .spv-topbar, .header-page {
   border-radius: 16px;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #271525 100%);
   color: #ffffff;
-  padding: 16px 22px;
-  margin-bottom: 20px;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+  padding: 18px 24px;
+  margin-bottom: 22px;
+  border-bottom: 3px solid #eb0a1e;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
 }
 
 .kcb-topbar h2, .spv-topbar h2, .header-page h2 {
   color: #ffffff !important;
   font-weight: 800 !important;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 .kcb-topbar .page-sub, .spv-topbar .page-sub {
@@ -62,12 +63,46 @@ html, body {
   color: #ffffff !important;
 }
 
-.kcb-topbar .kcb-user .name, .spv-topbar .spv-user .name {
-  color: #0f172a !important;
+.kcb-topbar .kcb-user, .spv-topbar .spv-user {
+  background: rgba(255, 255, 255, 0.97) !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  border-radius: 999px !important;
+  padding: 6px 14px 6px 8px !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16) !important;
 }
 
-.kcb-topbar .kcb-user .role, .spv-topbar .spv-user .role {
-  color: #64748b !important;
+.kcb-topbar .kcb-user .name,
+.kcb-topbar .kcb-user #kcbNama,
+.kcb-topbar .kcb-user #kacabNama,
+.spv-topbar .spv-user .name,
+.spv-topbar .spv-user #spvNama {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+  font-size: 13px !important;
+  line-height: 1.2 !important;
+}
+
+.kcb-topbar .kcb-user .role,
+.kcb-topbar .kcb-user #kcbRole,
+.kcb-topbar .kcb-user #kacabRole,
+.spv-topbar .spv-user .role,
+.spv-topbar .spv-user #spvRole {
+  color: #475569 !important;
+  font-weight: 600 !important;
+  font-size: 11px !important;
+}
+
+/* Polished Cards, Badges & Inputs */
+.kcb-card, .spv-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04) !important;
+}
+
+.kcb-nav .kcb-category-title, .spv-nav .spv-category-title {
+  letter-spacing: 0.06em;
+  font-weight: 800;
 }
 
 .header-page a {

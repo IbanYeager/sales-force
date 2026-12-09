@@ -6,7 +6,7 @@ if (typeof window !== 'undefined') {
     const link = document.createElement('link');
     link.id = 'officialAppThemeCss';
     link.rel = 'stylesheet';
-    link.href = '../css/official_app_theme.css?v=20261209_v2';
+    link.href = '../css/official_app_theme.css?v=20261209_v3';
     document.head.appendChild(link);
   }
   if ('scrollRestoration' in history) {

@@ -853,7 +853,7 @@
 
   <!-- Legacy Kacab Scripts -->
   <script src="../custom_alert.js"></script>
-  <script src="../js/kacab_global.js?v=20261209_v3"></script>
+  <script src="../js/kacab_global.js?v=20261209_v4"></script>
 
   <!-- Vendor for 2026 Sales Dashboard -->
   <script src="../js/apexcharts.min.js"></script>

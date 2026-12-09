@@ -221,27 +221,29 @@ function renderAiSentinelUI(data) {
   const actionBtnLabel = isSpv ? 'Follow-Up Sales' : 'Review SPV';
 
   listContainer.innerHTML = `
-    <div style="display:flex; flex-direction:column; gap:10px; max-height:540px; overflow-y:auto; padding-right:6px;">
-      ${under.map((u, i) => `
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
-          <div style="flex:1;">
+    <div style="display:flex; flex-direction:column; gap:10px; max-height:560px; overflow-y:auto; padding-right:6px;">
+      ${under.map((u, i) => {
+        const cleanSpv = (u.nama_spv || '').replace(/^Pak\s+/i, '').trim();
+        return `
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-left:4px solid #ef4444; border-radius:12px; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; gap:14px; box-shadow:0 2px 8px rgba(15,23,42,0.03);">
+          <div style="flex:1; min-width:0;">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span style="background:#fee2e2; color:#b91c1c; font-size:10px; font-weight:800; padding:2px 6px; border-radius:6px;">Defisit -${u.deficit} SPK</span>
-              <strong style="font-size:13px; color:#0f172a;">${i + 1}. ${sentinelEscapeHtml(u.nama_sales)}</strong>
-              <span style="font-size:11px; color:#64748b;">(${sentinelEscapeHtml(u.nama_spv)})</span>
+              <span style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px;">Defisit -${u.deficit} SPK</span>
+              <strong style="font-size:13.5px; color:#0f172a;">${i + 1}. ${sentinelEscapeHtml(u.nama_sales)}</strong>
+              <span style="font-size:11px; font-weight:700; color:#475569; background:#f1f5f9; padding:2px 8px; border-radius:6px;">SPV ${sentinelEscapeHtml(cleanSpv)}</span>
             </div>
-            <div style="font-size:12px; color:#475569; margin:4px 0 2px;">
-              Target: <strong>${u.target_spk} SPK / ${u.target_do} DO</strong> &middot; Aktual: <strong>${u.realisasi_spk} SPK / ${u.realisasi_do} DO</strong> <span style="color:#94a3b8;">(Min. Hari Ini: ${u.min_required} SPK)</span>
+            <div style="font-size:12px; color:#475569; margin:6px 0 4px;">
+              Target: <strong style="color:#0f172a;">${u.target_spk} SPK / ${u.target_do} DO</strong> &middot; Aktual: <strong style="color:#dc2626;">${u.realisasi_spk} SPK / ${u.realisasi_do} DO</strong> <span style="color:#94a3b8;">(Min. Hari Ini: ${u.min_required} SPK)</span>
             </div>
-            <div style="font-size:11px; color:#6b21a8; background:#f3e8ff; padding:4px 8px; border-radius:6px; margin-top:4px; display:inline-block;">
-              <i class="fa-solid fa-robot"></i> <em>${sentinelEscapeHtml(u.ai_advice)}</em>
+            <div style="font-size:11.5px; color:#5b21b6; background:#f5f3ff; border:1px solid #ede9fe; padding:5px 10px; border-radius:8px; margin-top:4px; display:inline-block;">
+              <i class="fa-solid fa-robot" style="margin-right:4px;"></i> <em>${sentinelEscapeHtml((u.ai_advice || '').replace(/\bPak\s+/gi, ''))}</em>
             </div>
           </div>
-          <button class="btn btn-sm" style="background:#25D366; color:white; font-size:11px; font-weight:700; border:none; padding:6px 10px; border-radius:8px; cursor:pointer; white-space:nowrap;" onclick="sendSingleNudgeWA('${sentinelEscapeHtml(u.nama_sales)}', '${sentinelEscapeHtml(u.nama_spv)}', ${u.deficit}, ${u.min_required})">
+          <button class="btn btn-sm" style="background:linear-gradient(135deg,#22c55e,#16a34a); color:white; font-size:11.5px; font-weight:700; border:none; padding:8px 14px; border-radius:10px; cursor:pointer; white-space:nowrap; box-shadow:0 3px 10px rgba(22,163,74,0.2);" onclick="sendSingleNudgeWA('${sentinelEscapeHtml(u.nama_sales)}', '${sentinelEscapeHtml(cleanSpv)}', ${u.deficit}, ${u.min_required})">
             <i class="fa-brands fa-whatsapp"></i> ${actionBtnLabel}
           </button>
         </div>
-      `).join('')}
+      `; }).join('')}
     </div>
   `;
 }
@@ -494,3 +496,4 @@ document.addEventListener('DOMContentLoaded', () => {
   loadGoogleSheetSyncStatus();
   loadAiSentinelKacab();
 });
+

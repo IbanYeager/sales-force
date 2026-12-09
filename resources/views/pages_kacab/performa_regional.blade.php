@@ -297,7 +297,7 @@
   </div>
 
   <script src="../custom_alert.js"></script>
-  <script src="../js/kacab_global.js?v=20261209_v3"></script>
+  <script src="../js/kacab_global.js?v=20261209_v4"></script>
   <script src="../js/performa_regional.js?v=20260901_1"></script>
   <script src="../js/pwa-app.js?v=20261021_v20"></script>
 </body>
