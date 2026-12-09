@@ -258,40 +258,24 @@
             </div>
 
             <div class="sidebar-nav">
-                <p class="sidebar-nav-label">Menu Utama</p>
-                ${navLink('index.html', 'fa-solid fa-house', 'Dashboard', 'home beranda ringkasan')}
-                ${navLink('pages/mtoyota_service.html', 'fa-solid fa-mobile-screen-button', 'Booking Service m-Toyota', 'mtoyota m-toyota booking service dec do fs1000 purna jual servis')}
-                ${navLink('pages/input.html', 'fa-solid fa-camera', 'Laporan & Check-in Aktivitas', 'input aktivitas laporan suara mic voice spm checkin gps geotag')}
-                ${navLink('pages/riwayat_foto_aktivitas.html', 'fa-solid fa-images', 'Riwayat Foto Aktivitas', 'galeri foto aktivitas canvassing riwayat')}
-                ${navLink('pages/target.html', 'fa-solid fa-bullseye', 'Target & Pencapaian', 'target spk do pencapaian kuota')}
-                ${navLink('pages/jadwal_input.html', 'fa-solid fa-calendar-days', 'Kalender &amp; Reminder Jadwal <span class="sidebar-notif-badge" id="sidebarJadwalBadge" style="display:none; margin-left:auto; min-width:18px; height:18px; padding:0 5px; background:#c8102e; color:#fff; border-radius:10px; font-size:10px; font-weight:800; align-items:center; justify-content:center;">0</span>', 'kalender jadwal agenda aktivitas reminder follow up')}
-                ${navLink('pages/polreg.html', 'fa-solid fa-map-location-dot', 'Peta Polreg Wilayah', 'polreg registrasi wilayah peta daerah kuota mobil kota bandung market share')}
-
-                <p class="sidebar-nav-label">Tier 1: Closing, Pricing & Stock</p>
-                ${navLink('pages/pricelist.html', 'fa-solid fa-clipboard-list', 'Pricelist OTR', 'harga pricelist otr brosur daftar')}
-                ${navLink('pages/kalkulator.html', 'fa-solid fa-calculator', 'Kalkulator Finansial', 'kalkulator leasing kredit dp cicilan angsuran tenor quotation pdf penawaran odds matriks bca bsi acc taf')}
-                ${navLink('pages/inventory.html', 'fa-solid fa-warehouse', 'Live Inventory (Stock)', 'stok stock live inventory unit mobil t-stock')}
+                <p class="sidebar-nav-label">Aktivitas &amp; Target</p>
+                ${navLink('pages/input.html', 'fa-solid fa-camera', 'Input Aktivitas Sales', 'input aktivitas laporan suara mic voice spm checkin gps geotag')}
+                ${navLink('pages/target.html', 'fa-solid fa-bullseye', 'Target &amp; Input SPK/DO', 'target spk do pencapaian kuota input bulan ini')}
                 ${navLink('pages/customer.html', 'fa-solid fa-users', 'Database', 'customer crm radar prospek data database')}
-                ${navLink('pages/spk.html', 'fa-solid fa-file-signature', 'Form SPK', 'spk pesanan form surat tanda jadi')}
-                ${navLink('pages/promo.html', 'fa-solid fa-percent', 'Promo & Tenor', 'promo diskon paket kredit tenor program')}
 
-                <p class="sidebar-nav-label">Tier 2: Media, Delivery & Dokumen</p>
-                ${navLink('pages/video_viral.html', 'fa-solid fa-photo-film', 'Kircon Media Studio', 'media studio video reels tiktok shorts kircon konten instagram serah terima review promo showcase')}
-                ${navLink('pages/flyer.html', 'fa-solid fa-wand-magic-sparkles', 'Studio Flyer Promo WA <span style="background:linear-gradient(135deg,#ff385c,#c8102e); color:#fff; font-size:9px; font-weight:800; padding:1px 6px; border-radius:99px; margin-left:auto;">Baru</span>', 'flyer poster promo wa whatsapp story feed instagram pamflet')}
-                ${navLink('pages/do.html', 'fa-solid fa-truck', 'Surat Jalan (DO)', 'do delivery order surat jalan kirim')}
-                ${navLink('pages/deal.html', 'fa-solid fa-handshake', 'Deal Pipeline', 'deal pipeline closing tahap prospek')}
-                ${navLink('pages/testdrive.html', 'fa-solid fa-car-side', 'Pusat Test Drive & Booking', 'test drive uji coba mobil showroom rental rekanan riwayat booking')}
-                ${navLink('pages/dokumen.html', 'fa-solid fa-receipt', 'Manajemen Dokumen', 'dokumen berkas ktp kk berkas leasing')}
-
-                <p class="sidebar-nav-label">Tier 3: Product Knowledge & Pasar</p>
+                <p class="sidebar-nav-label">Stok, Harga &amp; Katalog</p>
+                ${navLink('pages/inventory.html', 'fa-solid fa-warehouse', 'Live Stock (Unit)', 'stok stock live inventory unit mobil t-stock')}
+                ${navLink('pages/pricelist.html', 'fa-solid fa-clipboard-list', 'Pricelist OTR', 'harga pricelist otr brosur daftar')}
                 ${navLink('pages/elibrary.html', 'fa-solid fa-book-open', 'E-Catalog', 'catalog ecatalog e-catalog library brosur pdf spesifikasi mobil')}
-                ${navLink('pages/market_analysis.html', 'fa-solid fa-chart-pie', 'Analisis Pasar & Kanvasing', 'pasar market analisis wilayah pangsa bbn plat kodepos kecamatan komplek')}
 
-                <p class="sidebar-nav-label">Tier 4: Trade-In, Aksesoris & Merch</p>
-                ${navLink('pages/tradein.html', 'fa-solid fa-right-left', 'Trade-In & Mobil Bekas Center', 'trade in tukar tambah over kredit mobil bekas inspeksi fisik jadwal appraisal olx riset pasar')}
-                ${navLink('pages/tco.html', 'fa-solid fa-car-tunnel', 'Aksesoris TCO & Builder', 'tco aksesoris custom bodykit kaca film karpet')}
-                ${navLink('pages/velg.html', 'fa-solid fa-compact-disc', 'Velg & Ban Customizer', 'velg ban wheel variasi')}
-                ${navLink('pages/merchandise.html', 'fa-solid fa-shirt', 'Merchandise Toyota', 'merch baju kaos topi gantungan payung jaket')}
+                <p class="sidebar-nav-label">Polreg &amp; Analisis Pasar</p>
+                ${navLink('pages/polreg.html', 'fa-solid fa-map-location-dot', 'Peta Polreg Wilayah', 'polreg registrasi wilayah peta daerah kuota mobil kota bandung market share')}
+                ${navLink('pages/market_analysis.html', 'fa-solid fa-chart-pie', 'Analisis Pasar &amp; Kanvasing', 'pasar market analisis wilayah pangsa bbn plat kodepos kecamatan komplek')}
+
+                <p class="sidebar-nav-label">TCO, Velg &amp; Merchandise</p>
+                ${navLink('pages/tco.html', 'fa-solid fa-car-tunnel', 'Aksesoris TCO &amp; Builder', 'tco aksesoris custom bodykit kaca film karpet')}
+                ${navLink('pages/velg.html', 'fa-solid fa-compact-disc', 'Velg &amp; Ban Customizer', 'velg ban wheel variasi')}
+                ${navLink('pages/merchandise.html', 'fa-solid fa-shirt', 'Merchandise Toyota', 'merch baju kaos topi gantungan payung jaket stok')}
 
                 <div class="sidebar-search-empty" id="sidebarSearchEmpty" style="display:none;">
                     <i class="fa-solid fa-magnifying-glass"></i>

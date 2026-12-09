@@ -194,10 +194,12 @@
         // Jangan pernah munculkan modal jika sudah pernah diizinkan!
         if (hasGpsPermission()) return;
 
-        // Jangan munculkan lagi jika user telah menolak / dismiss di sesi browser ini
+        // Jangan munculkan lagi jika user sudah pernah ditanya saat pertama kali membuka Sales Force
         try {
-            if (sessionStorage.getItem('sales_gps_dismissed_session') === 'true' ||
+            if (localStorage.getItem('sales_gps_prompted_once') === 'true' ||
+                sessionStorage.getItem('sales_gps_dismissed_session') === 'true' ||
                 localStorage.getItem('sales_gps_dismissed_session') === 'true') return;
+            localStorage.setItem('sales_gps_prompted_once', 'true');
         } catch (e) {}
 
         if (document.getElementById('modalGpsPermission')) return;
@@ -326,6 +328,7 @@
 
         const dismissGps = () => {
             try { 
+                localStorage.setItem('sales_gps_prompted_once', 'true');
                 sessionStorage.setItem('sales_gps_dismissed_session', 'true'); 
                 localStorage.setItem('sales_gps_dismissed_session', 'true');
             } catch (e) {}
@@ -338,12 +341,12 @@
         document.getElementById('btnAktifkanGps')?.addEventListener('click', () => {
             const btn = document.getElementById('btnAktifkanGps');
             if (btn) {
-                btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> Izin Diberikan';
+                btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> Meminta Izin...';
                 btn.style.background = '#059669';
                 btn.disabled = true;
             }
 
-            setGpsPermission();
+            try { localStorage.setItem('sales_gps_prompted_once', 'true'); } catch (e) {}
 
             setTimeout(() => {
                 hidePermissionModal();
@@ -357,7 +360,6 @@
                     },
                     (err) => {
                         console.warn('[GPS] Initial position lock notice:', err.message);
-                        startLiveWatch();
                     },
                     { enableHighAccuracy: false, timeout: 20000, maximumAge: 60000 }
                 );
@@ -398,41 +400,41 @@
 
         cleanAllGpsUi();
 
-        // 1. PRIORITAS UTAMA: Jika SUDAH PERNAH DIIZINKAN (di localStorage / cookie), JANGAN TAMPILKAN POPUP LAGI!
+        // 1. Periksa status izin di browser native via Permissions API terlebih dahulu
+        if (navigator.permissions && navigator.permissions.query) {
+            try {
+                const status = await navigator.permissions.query({ name: 'geolocation' });
+                if (status.state === 'granted') {
+                    setGpsPermission();
+                    hidePermissionModal();
+                    startLiveWatch();
+                    return;
+                } else if (status.state === 'denied') {
+                    try { localStorage.removeItem('sales_gps_permitted'); } catch (e) {}
+                    hidePermissionModal();
+                    return;
+                }
+            } catch (e) {
+                // Fallback jika Permissions API geolocation tidak didukung
+            }
+        }
+
+        // 2. Jika sudah pernah diizinkan sebelumnya, jalankan senyap
         if (hasGpsPermission()) {
             hidePermissionModal();
             startLiveWatch();
             return;
         }
 
-        // 2. Jika di sesi ini user sudah memilih 'Nanti Saja', jangan munculkan lagi saat refresh / navigasi
+        // 3. Cukup tanya 1x saat pertama kali membuka Sales Force
         try {
-            if (sessionStorage.getItem('sales_gps_dismissed_session') === 'true') {
+            if (localStorage.getItem('sales_gps_prompted_once') === 'true' ||
+                sessionStorage.getItem('sales_gps_dismissed_session') === 'true' ||
+                localStorage.getItem('sales_gps_dismissed_session') === 'true') {
                 hidePermissionModal();
                 return;
             }
         } catch (e) {}
-
-        // 3. Periksa status izin di browser native via Permissions API
-        if (navigator.permissions && navigator.permissions.query) {
-            try {
-                const status = await navigator.permissions.query({ name: 'geolocation' });
-                if (status.state === 'granted') {
-                    // Browser sudah mengizinkan: simpan status dan jalankan pelacakan secara senyap
-                    setGpsPermission();
-                    hidePermissionModal();
-                    startLiveWatch();
-                    return;
-                } else if (status.state === 'denied') {
-                    // Pengguna memblokir lokasi di setting browser, jangan spam popup yang tidak bisa diizinkan
-                    console.warn('[GPS] Geolocation is denied in browser settings.');
-                    return;
-                }
-                // Jika status.state === 'prompt', lanjutkan ke showPermissionModal() di bawah
-            } catch (e) {
-                // Fallback jika query geolocation tidak didukung (misal versi lama iOS Safari)
-            }
-        }
 
         // Subpages tidak boleh memunculkan modal izin GPS yang mengganggu alur kerja sales
         if (isSubPage()) {

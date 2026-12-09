@@ -56,90 +56,44 @@
 
             <!-- Navigasi -->
             <div class="sidebar-nav">
-                <p class="sidebar-nav-label">Menu Utama</p>
-                <a href="index.html" class="sidebar-nav-link active" data-tags="home beranda ringkasan">
-                    <i class="fa-solid fa-house"></i> Dashboard
-                </a>
-                <a href="pages/mtoyota_service.html" class="sidebar-nav-link" data-tags="booking service mtoyota m-toyota dec do fs1000 purna jual servis berkala upload foto">
-                    <i class="fa-solid fa-mobile-screen-button"></i> Booking Service m-Toyota
-                </a>
+                <p class="sidebar-nav-label">Aktivitas &amp; Target</p>
                 <a href="pages/input.html" class="sidebar-nav-link" data-tags="input aktivitas laporan suara mic voice spm checkin gps geotag">
-                    <i class="fa-solid fa-camera"></i> Laporan &amp; Check-in Aktivitas
+                    <i class="fa-solid fa-camera"></i> Input Aktivitas Sales
                 </a>
-                <a href="pages/riwayat_foto_aktivitas.html" class="sidebar-nav-link" data-tags="galeri foto aktivitas canvassing riwayat">
-                    <i class="fa-solid fa-images"></i> Riwayat Foto Aktivitas
-                </a>
-                <a href="pages/target.html" class="sidebar-nav-link" data-tags="target spk do pencapaian kuota">
-                    <i class="fa-solid fa-bullseye"></i> Target &amp; Pencapaian
-                </a>
-                <a href="pages/jadwal_input.html" class="sidebar-nav-link" data-tags="kalender jadwal agenda aktivitas reminder follow up">
-                    <i class="fa-solid fa-calendar-days"></i> Kalender &amp; Reminder Jadwal
-                    <span id="sidebarJadwalBadge" class="sidebar-notif-badge" style="display:none; margin-left:auto; min-width:18px; height:18px; padding:0 5px; background:#c8102e; color:#fff; border-radius:10px; font-size:10px; font-weight:800; align-items:center; justify-content:center;">0</span>
-                </a>
-                <a href="pages/polreg.html" class="sidebar-nav-link" data-tags="polreg registrasi wilayah peta daerah kuota mobil kota bandung market share">
-                    <i class="fa-solid fa-map-location-dot"></i> Peta Polreg Wilayah
-                </a>
-
-                <p class="sidebar-nav-label">Tier 1: Closing, Pricing &amp; Stock</p>
-                <a href="pages/pricelist.html" class="sidebar-nav-link" data-tags="harga pricelist otr brosur daftar">
-                    <i class="fa-solid fa-clipboard-list"></i> Pricelist OTR
-                </a>
-                <a href="pages/kalkulator.html" class="sidebar-nav-link" data-tags="kalkulator leasing kredit dp cicilan angsuran tenor quotation pdf penawaran odds matriks bca bsi acc taf">
-                    <i class="fa-solid fa-calculator"></i> Kalkulator Finansial
-                </a>
-                <a href="pages/inventory.html" class="sidebar-nav-link" data-tags="stok stock live inventory unit mobil t-stock">
-                    <i class="fa-solid fa-warehouse"></i> Live Inventory (Stock)
+                <a href="pages/target.html" class="sidebar-nav-link" data-tags="target spk do pencapaian kuota input bulan ini">
+                    <i class="fa-solid fa-bullseye"></i> Target &amp; Input SPK/DO
                 </a>
                 <a href="pages/customer.html" class="sidebar-nav-link" data-tags="customer crm radar prospek data database">
                     <i class="fa-solid fa-users"></i> Database
                 </a>
-                <a href="pages/spk.html" class="sidebar-nav-link" data-tags="spk pesanan form surat tanda jadi">
-                    <i class="fa-solid fa-file-signature"></i> Form SPK
-                </a>
-                <a href="pages/promo.html" class="sidebar-nav-link" data-tags="promo diskon paket kredit tenor program">
-                    <i class="fa-solid fa-percent"></i> Promo &amp; Tenor
-                </a>
 
-                <p class="sidebar-nav-label">Tier 2: Media, Delivery &amp; Dokumen</p>
-                <a href="pages/video_viral.html" class="sidebar-nav-link" data-tags="media studio video reels tiktok shorts kircon konten instagram serah terima review promo showcase">
-                    <i class="fa-solid fa-photo-film"></i> Kircon Media Studio
+                <p class="sidebar-nav-label">Stok, Harga &amp; Katalog</p>
+                <a href="pages/inventory.html" class="sidebar-nav-link" data-tags="stok stock live inventory unit mobil t-stock">
+                    <i class="fa-solid fa-warehouse"></i> Live Stock (Unit)
                 </a>
-                <a href="pages/flyer.html" class="sidebar-nav-link" data-tags="flyer poster promo wa whatsapp story feed instagram pamflet studio gambar kustom">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i> Studio Flyer Promo WA
-                    <span style="background:linear-gradient(135deg,#ff385c,#c8102e); color:#fff; font-size:9px; font-weight:800; padding:1px 6px; border-radius:99px; margin-left:auto;">Baru</span>
+                <a href="pages/pricelist.html" class="sidebar-nav-link" data-tags="harga pricelist otr brosur daftar">
+                    <i class="fa-solid fa-clipboard-list"></i> Pricelist OTR
                 </a>
-                <a href="pages/do.html" class="sidebar-nav-link" data-tags="do delivery order surat jalan kirim">
-                    <i class="fa-solid fa-truck"></i> Surat Jalan (DO)
-                </a>
-                <a href="pages/deal.html" class="sidebar-nav-link" data-tags="deal pipeline closing tahap prospek">
-                    <i class="fa-solid fa-handshake"></i> Deal Pipeline
-                </a>
-                <a href="pages/testdrive.html" class="sidebar-nav-link" data-tags="test drive uji coba mobil showroom rental rekanan riwayat booking">
-                    <i class="fa-solid fa-car-side"></i> Pusat Test Drive &amp; Booking
-                </a>
-                <a href="pages/dokumen.html" class="sidebar-nav-link" data-tags="dokumen berkas ktp kk berkas leasing">
-                    <i class="fa-solid fa-receipt"></i> Manajemen Dokumen
-                </a>
-
-                <p class="sidebar-nav-label">Tier 3: Product Knowledge &amp; Pasar</p>
                 <a href="pages/elibrary.html" class="sidebar-nav-link" data-tags="catalog ecatalog e-catalog library brosur pdf spesifikasi mobil">
                     <i class="fa-solid fa-book-open"></i> E-Catalog
+                </a>
+
+                <p class="sidebar-nav-label">Polreg &amp; Analisis Pasar</p>
+                <a href="pages/polreg.html" class="sidebar-nav-link" data-tags="polreg registrasi wilayah peta daerah kuota mobil kota bandung market share">
+                    <i class="fa-solid fa-map-location-dot"></i> Peta Polreg Wilayah
                 </a>
                 <a href="pages/market_analysis.html" class="sidebar-nav-link" data-tags="pasar market analisis wilayah pangsa bbn plat kodepos kecamatan komplek">
                     <i class="fa-solid fa-chart-pie"></i> Analisis Pasar &amp; Kanvasing
                 </a>
 
-                <p class="sidebar-nav-label">Tier 4: Trade-In, Aksesoris &amp; Merch</p>
-                <a href="pages/tradein.html" class="sidebar-nav-link" data-tags="trade in tukar tambah over kredit mobil bekas inspeksi fisik jadwal appraisal olx riset pasar">
-                    <i class="fa-solid fa-right-left"></i> Trade-In &amp; Mobil Bekas Center
-                </a>
+                <p class="sidebar-nav-label">TCO, Velg &amp; Merchandise</p>
                 <a href="pages/tco.html" class="sidebar-nav-link" data-tags="tco aksesoris custom bodykit kaca film karpet">
                     <i class="fa-solid fa-car-tunnel"></i> Aksesoris TCO &amp; Builder
                 </a>
                 <a href="pages/velg.html" class="sidebar-nav-link" data-tags="velg ban wheel variasi">
                     <i class="fa-solid fa-compact-disc"></i> Velg &amp; Ban Customizer
                 </a>
-                <a href="pages/merchandise.html" class="sidebar-nav-link" data-tags="merch baju kaos topi gantungan payung jaket">
+                <a href="pages/merchandise.html" class="sidebar-nav-link" data-tags="merch baju kaos topi gantungan payung jaket stok">
                     <i class="fa-solid fa-shirt"></i> Merchandise Toyota
                 </a>
 
@@ -764,120 +718,59 @@
                         </div>
 
                         <div class="category-grid feature-modal-grid" style="overflow-y: auto; flex: 1; padding: 10px 14px 24px !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;">
-                            <!-- SECTION: MENU UTAMA & OPERASIONAL HARIAN -->
+                            <!-- SECTION: AKTIVITAS, TARGET & DATABASE -->
                             <div class="modal-section-header" style="grid-column: 1 / -1; margin-top: 10px; padding: 6px 0 4px; border-bottom: 1px solid #f1f5f9; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
-                                <i class="fa-solid fa-compass" style="color: var(--primary-red);"></i> Menu Utama &amp; Operasional Harian
+                                <i class="fa-solid fa-compass" style="color: var(--primary-red);"></i> Aktivitas, Target &amp; Database
                             </div>
 
                             <a href="pages/input.html" class="category-item modal-feature-item" data-tags="input aktivitas checkin geotag spm gps suara mic laporan">
                                 <div class="category-icon"><i class="fa-solid fa-camera"></i></div>
-                                <span class="category-text">Check-in Aktivitas</span>
+                                <span class="category-text">Input Aktivitas</span>
                             </a>
-                            <a href="pages/riwayat_foto_aktivitas.html" class="category-item modal-feature-item" data-tags="galeri foto canvassing aktivitas riwayat lapangan">
-                                <div class="category-icon"><i class="fa-solid fa-images"></i></div>
-                                <span class="category-text">Riwayat Foto</span>
-                            </a>
-                            <a href="pages/target.html" class="category-item modal-feature-item" data-tags="target spk do pencapaian kuota bonus komisi">
+                            <a href="pages/target.html" class="category-item modal-feature-item" data-tags="target spk do pencapaian kuota input bulan ini">
                                 <div class="category-icon"><i class="fa-solid fa-bullseye"></i></div>
-                                <span class="category-text">Target &amp; Capaian</span>
-                            </a>
-                            <a href="pages/jadwal_input.html" class="category-item modal-feature-item" data-tags="kalender jadwal agenda aktivitas reminder follow up stnk servis">
-                                <div class="category-icon" style="position: relative;">
-                                    <i class="fa-solid fa-calendar-days"></i>
-                                    <span id="featureModalJadwalBadge" class="feature-notif-badge" style="display: none; position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; background: #c8102e; color: #fff; border-radius: 999px; font-size: 10px; font-weight: 800; align-items: center; justify-content: center; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(200,16,46,0.4); line-height: 1;">0</span>
-                                </div>
-                                <span class="category-text">Kalender &amp; Jadwal</span>
-                            </a>
-                            <a href="pages/polreg.html" class="category-item modal-feature-item" data-tags="polreg registrasi wilayah peta daerah kuota mobil kota bandung market share">
-                                <div class="category-icon"><i class="fa-solid fa-map-location-dot"></i></div>
-                                <span class="category-text">Peta Polreg</span>
-                            </a>
-
-                            <!-- SECTION: TIER 1 CLOSING, PRICING & STOCK -->
-                            <div class="modal-section-header" style="grid-column: 1 / -1; margin-top: 14px; padding: 6px 0 4px; border-bottom: 1px solid #f1f5f9; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
-                                <i class="fa-solid fa-tags" style="color: #2563eb;"></i> Tier 1: Closing, Pricing &amp; Stock
-                            </div>
-
-                            <a href="pages/pricelist.html" class="category-item modal-feature-item" data-tags="harga pricelist otr brosur daftar">
-                                <div class="category-icon"><i class="fa-solid fa-clipboard-list"></i></div>
-                                <span class="category-text">Pricelist OTR</span>
-                            </a>
-                            <a href="pages/kalkulator.html" class="category-item modal-feature-item" data-tags="kalkulator leasing kredit dp cicilan angsuran tenor quotation pdf penawaran odds matriks bca bsi acc taf">
-                                <div class="category-icon"><i class="fa-solid fa-calculator"></i></div>
-                                <span class="category-text">Kalkulator Kredit</span>
-                            </a>
-                            <a href="pages/inventory.html" class="category-item modal-feature-item" data-tags="stok stock live inventory unit mobil t-stock ready">
-                                <div class="category-icon"><i class="fa-solid fa-warehouse"></i></div>
-                                <span class="category-text">Live Inventory</span>
+                                <span class="category-text">Target &amp; SPK/DO</span>
                             </a>
                             <a href="pages/customer.html" class="category-item modal-feature-item" data-tags="customer crm radar prospek data database lead">
                                 <div class="category-icon"><i class="fa-solid fa-users"></i></div>
                                 <span class="category-text">Database</span>
                             </a>
-                            <a href="pages/spk.html" class="category-item modal-feature-item" data-tags="spk pesanan form surat tanda jadi">
-                                <div class="category-icon"><i class="fa-solid fa-file-signature"></i></div>
-                                <span class="category-text">Form SPK</span>
-                            </a>
-                            <a href="pages/promo.html" class="category-item modal-feature-item" data-tags="promo diskon paket kredit tenor program bunga">
-                                <div class="category-icon"><i class="fa-solid fa-percent"></i></div>
-                                <span class="category-text">Promo &amp; Tenor</span>
-                            </a>
-                            <a href="pages/tradein.html" class="category-item modal-feature-item" data-tags="trade in tukar tambah over kredit mobil bekas inspeksi fisik jadwal appraisal olx riset pasar">
-                                <div class="category-icon"><i class="fa-solid fa-right-left"></i></div>
-                                <span class="category-text">Trade-In Center</span>
-                            </a>
 
-                            <!-- SECTION: TIER 2 MEDIA HUB, DELIVERY & DOKUMEN -->
+                            <!-- SECTION: STOK, HARGA & KATALOG -->
                             <div class="modal-section-header" style="grid-column: 1 / -1; margin-top: 14px; padding: 6px 0 4px; border-bottom: 1px solid #f1f5f9; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
-                                <i class="fa-solid fa-photo-film" style="color: #c8102e;"></i> Tier 2: Media, Delivery &amp; Dokumen
+                                <i class="fa-solid fa-warehouse" style="color: #2563eb;"></i> Stok, Harga &amp; Katalog
                             </div>
 
-                            <a href="pages/video_viral.html" class="category-item modal-feature-item" data-tags="media studio video reels tiktok shorts kircon konten instagram serah terima review promo showcase viral">
-                                <div class="category-icon"><i class="fa-solid fa-photo-film"></i></div>
-                                <span class="category-text">Media Studio</span>
+                            <a href="pages/inventory.html" class="category-item modal-feature-item" data-tags="stok stock live inventory unit mobil t-stock ready">
+                                <div class="category-icon"><i class="fa-solid fa-warehouse"></i></div>
+                                <span class="category-text">Live Stock</span>
                             </a>
-                            <a href="pages/flyer.html" class="category-item modal-feature-item" data-tags="flyer poster promo wa studio banner gambar brosur promosi wa story feed template sales kustom">
-                                <div class="category-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
-                                <span class="category-text">Studio Flyer WA</span>
+                            <a href="pages/pricelist.html" class="category-item modal-feature-item" data-tags="harga pricelist otr brosur daftar">
+                                <div class="category-icon"><i class="fa-solid fa-clipboard-list"></i></div>
+                                <span class="category-text">Pricelist OTR</span>
                             </a>
-                            <a href="pages/mtoyota_service.html" class="category-item modal-feature-item" data-tags="booking service mtoyota m-toyota dec do fs1000 purna jual servis berkala upload foto">
-                                <div class="category-icon" style="background:#ffe4e6; color:#d7123a;"><i class="fa-solid fa-mobile-screen-button"></i></div>
-                                <span class="category-text">m-Toyota Service</span>
-                            </a>
-                            <a href="pages/do.html" class="category-item modal-feature-item" data-tags="do delivery order surat jalan kirim serah terima cetak do">
-                                <div class="category-icon"><i class="fa-solid fa-truck"></i></div>
-                                <span class="category-text">Surat Jalan (DO)</span>
-                            </a>
-                            <a href="pages/deal.html" class="category-item modal-feature-item" data-tags="deal pipeline closing tahap prospek negosiasi">
-                                <div class="category-icon"><i class="fa-solid fa-handshake"></i></div>
-                                <span class="category-text">Deal Pipeline</span>
-                            </a>
-                            <a href="pages/testdrive.html" class="category-item modal-feature-item" data-tags="test drive uji coba mobil showroom rental rekanan riwayat booking">
-                                <div class="category-icon"><i class="fa-solid fa-car-side"></i></div>
-                                <span class="category-text">Test Drive Center</span>
-                            </a>
-                            <a href="pages/dokumen.html" class="category-item modal-feature-item" data-tags="dokumen berkas ktp kk berkas leasing upload storage">
-                                <div class="category-icon"><i class="fa-solid fa-receipt"></i></div>
-                                <span class="category-text">Dokumen</span>
-                            </a>
-
-                            <!-- SECTION: TIER 3 PRODUCT KNOWLEDGE & ANALISIS PASAR -->
-                            <div class="modal-section-header" style="grid-column: 1 / -1; margin-top: 14px; padding: 6px 0 4px; border-bottom: 1px solid #f1f5f9; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
-                                <i class="fa-solid fa-chart-line" style="color: #10b981;"></i> Tier 3: Product Knowledge &amp; Analisis Pasar
-                            </div>
-
                             <a href="pages/elibrary.html" class="category-item modal-feature-item" data-tags="catalog ecatalog e-catalog library brosur pdf spesifikasi mobil">
                                 <div class="category-icon"><i class="fa-solid fa-book-open"></i></div>
                                 <span class="category-text">E-Catalog</span>
+                            </a>
+
+                            <!-- SECTION: POLREG & ANALISIS PASAR -->
+                            <div class="modal-section-header" style="grid-column: 1 / -1; margin-top: 14px; padding: 6px 0 4px; border-bottom: 1px solid #f1f5f9; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
+                                <i class="fa-solid fa-chart-line" style="color: #10b981;"></i> Polreg &amp; Analisis Pasar
+                            </div>
+
+                            <a href="pages/polreg.html" class="category-item modal-feature-item" data-tags="polreg registrasi wilayah peta daerah kuota mobil kota bandung market share">
+                                <div class="category-icon"><i class="fa-solid fa-map-location-dot"></i></div>
+                                <span class="category-text">Peta Polreg</span>
                             </a>
                             <a href="pages/market_analysis.html" class="category-item modal-feature-item" data-tags="pasar market analisis wilayah pangsa bbn plat kodepos kecamatan komplek">
                                 <div class="category-icon"><i class="fa-solid fa-chart-pie"></i></div>
                                 <span class="category-text">Analisis Pasar</span>
                             </a>
 
-                            <!-- SECTION: TIER 4 AKSESORIS, CUSTOM & MERCHANDISE -->
+                            <!-- SECTION: TCO, VELG & MERCHANDISE -->
                             <div class="modal-section-header" style="grid-column: 1 / -1; margin-top: 14px; padding: 6px 0 4px; border-bottom: 1px solid #f1f5f9; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
-                                <i class="fa-solid fa-car-tunnel" style="color: #f59e0b;"></i> Tier 4: Aksesoris, Custom &amp; Merchandise
+                                <i class="fa-solid fa-car-tunnel" style="color: #f59e0b;"></i> TCO, Velg &amp; Merchandise
                             </div>
 
                             <a href="pages/tco.html" class="category-item modal-feature-item" data-tags="tco aksesoris custom bodykit kaca film karpet">
@@ -888,7 +781,7 @@
                                 <div class="category-icon"><i class="fa-solid fa-compact-disc"></i></div>
                                 <span class="category-text">Velg &amp; Ban</span>
                             </a>
-                            <a href="pages/merchandise.html" class="category-item modal-feature-item" data-tags="merch baju kaos topi gantungan payung jaket souvenir">
+                            <a href="pages/merchandise.html" class="category-item modal-feature-item" data-tags="merch baju kaos topi gantungan payung jaket souvenir stok">
                                 <div class="category-icon"><i class="fa-solid fa-shirt"></i></div>
                                 <span class="category-text">Merchandise</span>
                             </a>

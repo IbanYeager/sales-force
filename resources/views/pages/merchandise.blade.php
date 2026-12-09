@@ -151,7 +151,7 @@
   </div>
 
   <script src="../custom_alert.js"></script>
-  <script src="../js/merchandise.js"></script>
+  <script src="../js/merchandise.js?v=20261209_ro"></script>
 
   <!-- Image Lightbox Modal -->
   <div id="imageLightbox" class="lightbox-overlay" onclick="closeLightbox(event)">

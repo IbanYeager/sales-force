@@ -139,6 +139,21 @@ function cardMerch(group, groupIndex) {
   const initialCabang = def.stock_cabang || 0;
   const initialTam = def.stock_tam || 0;
 
+function isSalesMerchViewOnly() {
+  const peran = (localStorage.getItem('peranSales') || '').trim().toLowerCase();
+  const path = window.location.pathname.toLowerCase();
+  if (path.includes('/pages_spv/') || path.includes('/pages_kacab/')) return false;
+  if (peran.includes('spv') || peran.includes('supervisor') || peran.includes('kacab') || peran.includes('kepala cabang')) return false;
+  return true;
+}
+
+  const totalStok = initialCabang + initialTam;
+  const actionOrStockHtml = isSalesMerchViewOnly()
+    ? `<div class="merch-stock-status" style="margin-top:6px; width:100%; text-align:center; font-size:11px; font-weight:700; padding:7px 8px; border-radius:8px; ${totalStok > 0 ? 'background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0;' : 'background:#f8fafc; color:#64748b; border:1px solid #e2e8f0;'}">${totalStok > 0 ? '<i class="fa-solid fa-circle-check"></i> Stok Tersedia (Lihat Stok Saja)' : '<i class="fa-solid fa-circle-xmark"></i> Stok Kosong'}</div>`
+    : `<button class="btn-outline-blue btn-request" style="margin-top: 6px; width: 100%;" onclick="requestMerch('${group.name.replace(/'/g, "\\'")}', '${def.part_number || ''}', '${(def.size || 'All Size').replace(/'/g, "\\'")}')">
+        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Minta Barang
+      </button>`;
+
   return `
     <div class="summary-card" id="card-${groupIndex}" style="padding:14px;flex-direction:column;align-items:flex-start;gap:10px;">
       
@@ -179,9 +194,7 @@ function cardMerch(group, groupIndex) {
         </div>
       </div>
 
-      <button class="btn-outline-blue btn-request" style="margin-top: 6px; width: 100%;" onclick="requestMerch('${group.name.replace(/'/g, "\\'")}', '${def.part_number || ''}', '${(def.size || 'All Size').replace(/'/g, "\\'")}')">
-        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Minta Barang
-      </button>
+      ${actionOrStockHtml}
     </div>
   `;
 }
@@ -211,6 +224,17 @@ function updateCardVariant(selectElem, groupIndex) {
     const tVal = parseInt(variant.stock_tam, 10) || 0;
     tamEl.textContent = tVal;
     tamEl.style.color = tVal > 0 ? '#2563eb' : '#94a3b8';
+  }
+
+  const statusEl = card.querySelector('.merch-stock-status');
+  if (statusEl) {
+    const tot = (parseInt(variant.stock_cabang, 10) || 0) + (parseInt(variant.stock_tam, 10) || 0);
+    statusEl.style.background = tot > 0 ? '#f0fdf4' : '#f8fafc';
+    statusEl.style.color = tot > 0 ? '#15803d' : '#64748b';
+    statusEl.style.border = tot > 0 ? '1px solid #bbf7d0' : '1px solid #e2e8f0';
+    statusEl.innerHTML = tot > 0
+      ? '<i class="fa-solid fa-circle-check"></i> Stok Tersedia (Lihat Stok Saja)'
+      : '<i class="fa-solid fa-circle-xmark"></i> Stok Kosong';
   }
 
   const btn = card.querySelector('.btn-request');

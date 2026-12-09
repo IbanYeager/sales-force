@@ -496,9 +496,14 @@ function startHoldCountdown() {
     }, 1000);
 }
 
-// ── Helper: Check if user is Kepala Cabang ──────────────────
+// ── Helper: Check if user is read-only (Kacab or Sales) ─────
 function isKacabUser() {
-    return localStorage.getItem('peranSales') === 'Kepala Cabang' || window.location.pathname.includes('/pages_kacab/');
+    const peran = (localStorage.getItem('peranSales') || '').trim().toLowerCase();
+    const path = window.location.pathname.toLowerCase();
+    if (peran === 'kepala cabang' || peran === 'kacab' || path.includes('/pages_kacab/')) return true;
+    // Sales hanya melihat stok unit (read-only, tanpa tombol SPK/Hold/Pembayaran)
+    if (!path.includes('/pages_spv/') && !peran.includes('spv') && !peran.includes('supervisor')) return true;
+    return false;
 }
 
 // ── 7. View Mode: Compact Table View (Default) ─────────────
