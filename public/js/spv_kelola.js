@@ -12,9 +12,10 @@
     } else if (!isKacab && !isSpv) {
       window.location.href = isKacabPage ? '../pages/login_kacab.html' : '../pages/login_spv.html';
     } else {
-      const defaultNama = isKacab ? 'Dendi Holius' : 'Pak Ryan';
+      const defaultNama = isKacab ? 'Dendi Holius' : 'Ryan';
       const defaultPeran = isKacab ? 'Kepala Cabang' : 'Supervisor';
-      const nama = localStorage.getItem('namaSales') || defaultNama;
+      const rawNama = localStorage.getItem('namaSales') || defaultNama;
+      const nama = isKacab ? rawNama : rawNama.replace(/^Pak\s+/i, '').trim();
       const peran = localStorage.getItem('peranSales') || defaultPeran;
 
       const namaEl = document.getElementById('spvNama') || document.getElementById('kcbNama');

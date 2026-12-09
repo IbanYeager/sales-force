@@ -63,11 +63,11 @@ html, body {
 }
 
 .kcb-topbar .kcb-user .name, .spv-topbar .spv-user .name {
-  color: #ffffff !important;
+  color: #0f172a !important;
 }
 
 .kcb-topbar .kcb-user .role, .spv-topbar .spv-user .role {
-  color: #cbd5e1 !important;
+  color: #64748b !important;
 }
 
 .header-page a {
@@ -154,3 +154,4 @@ table tbody tr:hover td {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.65);
 }
+

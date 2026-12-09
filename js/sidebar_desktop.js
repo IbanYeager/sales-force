@@ -9,7 +9,7 @@
         const link = document.createElement('link');
         link.id = 'officialAppThemeCss';
         link.rel = 'stylesheet';
-        link.href = (isSubDir ? '../' : '') + 'css/official_app_theme.css?v=20261209';
+        link.href = (isSubDir ? '../' : '') + 'css/official_app_theme.css?v=20261209_v2';
         document.head.appendChild(link);
     }
 
@@ -349,7 +349,8 @@
     // ── Populate user data ──────────────────────────────────
     function populate() {
         const roleSales = localStorage.getItem('peranSales') || 'Sales';
-        const namaSales = localStorage.getItem('namaSales') || (roleSales === 'Kepala Cabang' ? 'Kepala Cabang' : (roleSales === 'Supervisor' ? 'Supervisor' : 'Sales'));
+        const rawNamaSales = localStorage.getItem('namaSales') || (roleSales === 'Kepala Cabang' ? 'Kepala Cabang' : (roleSales === 'Supervisor' ? 'Supervisor' : 'Sales'));
+        const namaSales = (roleSales === 'Supervisor' || roleSales === 'SPV') ? rawNamaSales.replace(/^Pak\s+/i, '').trim() : rawNamaSales;
         const cabangSales = localStorage.getItem('cabangSales') || '';
         const idSales = localStorage.getItem('idSales') || 0;
 

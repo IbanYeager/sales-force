@@ -5,7 +5,7 @@ if (typeof window !== 'undefined') {
         const link = document.createElement('link');
         link.id = 'officialAppThemeCss';
         link.rel = 'stylesheet';
-        link.href = '../css/official_app_theme.css?v=20261209';
+        link.href = '../css/official_app_theme.css?v=20261209_v2';
         document.head.appendChild(link);
     }
     if ('scrollRestoration' in history) {
@@ -55,18 +55,20 @@ window.logoutUser = logoutUser;
 
 // ── Global SPV User Renderer (Consistent Topbar Profile) ──
 function renderSpvUser() {
-    let nama = localStorage.getItem('namaSales') || localStorage.getItem('spvSales') || 'Pak Ryan';
+    let nama = localStorage.getItem('namaSales') || localStorage.getItem('spvSales') || 'Ryan';
     const peran = localStorage.getItem('peranSales') || 'Supervisor';
     const foto = localStorage.getItem('fotoSales');
 
     if (!nama || nama === 'Supervisor' || nama === 'Supervisor Tunas') {
-        nama = 'Pak Ryan';
-        localStorage.setItem('namaSales', 'Pak Ryan');
+        nama = 'Ryan';
+        localStorage.setItem('namaSales', 'Ryan');
     }
+
+    const displayNama = nama.replace(/^Pak\s+/i, '').trim() || 'Ryan';
 
     const namaEls = document.querySelectorAll('#spvNama, #kcbNama, .spv-user .name, .spv-topbar .name, .meta .name');
     namaEls.forEach(el => {
-        if (el) el.textContent = nama;
+        if (el) el.textContent = displayNama;
     });
 
     const roleEls = document.querySelectorAll('#spvRole, #kcbRole, .spv-user .role, .spv-topbar .role, .meta .role');
@@ -74,7 +76,7 @@ function renderSpvUser() {
         if (el) el.textContent = peran;
     });
 
-    const defaultAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(nama)}&background=0D1B3E&color=ffffff&bold=true`;
+    const defaultAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(displayNama)}&background=0D1B3E&color=ffffff&bold=true`;
 
     const avatarEls = document.querySelectorAll('#spvAvatar, #kcbAvatar, #mhAvatar, .spv-user img, .spv-topbar img, .avatar-status img');
     avatarEls.forEach(img => {
@@ -85,7 +87,7 @@ function renderSpvUser() {
     });
 
     const sidebarBrandRole = document.querySelector('.spv-brand .role, .sidebar-brand .role');
-    if (sidebarBrandRole) sidebarBrandRole.textContent = `Supervisor - ${nama}`;
+    if (sidebarBrandRole) sidebarBrandRole.textContent = `Supervisor - ${displayNama}`;
 }
 
 renderSpvUser();
