@@ -72,8 +72,8 @@ async function doLogin() {
         localStorage.setItem('loggedIn', 'true');
         localStorage.setItem('salesId', String(data.sales.id || '1'));
         localStorage.setItem('idSales', String(data.sales.id || '1'));
-        localStorage.setItem('usernameSales', data.sales.username || username || 'kacab');
-        localStorage.setItem('username', data.sales.username || username || 'kacab');
+        localStorage.setItem('usernameSales', data.sales.username || username || 'dendi_holius');
+        localStorage.setItem('username', data.sales.username || username || 'dendi_holius');
         localStorage.setItem('namaSales', data.sales.name || 'Kepala Cabang');
         localStorage.setItem('fotoSales', data.sales.foto || '');
         localStorage.setItem('spvSales', 'Kepala Cabang');

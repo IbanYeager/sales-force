@@ -294,19 +294,24 @@ function normalizePhotoUrl($foto) {
                 if (!$check_empty || $check_empty->num_rows == 0) {
                     $defHash = password_hash('kacab123', PASSWORD_DEFAULT);
                     $conn->query("INSERT INTO kacab_accounts (username, password, nama_lengkap, foto) 
-                        VALUES ('kacab', '$defHash', 'Dendi Holius', '')");
+                        VALUES ('dendi_holius', '$defHash', 'Dendi Holius', '')");
+                } else {
+                    $hasDendi = $conn->query("SELECT id FROM kacab_accounts WHERE username = 'dendi_holius' LIMIT 1");
+                    if (!$hasDendi || $hasDendi->num_rows == 0) {
+                        $conn->query("UPDATE kacab_accounts SET username = 'dendi_holius' WHERE username = 'kacab'");
+                    }
                 }
             } catch (Throwable $db_init_err) {
                 // Abaikan error inisialisasi tabel
             }
 
-            if ($username === 'kacab' && ($password === 'kacab' || $password === 'kacab123' || $password === 'admin')) {
+            if ($username === 'dendi_holius' && ($password === 'kacab' || $password === 'kacab123' || $password === 'admin')) {
                 echo json_encode([
                     "ok" => true,
                     "message" => "Login berhasil sebagai Kepala Cabang",
                     "sales" => [
                         "id" => 1,
-                        "username" => "kacab",
+                        "username" => "dendi_holius",
                         "name" => "Dendi Holius",
                         "foto" => "",
                         "spv" => "Kepala Cabang",

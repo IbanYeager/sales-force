@@ -194,6 +194,10 @@ class AuthController extends Controller
                 ]);
             }
         } elseif ($loginType === 'kacab') {
+            $hasDendi = DB::table('kacab_accounts')->where('username', 'dendi_holius')->exists();
+            if (!$hasDendi) {
+                DB::table('kacab_accounts')->where('username', 'kacab')->update(['username' => 'dendi_holius']);
+            }
             $user = DB::table('kacab_accounts')->where('username', $username)->first();
 
             if ($user) {
@@ -203,6 +207,7 @@ class AuthController extends Controller
                         'message' => 'Login berhasil',
                         'kacab' => [
                             'id' => $user->id,
+                            'username' => $user->username,
                             'name' => $user->nama_lengkap,
                             'foto' => $user->foto ?? '',
                             'peran' => 'Kepala Cabang'
@@ -211,13 +216,14 @@ class AuthController extends Controller
                 }
             }
 
-            if (in_array(strtolower($username), ['kacab', 'kepalacabang']) && in_array($password, ['123456', 'kacab123', 'admin123'])) {
+            if (in_array(strtolower($username), ['dendi_holius', 'kepalacabang']) && in_array($password, ['123456', 'kacab123', 'admin123'])) {
                 return response()->json([
                     'ok' => true,
                     'message' => 'Login berhasil',
                     'kacab' => [
                         'id' => 1,
-                        'name' => 'Kepala Cabang',
+                        'username' => 'dendi_holius',
+                        'name' => 'Dendi Holius',
                         'foto' => '',
                         'peran' => 'Kepala Cabang'
                     ]
