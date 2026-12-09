@@ -4,6 +4,14 @@
  * Works on both root (index.html) and sub-pages (pages/*.html).
  */
 (function initDesktopSidebar() {
+    if (!document.getElementById('officialAppThemeCss') && document.head) {
+        const isSubDir = window.location.pathname.includes('/pages/') || window.location.pathname.includes('/pages_spv/') || window.location.pathname.includes('/pages_kacab/');
+        const link = document.createElement('link');
+        link.id = 'officialAppThemeCss';
+        link.rel = 'stylesheet';
+        link.href = (isSubDir ? '../' : '') + 'css/official_app_theme.css?v=20261209';
+        document.head.appendChild(link);
+    }
 
     // ── Suppress & Permanently Kill PWA Update Green Toast ───
     try {
@@ -111,6 +119,7 @@
                 <p class="sidebar-nav-label"><i class="fa-solid fa-database"></i> Database &amp; Stok Unit</p>
                 ${navLinkKacab('pages_kacab/followup_database.html', 'fa-solid fa-bullhorn', 'Database Follow-Up (CRM)')}
                 ${navLinkKacab('pages_kacab/inventory.html', 'fa-solid fa-warehouse', 'Live Stok Unit')}
+                ${navLinkKacab('pages_kacab/kelola_data.html', 'fa-solid fa-database', 'Kelola Master Data')}
 
                 <p class="sidebar-nav-label"><i class="fa-solid fa-map"></i> Polreg &amp; Wilayah Pameran</p>
                 ${navLinkKacab('pages_kacab/polreg.html', 'fa-solid fa-map', 'Peta Polreg &amp; Market Share')}
@@ -186,6 +195,7 @@
                 <p class="sidebar-nav-label"><i class="fa-solid fa-database"></i> Database &amp; Stok Unit</p>
                 ${navLinkSPV('pages_spv/followup_database.html', 'fa-solid fa-bullhorn', 'Database Follow-Up (CRM)')}
                 ${navLinkSPV('pages_spv/inventory.html', 'fa-solid fa-warehouse', 'Live Stok Unit')}
+                ${navLinkSPV('pages_spv/kelola_data.html', 'fa-solid fa-database', 'Kelola Master Data')}
 
                 <p class="sidebar-nav-label"><i class="fa-solid fa-map"></i> Polreg &amp; Wilayah Pameran</p>
                 ${navLinkSPV('pages_spv/polreg.html', 'fa-solid fa-map', 'Peta Polreg &amp; Market Share')}
@@ -271,9 +281,8 @@
                 ${navLink('pages/pricelist.html', 'fa-solid fa-clipboard-list', 'Pricelist OTR', 'harga pricelist otr brosur daftar')}
                 ${navLink('pages/elibrary.html', 'fa-solid fa-book-open', 'E-Catalog', 'catalog ecatalog e-catalog library brosur pdf spesifikasi mobil')}
 
-                <p class="sidebar-nav-label">Polreg &amp; Analisis Pasar</p>
+                <p class="sidebar-nav-label">Polreg &amp; Wilayah</p>
                 ${navLink('pages/polreg.html', 'fa-solid fa-map-location-dot', 'Peta Polreg Wilayah', 'polreg registrasi wilayah peta daerah kuota mobil kota bandung market share')}
-                ${navLink('pages/market_analysis.html', 'fa-solid fa-chart-pie', 'Analisis Pasar &amp; Kanvasing', 'pasar market analisis wilayah pangsa bbn plat kodepos kecamatan komplek')}
 
                 <p class="sidebar-nav-label">TCO &amp; Merchandise</p>
                 ${navLink('pages/tco.html', 'fa-solid fa-car-tunnel', 'Aksesoris TCO &amp; Builder', 'tco aksesoris custom bodykit kaca film karpet')}

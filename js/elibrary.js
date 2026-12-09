@@ -335,8 +335,22 @@ function renderLibrary() {
 }
 
 let elibraryPricelist = [];
+let elibraryBrosurOverrides = [];
+
+async function fetchElibraryBrosurOverrides() {
+    if (elibraryBrosurOverrides.length > 0) return elibraryBrosurOverrides;
+    try {
+        const res = await fetch('../api/api_spv_manage_brosur.php');
+        const json = await res.json();
+        if (json && json.status === 'success' && Array.isArray(json.data)) {
+            elibraryBrosurOverrides = json.data;
+        }
+    } catch (e) {}
+    return elibraryBrosurOverrides;
+}
 
 async function fetchElibraryPricelist() {
+    fetchElibraryBrosurOverrides();
     if (elibraryPricelist.length > 0) return elibraryPricelist;
     try {
         const res = await fetch('../api/api_pricelist.php');
@@ -962,6 +976,16 @@ async function quickShareCar(model) {
 // ─── Direct PDF Brochure Sharing (E-Catalog) ────────────
 function getCarBrochureFilename(modelName) {
     const m = (modelName || '').toLowerCase().trim();
+    if (Array.isArray(elibraryBrosurOverrides) && elibraryBrosurOverrides.length > 0) {
+        const match = elibraryBrosurOverrides.find(b => {
+            const title = (b.judul || b.nama_model || b.model || '').toLowerCase();
+            return title && (title.includes(m) || m.includes(title));
+        });
+        if (match && (match.file_pdf || match.file_url || match.nama_file)) {
+            const raw = (match.file_pdf || match.file_url || match.nama_file).split('/').pop();
+            if (raw) return raw;
+        }
+    }
     if (m.includes('alphard')) return 'alphard.pdf';
     if (m.includes('vellfire')) return 'vellfire.pdf';
     if (m.includes('zenix')) return 'innova-zenix.pdf';

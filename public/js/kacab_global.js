@@ -2,6 +2,13 @@
 // guard login, render user, drawer mobile, dan pengambilan data hierarki cabang.
 
 if (typeof window !== 'undefined') {
+  if (document.head && !document.getElementById('officialAppThemeCss')) {
+    const link = document.createElement('link');
+    link.id = 'officialAppThemeCss';
+    link.rel = 'stylesheet';
+    link.href = '../css/official_app_theme.css?v=20261209';
+    document.head.appendChild(link);
+  }
   if ('scrollRestoration' in history) {
     history.scrollRestoration = 'manual';
   }
@@ -486,8 +493,8 @@ function initKacabSidebarNav(sidebar) {
       {
         title: 'Database & Stok Unit',
         icon: 'fa-solid fa-database',
-        ids: ['navFollowup', 'navStock'],
-        hrefs: ['followup_database', 'inventory']
+        ids: ['navFollowup', 'navStock', 'navKelola'],
+        hrefs: ['followup_database', 'inventory', 'kelola_data']
       },
       {
         title: 'Polreg & Wilayah Pameran',

@@ -1,6 +1,13 @@
 // spv_global.js - Global background polling, notification sound, and mobile drawer for all SPV pages
 
 if (typeof window !== 'undefined') {
+    if (document.head && !document.getElementById('officialAppThemeCss')) {
+        const link = document.createElement('link');
+        link.id = 'officialAppThemeCss';
+        link.rel = 'stylesheet';
+        link.href = '../css/official_app_theme.css?v=20261209';
+        document.head.appendChild(link);
+    }
     if ('scrollRestoration' in history) {
         history.scrollRestoration = 'manual';
     }
@@ -230,8 +237,8 @@ function initSpvSidebarNav(sidebar) {
             {
                 title: 'Database & Stok Unit',
                 icon: 'fa-solid fa-database',
-                ids: ['navFollowup', 'navInventory'],
-                hrefs: ['followup_database', 'inventory']
+                ids: ['navFollowup', 'navInventory', 'navKelola'],
+                hrefs: ['followup_database', 'inventory', 'kelola_data']
             },
             {
                 title: 'Polreg & Wilayah Pameran',

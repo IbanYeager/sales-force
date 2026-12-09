@@ -1,0 +1,156 @@
+/* official_app_theme.css — Official Tunas Toyota Sales Force App-Site Design System */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --sft-font: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --sft-bg: #f4f6fa;
+  --sft-surface: #ffffff;
+  --sft-border: #e2e8f0;
+  --sft-text: #0f172a;
+  --sft-muted: #64748b;
+  --sft-red: #eb0a1e;
+  --sft-red-dark: #c8102e;
+  --sft-shadow: 0 2px 12px rgba(15, 23, 42, 0.045);
+  --sft-shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+html, body {
+  font-family: var(--sft-font) !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--sft-bg);
+  color: var(--sft-text);
+}
+
+/* Unified Card & Surface Polish */
+.card, .kcb-card, .spv-card, .target-card, .leaderboard-card, .summary-card, .activity-card {
+  border-radius: 16px !important;
+  border: 1px solid var(--sft-border) !important;
+  box-shadow: var(--sft-shadow) !important;
+  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.category-item:hover, .kd-quick-card:hover {
+  box-shadow: var(--sft-shadow-hover) !important;
+}
+
+/* Unified Topbar & Page Headers */
+.kcb-topbar, .spv-topbar, .header-page {
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #ffffff;
+  padding: 16px 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+}
+
+.kcb-topbar h2, .spv-topbar h2, .header-page h2 {
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.015em;
+}
+
+.kcb-topbar .page-sub, .spv-topbar .page-sub {
+  color: #cbd5e1 !important;
+}
+
+.kcb-topbar .kcb-breadcrumb-item, .spv-topbar .kcb-breadcrumb-item {
+  color: #94a3b8 !important;
+}
+
+.kcb-topbar .kcb-breadcrumb-item.active {
+  color: #ffffff !important;
+}
+
+.kcb-topbar .kcb-user .name, .spv-topbar .spv-user .name {
+  color: #ffffff !important;
+}
+
+.kcb-topbar .kcb-user .role, .spv-topbar .spv-user .role {
+  color: #cbd5e1 !important;
+}
+
+.header-page a {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+  border-radius: 10px !important;
+}
+
+/* Form Controls & Search Inputs */
+input.form-control, select.form-control, textarea.form-control,
+.kcb-search-input, .spv-search-input, .sidebar-search-input {
+  font-family: var(--sft-font) !important;
+}
+
+input.form-control:focus, select.form-control:focus, textarea.form-control:focus {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+  outline: none !important;
+}
+
+/* Crisp Official Buttons & Tabs */
+button, .btn, .data-tab {
+  font-family: var(--sft-font) !important;
+}
+
+.data-tab {
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+  padding: 9px 15px !important;
+  border: 1px solid var(--sft-border) !important;
+  background: #ffffff !important;
+  color: #334155 !important;
+  transition: all 0.18s ease !important;
+}
+
+.data-tab.active {
+  background: linear-gradient(135deg, var(--sft-red), var(--sft-red-dark)) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 12px rgba(200, 16, 46, 0.25) !important;
+}
+
+/* Clean Tables */
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+table thead th {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569 !important;
+  background: #f8fafc !important;
+  border-bottom: 1.5px solid #e2e8f0 !important;
+}
+
+table tbody tr:hover td {
+  background-color: #f8fafc;
+}
+
+/* Sidebar Active Link Clarity */
+.desktop-sidebar .sidebar-nav-link.active,
+.kcb-nav a.active,
+.spv-nav a.active {
+  background: linear-gradient(135deg, var(--sft-red), var(--sft-red-dark)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(235, 10, 30, 0.28) !important;
+}
+
+/* Subtle Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.65);
+}

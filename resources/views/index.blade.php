@@ -83,12 +83,9 @@
                     <i class="fa-solid fa-book-open"></i> E-Catalog
                 </a>
 
-                <p class="sidebar-nav-label">Polreg &amp; Analisis Pasar</p>
+                <p class="sidebar-nav-label">Polreg &amp; Wilayah</p>
                 <a href="pages/polreg.html" class="sidebar-nav-link" data-tags="polreg registrasi wilayah peta daerah kuota mobil kota bandung market share">
                     <i class="fa-solid fa-map-location-dot"></i> Peta Polreg Wilayah
-                </a>
-                <a href="pages/market_analysis.html" class="sidebar-nav-link" data-tags="pasar market analisis wilayah pangsa bbn plat kodepos kecamatan komplek">
-                    <i class="fa-solid fa-chart-pie"></i> Analisis Pasar &amp; Kanvasing
                 </a>
 
                 <p class="sidebar-nav-label">TCO &amp; Merchandise</p>
@@ -401,18 +398,14 @@
                                 <span class="category-text">E-Catalog</span>
                             </a>
 
-                            <!-- SECTION: POLREG & ANALISIS PASAR -->
+                            <!-- SECTION: POLREG & WILAYAH -->
                             <div class="modal-section-header" style="grid-column: 1 / -1; margin-top: 14px; padding: 6px 0 4px; border-bottom: 1px solid #f1f5f9; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
-                                <i class="fa-solid fa-chart-line" style="color: #10b981;"></i> Polreg &amp; Analisis Pasar
+                                <i class="fa-solid fa-chart-line" style="color: #10b981;"></i> Polreg &amp; Wilayah
                             </div>
 
                             <a href="pages/polreg.html" class="category-item modal-feature-item" data-tags="polreg registrasi wilayah peta daerah kuota mobil kota bandung market share">
                                 <div class="category-icon"><i class="fa-solid fa-map-location-dot"></i></div>
                                 <span class="category-text">Peta Polreg</span>
-                            </a>
-                            <a href="pages/market_analysis.html" class="category-item modal-feature-item" data-tags="pasar market analisis wilayah pangsa bbn plat kodepos kecamatan komplek">
-                                <div class="category-icon"><i class="fa-solid fa-chart-pie"></i></div>
-                                <span class="category-text">Analisis Pasar</span>
                             </a>
 
                             <!-- SECTION: TCO & MERCHANDISE -->

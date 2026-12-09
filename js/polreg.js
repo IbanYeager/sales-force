@@ -122,6 +122,28 @@
 
       allDistrictsCars = carsData || {};
       window.PolregCarsData = allDistrictsCars;
+
+      // Sinkronkan tambahan data Polreg yang diinput SPV/Kacab di Kelola Master Data
+      try {
+        const dbRes = await fetch('../api/api_spv_manage_polreg.php?t=' + Date.now());
+        if (dbRes.ok) {
+          const dbJson = await dbRes.json();
+          if (dbJson && dbJson.status === 'success' && Array.isArray(dbJson.data) && dbJson.data.length > 0) {
+            const distMap = new Map(allDistricts.map(d => [(d.kecamatan || d.name || '').toLowerCase().trim(), d]));
+            dbJson.data.forEach(row => {
+              const kec = (row.kecamatan || '').trim();
+              if (!kec) return;
+              const dObj = distMap.get(kec.toLowerCase());
+              if (dObj && typeof dObj.total_units === 'number') {
+                dObj.total_units += 1;
+                if ((row.merk || '').toUpperCase().includes('TOYOTA') && typeof dObj.toyota_units === 'number') {
+                  dObj.toyota_units += 1;
+                }
+              }
+            });
+          }
+        }
+      } catch (dbErr) {}
     } catch (err) {
       console.warn('Gagal memuat data polreg JSON...', err);
       allDistricts = [];
