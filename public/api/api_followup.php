@@ -970,13 +970,8 @@ function ensure_followup_15k_trim() {
 if ($action === 'export_sheet_sync_json') {
     ensure_followup_15k_trim();
     $columns = [
-        'customer_code', 'name', 'phone', 'car_model', 'last_car_model', 'car_age',
-        'recommended_model', 'cluster_name', 'priority', 'priority_class', 'district',
-        'plate_number', 'vin', 'pkb_no', 'connected', 'contacted', 'prospect', 'spk',
-        'do_unit', 'remarks', 'sales_fu_status', 'reason_followup', 'followup_date',
-        'followup_status', 'sales_fu', 'assigned_spv', 'all_spk', 'all_do',
-        'data_type', 'customer_migration', 'vehicle_model_spk', 'vehicle_match',
-        'cust_type', 'outlet_name'
+        'vin', 'phone', 'connected', 'contacted', 'prospect', 'spk',
+        'remarks', 'sales_fu_status', 'reason_followup', 'sales_fu', 'followup_status'
     ];
     $rows = followup_query("SELECT " . implode(', ', $columns) . " FROM followup_customers ORDER BY id ASC");
     echo json_encode([

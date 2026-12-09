@@ -108,7 +108,10 @@ function syncDatabaseFromSalesForce() {
   }
 
   SpreadsheetApp.flush();
-  ss.toast('Sinkronisasi selesai: ' + matchedCount + ' baris ter-follow-up & reason terisi.', 'Sales Force Sync', 6);
+  ss.toast('Sinkronisasi selesai: ' + matchedCount + ' baris ter-follow-up & reason terisi.', 'Sales Force Sync', 8);
+  try {
+    SpreadsheetApp.getUi().alert('Sinkronisasi Selesai!\n\n' + matchedCount + ' baris data follow-up, status, reason follow up, dan sales FU berhasil diisi dari Sales Force.');
+  } catch (e) {}
 }
 
 // =========================================================================
