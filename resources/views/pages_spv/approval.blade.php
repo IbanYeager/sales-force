@@ -427,7 +427,7 @@
   <script src="../js/spv_approval.js?v=20260819_master"></script>
 
   <script src="../js/pwa-app.js?v=20261021_v20"></script>
-  <script src="../js/spv_global.js"></script>
+  <script src="../js/spv_global.js?v=20261209_v3"></script>
 </body>
 
 </html>

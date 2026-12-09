@@ -1705,7 +1705,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="../custom_alert.js"></script>
-  <script src="../js/kacab_global.js"></script>
+  <script src="../js/kacab_global.js?v=20261209_v3"></script>
   <script src="../js/kacab_peta.js?v=20260909_live_v10"></script>
 
   <script src="../js/pwa-app.js?v=20261021_v20"></script>

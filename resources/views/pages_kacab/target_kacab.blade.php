@@ -469,7 +469,7 @@
   </div>
 
   <script src="../custom_alert.js"></script>
-  <script src="../js/kacab_global.js?v=20260915_layout_executive_v34"></script>
+  <script src="../js/kacab_global.js?v=20261209_v3"></script>
   <script src="../js/kacab_target.js?v=20260915_layout_executive_v34"></script>
 
   <script src="../js/pwa-app.js?v=20261021_v20"></script>

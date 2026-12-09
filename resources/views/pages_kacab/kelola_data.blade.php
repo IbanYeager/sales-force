@@ -131,89 +131,97 @@
 
                 <section class="spv-card" style="padding: 24px;">
 
-                  <!-- Data Tabs (Pill Style) -->
+                  
+        <style>
+          .kd-quick-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:20px; }
+          .kd-quick-card { background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:14px 16px; cursor:pointer; transition:all .2s ease; display:flex; align-items:center; gap:12px; text-align:left; }
+          .kd-quick-card:hover { border-color:#cbd5e1; background:#ffffff; transform:translateY(-1px); box-shadow:0 6px 16px rgba(15,23,42,0.06); }
+          .kd-quick-card.active { background:#fff1f2; border-color:#e11d48; box-shadow:0 6px 18px rgba(225,29,72,0.1); }
+          .kd-quick-icon { width:42px; height:42px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; }
+          .kd-quick-title { font-size:13.5px; font-weight:800; color:#0f172a; margin:0 0 2px; }
+          .kd-quick-sub { font-size:11.5px; color:#64748b; margin:0; }
+          .kd-quick-badge { display:inline-block; margin-top:6px; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; background:#e2e8f0; color:#334155; }
+          .kd-quick-card.active .kd-quick-badge { background:#e11d48; color:#fff; }
+          .kd-tabs-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+          .kd-secondary-tabs { display:none; flex-wrap:wrap; gap:10px; margin-top:12px; padding:12px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px; }
+          .accordion-header { background:#f8fafc !important; cursor:pointer; font-size:12.5px !important; font-weight:800 !important; color:#1e293b !important; padding:11px 14px !important; border-bottom:1px solid #e2e8f0; transition:background .15s; }
+          .accordion-header:hover { background:#f1f5f9 !important; }
+        </style>
 
-                  <div class="data-tabs-container" style="margin-bottom: 30px;">
+        <!-- 4 Kartu Akses Cepat Kelola Data -->
+        <div class="kd-quick-grid">
+          <button type="button" class="kd-quick-card" data-tab="inventory" onclick="switchTab('inventory')">
+            <div class="kd-quick-icon" style="background:#dcfce7; color:#15803d;"><i class="fa-solid fa-warehouse"></i></div>
+            <div>
+              <div class="kd-quick-title">Stok Unit (Inventory)</div>
+              <p class="kd-quick-sub">Kelola unit ready &amp; status stok</p>
+              <span class="kd-quick-badge" id="countBadgeInventory">Memuat...</span>
+            </div>
+          </button>
 
-                    <h3 style="font-size: 14px; color: var(--muted); margin-bottom: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Kategori Data</h3>
+          <button type="button" class="kd-quick-card" data-tab="polreg" onclick="switchTab('polreg')">
+            <div class="kd-quick-icon" style="background:#dbeafe; color:#1d4ed8;"><i class="fa-solid fa-chart-pie"></i></div>
+            <div>
+              <div class="kd-quick-title">Polreg &amp; Market Share</div>
+              <p class="kd-quick-sub">Kelola data polreg per wilayah</p>
+              <span class="kd-quick-badge" id="countBadgePolreg">Memuat...</span>
+            </div>
+          </button>
 
-                    <div class="data-tabs" style="display: flex; flex-wrap: wrap; gap: 12px; border-bottom: none; padding-bottom: 0;">
+          <button type="button" class="kd-quick-card active" data-tab="pricelist" onclick="switchTab('pricelist')">
+            <div class="kd-quick-icon" style="background:#fee2e2; color:#dc2626;"><i class="fa-solid fa-car"></i></div>
+            <div>
+              <div class="kd-quick-title">Pricelist Mobil (OTR)</div>
+              <p class="kd-quick-sub">Atur harga MT / AT &amp; kategori</p>
+              <span class="kd-quick-badge" id="countBadgePricelist">Memuat...</span>
+            </div>
+          </button>
 
-                      <button class="data-tab active" onclick="switchTab('pricelist', this)">
+          <button type="button" class="kd-quick-card" data-tab="promo" onclick="switchTab('promo')">
+            <div class="kd-quick-icon" style="background:#fef3c7; color:#b45309;"><i class="fa-solid fa-tags"></i></div>
+            <div>
+              <div class="kd-quick-title">Promo &amp; Data Pendukung</div>
+              <p class="kd-quick-sub">Promo, Leasing, Test Drive &amp; TCO</p>
+              <span class="kd-quick-badge" id="countBadgePromo">Kelola Data</span>
+            </div>
+          </button>
+        </div>
 
-                        <i class="fa-solid fa-car"></i> Pricelist
+        <!-- Navigasi Tab 2 Tingkat (Ringkas & Cepat) -->
+        <div class="data-tabs-container" style="margin-bottom: 22px;">
+          <div class="kd-tabs-header">
+            <h3 style="font-size: 12.5px; color: var(--muted); margin: 0; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">Pilih Data yang Dikelola</h3>
+            <button type="button" id="btnToggleSecondaryTabs" onclick="toggleSecondaryDataTabs()" style="background:#f1f5f9; border:1px solid #cbd5e1; color:#334155; font-size:12px; font-weight:700; padding:6px 12px; border-radius:8px; cursor:pointer;">
+              <i class="fa-solid fa-sliders"></i> Data Pendukung Lainnya <i class="fa-solid fa-chevron-down" style="font-size:10px;margin-left:4px;"></i>
+            </button>
+          </div>
+          <div class="data-tabs" style="display: flex; flex-wrap: wrap; gap: 10px; border-bottom: none; padding-bottom: 0;">
+            <button class="data-tab active" onclick="switchTab('pricelist', this)">
+              <i class="fa-solid fa-car"></i> Pricelist Mobil
+            </button>
+            <button class="data-tab" onclick="switchTab('inventory', this)">
+              <i class="fa-solid fa-warehouse"></i> Stok Unit (Inventory)
+            </button>
+            <button class="data-tab" onclick="switchTab('polreg', this)">
+              <i class="fa-solid fa-chart-pie"></i> Polreg &amp; Wilayah
+            </button>
+            <button class="data-tab" onclick="switchTab('promo', this)">
+              <i class="fa-solid fa-tags" style="color:var(--primary-red);"></i> Paket Promo &amp; Cicilan
+            </button>
+          </div>
 
-                      </button>
+          <div class="kd-secondary-tabs" id="kdSecondaryTabs">
+            <button class="data-tab" onclick="switchTab('testdrive', this)"><i class="fa-solid fa-car-side"></i> Test Drive</button>
+            <button class="data-tab" onclick="switchTab('leasing', this)"><i class="fa-solid fa-building-columns"></i> Leasing</button>
+            <button class="data-tab" onclick="switchTab('provinsi', this)"><i class="fa-solid fa-map-location-dot"></i> Bunga Wilayah</button>
+            <button class="data-tab" onclick="switchTab('brosur', this)"><i class="fa-solid fa-file-pdf"></i> Brosur PDF</button>
+            <button class="data-tab" onclick="switchTab('tco', this)"><i class="fa-solid fa-gem"></i> TCO / Aksesoris</button>
+            <button class="data-tab" onclick="switchTab('merchandise', this)"><i class="fa-solid fa-shirt"></i> Merchandise</button>
+            <button class="data-tab" onclick="switchTab('heatmap', this)"><i class="fa-solid fa-map-location-dot" style="color:var(--primary-red);"></i> Geo-Heatmap Prospek</button>
+            <button class="data-tab" onclick="switchTab('biaya_iklan', this)"><i class="fa-solid fa-rectangle-ad" style="color:var(--primary-red);"></i> Biaya Iklan &amp; ROI</button>
+          </div>
+        </div>
 
-                      <button class="data-tab" onclick="switchTab('promo', this)">
-
-                        <i class="fa-solid fa-tags" style="color:var(--primary-red);"></i> Paket Promo &amp; Cicilan
-
-                      </button>
-
-                      <button class="data-tab" onclick="switchTab('polreg', this)">
-
-                        <i class="fa-solid fa-chart-pie"></i> Polreg
-
-                      </button>
-
-                      <button class="data-tab" onclick="switchTab('testdrive', this)">
-
-                        <i class="fa-solid fa-car-side"></i> Test Drive
-
-                      </button>
-
-                      <button class="data-tab" onclick="switchTab('inventory', this)">
-
-                        <i class="fa-solid fa-warehouse"></i> Inventory
-
-                      </button>
-
-                      <button class="data-tab" onclick="switchTab('merchandise', this)">
-
-                        <i class="fa-solid fa-shirt"></i> Merchandise
-
-                      </button>
-
-                      <button class="data-tab" onclick="switchTab('tco', this)">
-
-                        <i class="fa-solid fa-gem"></i> TCO / Aksesoris
-
-                      </button>
-
-                      <button class="data-tab" onclick="switchTab('leasing', this)">
-
-                        <i class="fa-solid fa-building-columns"></i> Leasing
-
-                      </button>
-
-                      <button class="data-tab" onclick="switchTab('provinsi', this)">
-
-                        <i class="fa-solid fa-map-location-dot"></i> Bunga Wilayah
-
-                      </button>
-
-                      <button class="data-tab" onclick="switchTab('brosur', this)">
-
-                        <i class="fa-solid fa-file-pdf"></i> Brosur PDF
-
-                      </button>
-
-                      <button class="data-tab" onclick="switchTab('heatmap', this)">
-
-                        <i class="fa-solid fa-map-location-dot" style="color:var(--primary-red);"></i> Geo-Heatmap Prospek
-
-                      </button>
-
-                      <button class="data-tab" onclick="switchTab('biaya_iklan', this)">
-
-                        <i class="fa-solid fa-rectangle-ad" style="color:var(--primary-red);"></i> Biaya Iklan & ROI
-
-                      </button>
-
-                    </div>
-
-                  </div>
 
           
 
@@ -2011,7 +2019,7 @@
 
           
 
-            <script src="../js/spv_kelola.js"></script>
+            <script src="../js/spv_kelola.js?v=20261209_ux"></script>
 
           
 
@@ -2233,11 +2241,11 @@
 
             <script src="../custom_alert.js"></script>
 
-            <script src="../js/spv_kelola.js?v=2"></script>
+            <script src="../js/spv_kelola.js?v=20261209_ux"></script>
 
             <script src="../js/pwa-app.js?v=20261021_v20"></script>
 
-          <script src="/js/kacab_global.js?v=20260824_dendi"></script>
+          <script src="/js/kacab_global.js?v=20261209_v3"></script>
 
           
   <!-- Modal Tambah / Edit Promo -->

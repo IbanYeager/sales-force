@@ -754,7 +754,7 @@
   <!-- SCRIPTS -->
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="../custom_alert.js?v=26"></script>
-  <script src="/js/spv_global.js"></script>
+  <script src="/js/spv_global.js?v=20261209_v3"></script>
   <script src="/js/sales_superpowers.js?v=20261202_monitoring_v3"></script>
   <script src="/js/followup_master.js?v=20261203_daily_target"></script>
   <script src="/js/pwa-app.js?v=20261021_v20"></script>

@@ -1972,7 +1972,7 @@
   @include('pages_kacab.modal_upload_banyak_foto')
 
   <script src="../custom_alert.js"></script>
-  <script src="../js/kacab_global.js"></script>
+  <script src="../js/kacab_global.js?v=20261209_v3"></script>
   <script src="../js/kacab_aktivitas.js?v=20261016_v7"></script>
   <script src="../js/kacab_bulk_upload.js?v={{ time() }}"></script>
   <script src="../js/pwa-app.js?v=20261016_v7"></script>

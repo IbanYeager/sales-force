@@ -38,19 +38,67 @@
 
     let spvLeafletMap = null;
 
+    function toggleSecondaryDataTabs(forceOpen = null) {
+      const sec = document.getElementById('kdSecondaryTabs');
+      const btn = document.getElementById('btnToggleSecondaryTabs');
+      if (!sec) return;
+      const shouldShow = (forceOpen !== null) ? forceOpen : (sec.style.display === 'none' || sec.style.display === '');
+      sec.style.display = shouldShow ? 'flex' : 'none';
+      if (btn) {
+        btn.innerHTML = shouldShow
+          ? '<i class="fa-solid fa-sliders"></i> Tutup Data Lainnya <i class="fa-solid fa-chevron-up" style="font-size:10px;margin-left:4px;"></i>'
+          : '<i class="fa-solid fa-sliders"></i> Data Pendukung Lainnya <i class="fa-solid fa-chevron-down" style="font-size:10px;margin-left:4px;"></i>';
+      }
+    }
+
+    function updateKelolaSummaryCounts() {
+      const setTxt = (id, val, unit) => {
+        const el = document.getElementById(id);
+        if (el && typeof val === 'number') el.textContent = `${val.toLocaleString('id-ID')} ${unit}`;
+      };
+      if (typeof dataPricelist !== 'undefined' && Array.isArray(dataPricelist)) setTxt('countBadgePricelist', dataPricelist.length, 'Model');
+      if (typeof currentInventoryData !== 'undefined' && Array.isArray(currentInventoryData)) setTxt('countBadgeInventory', currentInventoryData.length, 'Unit');
+      if (typeof dataPolreg !== 'undefined' && Array.isArray(dataPolreg)) setTxt('countBadgePolreg', dataPolreg.length, 'Data');
+      if (typeof currentPromoList !== 'undefined' && Array.isArray(currentPromoList)) setTxt('countBadgePromo', currentPromoList.length, 'Paket');
+      else if (typeof dataPromo !== 'undefined' && Array.isArray(dataPromo)) setTxt('countBadgePromo', dataPromo.length, 'Paket');
+    }
+
+    function toggleAllPricelistGroups(expand) {
+      const tbody = document.getElementById('tablePricelist');
+      if (!tbody) return;
+      tbody.querySelectorAll('tr[class^="row-cat-"]').forEach(tr => {
+        tr.style.display = expand ? '' : 'none';
+      });
+      tbody.querySelectorAll('i[id^="icon-cat-"]').forEach(ic => {
+        ic.classList.toggle('fa-chevron-down', expand);
+        ic.classList.toggle('fa-chevron-right', !expand);
+      });
+    }
+
     function switchTab(tabId, btn) {
       document.querySelectorAll('.data-content').forEach(el => {
         el.classList.remove('active');
         el.style.display = 'none';
       });
       document.querySelectorAll('.data-tab').forEach(el => el.classList.remove('active'));
-      
+      document.querySelectorAll('.kd-quick-card').forEach(el => el.classList.remove('active'));
+
       const targetContent = document.getElementById('tab-' + tabId);
       if (targetContent) {
         targetContent.classList.add('active');
         targetContent.style.display = 'block';
       }
-      if (btn) btn.classList.add('active');
+
+      const activeBtn = btn || document.querySelector(`.data-tab[onclick*="'${tabId}'"]`);
+      if (activeBtn) {
+        activeBtn.classList.add('active');
+        if (activeBtn.closest('#kdSecondaryTabs')) {
+          toggleSecondaryDataTabs(true);
+        }
+      }
+
+      const quickCard = document.querySelector(`.kd-quick-card[data-tab="${tabId}"]`);
+      if (quickCard) quickCard.classList.add('active');
 
       if (tabId === 'heatmap') {
         setTimeout(initSpvGeoMap, 100);
@@ -147,16 +195,28 @@
           return (a.model || '').localeCompare(b.model || '');
       });
 
+      const catCounts = {};
+      sortedData.forEach(item => {
+        const modelName = item.model || 'Tanpa Model';
+        const kategoriText = (item.kategori && item.kategori !== 'undefined' && item.kategori !== 'Tanpa Kategori') ? item.kategori : getKategoriModel(modelName);
+        catCounts[kategoriText] = (catCounts[kategoriText] || 0) + 1;
+      });
+
       let currentKategori = null;
+      let firstSafeId = null;
       sortedData.forEach(item => {
         const modelName = item.model || 'Tanpa Model';
         const kategoriText = (item.kategori && item.kategori !== 'undefined' && item.kategori !== 'Tanpa Kategori') ? item.kategori : getKategoriModel(modelName);
         const safeId = 'cat-' + kategoriText.replace(/[^a-zA-Z0-9]/g, '');
-        
+        if (!firstSafeId) firstSafeId = safeId;
+        const isExpanded = (safeId === firstSafeId);
+
         if (kategoriText !== currentKategori) {
           const trGroup = document.createElement('tr');
           trGroup.innerHTML = `<th colspan="6" class="accordion-header" onclick="toggleDataGroup('${safeId}')">
-            <i class="fa-solid fa-chevron-right" id="icon-${safeId}" style="margin-right:6px; color:var(--muted);"></i> Kategori: ${kategoriText}
+            <i class="fa-solid ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'}" id="icon-${safeId}" style="margin-right:6px; color:var(--muted);"></i>
+            <span>${kategoriText}</span>
+            <span style="margin-left:8px; background:#e2e8f0; color:#334155; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700;">${catCounts[kategoriText]} Unit</span>
           </th>`;
           tbody.appendChild(trGroup);
           currentKategori = kategoriText;
@@ -164,7 +224,7 @@
 
         const tr = document.createElement('tr');
         tr.className = 'row-' + safeId;
-        tr.style.display = 'none';
+        tr.style.display = isExpanded ? '' : 'none';
         tr.innerHTML = `
           <td><strong>${item.model}</strong></td>
           <td>${item.tipe}</td>
@@ -178,6 +238,7 @@
         `;
         tbody.appendChild(tr);
       });
+      updateKelolaSummaryCounts();
     }
 
     function openModalPricelist() {
@@ -847,6 +908,7 @@ async function loadInventory() {
     .then(res => {
         if(res.status === 'success') {
             currentInventoryData = res.data || [];
+            updateKelolaSummaryCounts();
             const tbody = document.getElementById('tableInventory');
             tbody.innerHTML = '';
             if(currentInventoryData.length === 0) {

@@ -1130,7 +1130,7 @@
   </div>
 
   <script src="../custom_alert.js"></script>
-  <script src="../js/kacab_global.js"></script>
+  <script src="../js/kacab_global.js?v=20261209_v3"></script>
   <script src="../js/kacab_olx.js?v=20261022_okt_v1"></script>
   <script src="../js/pwa-app.js?v=20260918_v8_lux"></script>
 <script src="../js/kacab_redrive_olx.js?v=20261007_v1"></script>

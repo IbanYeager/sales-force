@@ -278,7 +278,7 @@
   <script src="../custom_alert.js"></script>
   <script src="../js/spv_wiraniaga.js?v=20260824_v2"></script>
   <script src="../js/pwa-app.js?v=20261021_v20"></script>
-  <script src="../js/spv_global.js?v=25"></script>
+  <script src="../js/spv_global.js?v=20261209_v3"></script>
 </body>
 
 </html>

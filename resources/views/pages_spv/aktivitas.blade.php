@@ -235,7 +235,7 @@
   <script src="../js/spv_aktivitas.js?v=20260909_master_v8"></script>
 
   <script src="../js/pwa-app.js?v=20261021_v20"></script>
-  <script src="../js/spv_global.js"></script>
+  <script src="../js/spv_global.js?v=20261209_v3"></script>
 </body>
 
 </html>
