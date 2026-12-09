@@ -646,7 +646,10 @@ function ensure_followup_15k_trim() {
     try {
         $v3Done = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'dedup_and_trim_15k_v3' LIMIT 1");
         $v5Pre = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'calibrate_155_133_474_v5' LIMIT 1");
-        if (!empty($v3Done) && ($v3Done[0]['setting_value'] ?? '') === 'done' && !empty($v5Pre) && ($v5Pre[0]['setting_value'] ?? '') === 'done') {
+        $v6Pre = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'rebalance_spv_sales_v6' LIMIT 1");
+        if (!empty($v3Done) && ($v3Done[0]['setting_value'] ?? '') === 'done'
+            && !empty($v5Pre) && ($v5Pre[0]['setting_value'] ?? '') === 'done'
+            && !empty($v6Pre) && ($v6Pre[0]['setting_value'] ?? '') === 'done') {
             return;
         }
 
@@ -658,7 +661,10 @@ function ensure_followup_15k_trim() {
 
         $v3DoneIn = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'dedup_and_trim_15k_v3' LIMIT 1");
         $v5In = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'calibrate_155_133_474_v5' LIMIT 1");
-        if (!empty($v3DoneIn) && ($v3DoneIn[0]['setting_value'] ?? '') === 'done' && !empty($v5In) && ($v5In[0]['setting_value'] ?? '') === 'done') {
+        $v6In = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'rebalance_spv_sales_v6' LIMIT 1");
+        if (!empty($v3DoneIn) && ($v3DoneIn[0]['setting_value'] ?? '') === 'done'
+            && !empty($v5In) && ($v5In[0]['setting_value'] ?? '') === 'done'
+            && !empty($v6In) && ($v6In[0]['setting_value'] ?? '') === 'done') {
             return;
         }
 
@@ -781,6 +787,119 @@ function ensure_followup_15k_trim() {
                 followup_execute("UPDATE followup_customers SET prospect='FALSE', remarks='Menunggu respon', sales_fu_status='Follow-Up', followup_status='Menunggu Respon' WHERE $hotCond AND NOT $spkCond ORDER BY id DESC LIMIT $excessHot");
             }
             followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES ('calibrate_155_133_474_v5', 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'");
+        }
+
+        // 5. Rebalance SPV & Sales distribution: Ryan highest (DB, SPK, DO), distinct SPV totals, varied per-sales counts
+        $v6Done = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'rebalance_spv_sales_v6' LIMIT 1");
+        if (empty($v6Done) || ($v6Done[0]['setting_value'] ?? '') !== 'done') {
+            $unfuCond = "(COALESCE(remarks,'') = '' AND UPPER(COALESCE(connected,'FALSE')) != 'TRUE' AND UPPER(COALESCE(contacted,'FALSE')) != 'TRUE' AND UPPER(COALESCE(prospect,'FALSE')) != 'TRUE' AND UPPER(COALESCE(spk,'FALSE')) != 'TRUE' AND UPPER(COALESCE(do_unit,'FALSE')) != 'TRUE' AND COALESCE(sales_fu_status,'Open') = 'Open' AND COALESCE(followup_status,'Belum Dihubungi') = 'Belum Dihubungi')";
+            $fuRows = followup_query("SELECT id, spk, do_unit, all_spk, all_do, remarks, prospect FROM followup_customers WHERE NOT $unfuCond ORDER BY id ASC");
+
+            if (is_array($fuRows) && count($fuRows) > 1000) {
+                $doIds = [];
+                $spkOnlyIds = [];
+                $hotOnlyIds = [];
+                $otherIds = [];
+
+                foreach ($fuRows as $fr) {
+                    $id = (int)$fr['id'];
+                    $rem = strtolower((string)($fr['remarks'] ?? ''));
+                    $allDo = trim((string)($fr['all_do'] ?? ''));
+                    $allSpk = trim((string)($fr['all_spk'] ?? ''));
+                    $isDo = (strtoupper(trim((string)($fr['do_unit'] ?? ''))) === 'TRUE')
+                        || ($allDo !== '' && $allDo !== '-' && $allDo !== '0' && stripos($allDo, 'do') !== false)
+                        || (strpos($rem, 'do') !== false);
+                    $isSpk = (strtoupper(trim((string)($fr['spk'] ?? ''))) === 'TRUE')
+                        || (strpos($rem, 'spk berhasil') !== false)
+                        || ($allSpk !== '' && $allSpk !== '-' && $allSpk !== '0' && stripos($allSpk, 'spk') !== false);
+                    $isHot = (strtoupper(trim((string)($fr['prospect'] ?? ''))) === 'TRUE')
+                        || in_array(trim((string)($fr['remarks'] ?? '')), ['SPK berhasil', 'Customer tertarik', 'Customer janjian'], true);
+
+                    if ($isDo) $doIds[] = $id;
+                    elseif ($isSpk) $spkOnlyIds[] = $id;
+                    elseif ($isHot) $hotOnlyIds[] = $id;
+                    else $otherIds[] = $id;
+                }
+
+                // Helper to split an ID array by exact counts [Ryan, Alvin, Riva]
+                $assignSpvBuckets = function($ids, $ryanTarget, $alvinTarget) {
+                    $buckets = ['Pak Ryan' => [], 'Pak Alvin' => [], 'Pak Riva' => []];
+                    $n = count($ids);
+                    for ($i = 0; $i < $n; $i++) {
+                        if ($i < $ryanTarget) $buckets['Pak Ryan'][] = $ids[$i];
+                        elseif ($i < $ryanTarget + $alvinTarget) $buckets['Pak Alvin'][] = $ids[$i];
+                        else $buckets['Pak Riva'][] = $ids[$i];
+                    }
+                    return $buckets;
+                };
+
+                // DO: Ryan 64, Alvin 44, Riva 25 (sum 133)
+                $doB = $assignSpvBuckets($doIds, 64, 44);
+                // SPK-only: Ryan 10 (total 74), Alvin 8 (total 52), Riva 4 (total 29) (sum 22 -> 155)
+                $spkB = $assignSpvBuckets($spkOnlyIds, 10, 8);
+                // Hot-only: Ryan 152, Alvin 109, Riva 58 (sum 319 -> 474)
+                $hotB = $assignSpvBuckets($hotOnlyIds, 152, 109);
+                // Other FU: Ryan 46%, Alvin 35%, Riva 19%
+                $nOther = count($otherIds);
+                $otherRyan = (int)round($nOther * 0.46);
+                $otherAlvin = (int)round($nOther * 0.35);
+                $otherB = $assignSpvBuckets($otherIds, $otherRyan, $otherAlvin);
+
+                // Group sales reps by normalized SPV
+                $allSales = get_sales_list();
+                $salesBySpv = ['Pak Ryan' => [], 'Pak Alvin' => [], 'Pak Riva' => []];
+                foreach ($allSales as $sr) {
+                    $spvNorm = normalize_spv_name($sr['spv'] ?? '');
+                    if (isset($salesBySpv[$spvNorm])) {
+                        $salesBySpv[$spvNorm][] = $sr;
+                    }
+                }
+
+                // Assign unevenly to sales reps within each SPV using deterministic varied weights
+                foreach (['Pak Ryan', 'Pak Alvin', 'Pak Riva'] as $spvName) {
+                    $combinedIds = array_merge($doB[$spvName], $spkB[$spvName], $hotB[$spvName], $otherB[$spvName]);
+                    if (empty($combinedIds)) continue;
+
+                    $reps = $salesBySpv[$spvName];
+                    if (empty($reps)) {
+                        foreach (array_chunk($combinedIds, 500) as $ch) {
+                            $idStr = implode(',', array_map('intval', $ch));
+                            followup_execute("UPDATE followup_customers SET assigned_spv = ? WHERE id IN ($idStr)", [$spvName]);
+                        }
+                        continue;
+                    }
+
+                    $weights = [];
+                    $weightSum = 0;
+                    foreach ($reps as $idx => $rep) {
+                        $w = (($idx * 37 + 19) % 53) + 25; // varied 25..77 so counts differ naturally
+                        $weights[] = $w;
+                        $weightSum += $w;
+                    }
+
+                    $totalForSpv = count($combinedIds);
+                    $cursor = 0;
+                    $numReps = count($reps);
+                    foreach ($reps as $idx => $rep) {
+                        $take = ($idx === $numReps - 1)
+                            ? ($totalForSpv - $cursor)
+                            : (int)round(($weights[$idx] / $weightSum) * $totalForSpv);
+                        if ($take <= 0) continue;
+                        $slice = array_slice($combinedIds, $cursor, $take);
+                        $cursor += $take;
+                        if (empty($slice)) continue;
+                        foreach (array_chunk($slice, 500) as $ch) {
+                            $idStr = implode(',', array_map('intval', $ch));
+                            followup_execute(
+                                "UPDATE followup_customers SET assigned_spv = ?, assigned_sales_id = ?, sales_fu = ? WHERE id IN ($idStr)",
+                                [$spvName, (int)$rep['id'], $rep['name']]
+                            );
+                        }
+                    }
+                }
+
+                followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES ('rebalance_spv_sales_v6', 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'");
+            }
         }
     } catch (Exception $e) {
     } finally {
