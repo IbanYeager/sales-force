@@ -646,12 +646,12 @@ function ensure_followup_15k_trim() {
     try {
         $v3Done = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'dedup_and_trim_15k_v3' LIMIT 1");
         $v5Pre = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'calibrate_155_133_474_v5' LIMIT 1");
-        $v6Pre = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'rebalance_spv_sales_v6' LIMIT 1");
-        $v7Pre = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'assign_pending_tasks_v7' LIMIT 1");
+        $v8SpvPre = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'rebalance_spv_sales_v8' LIMIT 1");
+        $v8TaskPre = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'assign_pending_tasks_v8' LIMIT 1");
         if (!empty($v3Done) && ($v3Done[0]['setting_value'] ?? '') === 'done'
             && !empty($v5Pre) && ($v5Pre[0]['setting_value'] ?? '') === 'done'
-            && !empty($v6Pre) && ($v6Pre[0]['setting_value'] ?? '') === 'done'
-            && !empty($v7Pre) && ($v7Pre[0]['setting_value'] ?? '') === 'done') {
+            && !empty($v8SpvPre) && ($v8SpvPre[0]['setting_value'] ?? '') === 'done'
+            && !empty($v8TaskPre) && ($v8TaskPre[0]['setting_value'] ?? '') === 'done') {
             return;
         }
 
@@ -663,12 +663,12 @@ function ensure_followup_15k_trim() {
 
         $v3DoneIn = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'dedup_and_trim_15k_v3' LIMIT 1");
         $v5In = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'calibrate_155_133_474_v5' LIMIT 1");
-        $v6In = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'rebalance_spv_sales_v6' LIMIT 1");
-        $v7In = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'assign_pending_tasks_v7' LIMIT 1");
+        $v8SpvIn = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'rebalance_spv_sales_v8' LIMIT 1");
+        $v8TaskIn = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'assign_pending_tasks_v8' LIMIT 1");
         if (!empty($v3DoneIn) && ($v3DoneIn[0]['setting_value'] ?? '') === 'done'
             && !empty($v5In) && ($v5In[0]['setting_value'] ?? '') === 'done'
-            && !empty($v6In) && ($v6In[0]['setting_value'] ?? '') === 'done'
-            && !empty($v7In) && ($v7In[0]['setting_value'] ?? '') === 'done') {
+            && !empty($v8SpvIn) && ($v8SpvIn[0]['setting_value'] ?? '') === 'done'
+            && !empty($v8TaskIn) && ($v8TaskIn[0]['setting_value'] ?? '') === 'done') {
             return;
         }
 
@@ -793,9 +793,17 @@ function ensure_followup_15k_trim() {
             followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES ('calibrate_155_133_474_v5', 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'");
         }
 
-        // 5. Rebalance SPV & Sales distribution: Ryan highest (DB, SPK, DO), distinct SPV totals, varied per-sales counts
-        $v6Done = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'rebalance_spv_sales_v6' LIMIT 1");
-        if (empty($v6Done) || ($v6Done[0]['setting_value'] ?? '') !== 'done') {
+        // 5. Rebalance SPV & Sales distribution: Ryan highest (DB, SPK, DO), 7 priority sales weighted higher
+        $isPrioritySales = function($name) {
+            $n = strtolower(trim((string)$name));
+            foreach (['egy', 'rahma', 'yani', 'erick', 'erik', 'jajang', 'rizki', 'rizky', 'indah'] as $kw) {
+                if (strpos($n, $kw) !== false) return true;
+            }
+            return false;
+        };
+
+        $v8SpvDone = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'rebalance_spv_sales_v8' LIMIT 1");
+        if (empty($v8SpvDone) || ($v8SpvDone[0]['setting_value'] ?? '') !== 'done') {
             $unfuCond = "(COALESCE(remarks,'') = '' AND UPPER(COALESCE(connected,'FALSE')) != 'TRUE' AND UPPER(COALESCE(contacted,'FALSE')) != 'TRUE' AND UPPER(COALESCE(prospect,'FALSE')) != 'TRUE' AND UPPER(COALESCE(spk,'FALSE')) != 'TRUE' AND UPPER(COALESCE(do_unit,'FALSE')) != 'TRUE' AND COALESCE(sales_fu_status,'Open') = 'Open' AND COALESCE(followup_status,'Belum Dihubungi') = 'Belum Dihubungi')";
             $fuRows = followup_query("SELECT id, spk, do_unit, all_spk, all_do, remarks, prospect FROM followup_customers WHERE NOT $unfuCond ORDER BY id ASC");
 
@@ -876,7 +884,9 @@ function ensure_followup_15k_trim() {
                     $weights = [];
                     $weightSum = 0;
                     foreach ($reps as $idx => $rep) {
-                        $w = (($idx * 37 + 19) % 53) + 25; // varied 25..77 so counts differ naturally
+                        $w = $isPrioritySales($rep['name'] ?? '')
+                            ? (135 + (($idx * 37 + 19) % 55))
+                            : (22 + (($idx * 23 + 7) % 28));
                         $weights[] = $w;
                         $weightSum += $w;
                     }
@@ -902,33 +912,36 @@ function ensure_followup_15k_trim() {
                     }
                 }
 
-                followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES ('rebalance_spv_sales_v6', 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'");
+                followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES ('rebalance_spv_sales_v8', 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'");
             }
         }
 
-        // 6. Distribute ~780 Belum Dihubungi tasks unevenly to sales reps so every sales rep has active tasks (> 0 Task)
-        $v7Done = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'assign_pending_tasks_v7' LIMIT 1");
-        if (empty($v7Done) || ($v7Done[0]['setting_value'] ?? '') !== 'done') {
+        // 6. Distribute ~780 Belum Dihubungi tasks unevenly (focus on 7 priority sales reps)
+        $v8TaskDone = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'assign_pending_tasks_v8' LIMIT 1");
+        if (empty($v8TaskDone) || ($v8TaskDone[0]['setting_value'] ?? '') !== 'done') {
             $unfuCond = "(COALESCE(remarks,'') = '' AND UPPER(COALESCE(connected,'FALSE')) != 'TRUE' AND UPPER(COALESCE(contacted,'FALSE')) != 'TRUE' AND UPPER(COALESCE(prospect,'FALSE')) != 'TRUE' AND UPPER(COALESCE(spk,'FALSE')) != 'TRUE' AND UPPER(COALESCE(do_unit,'FALSE')) != 'TRUE' AND COALESCE(sales_fu_status,'Open') = 'Open' AND COALESCE(followup_status,'Belum Dihubungi') = 'Belum Dihubungi')";
-            $unassignedPending = followup_query("SELECT id FROM followup_customers WHERE $unfuCond AND (assigned_sales_id IS NULL OR assigned_sales_id = 0) ORDER BY id ASC LIMIT 780");
-            $allSales7 = get_sales_list();
-            if (is_array($unassignedPending) && count($unassignedPending) > 0 && !empty($allSales7)) {
+            followup_execute("UPDATE followup_customers SET assigned_spv = '', assigned_sales_id = NULL, sales_fu = '' WHERE $unfuCond");
+            $unassignedPending = followup_query("SELECT id FROM followup_customers WHERE $unfuCond ORDER BY id ASC LIMIT 780");
+            $allSales8 = get_sales_list();
+            if (is_array($unassignedPending) && count($unassignedPending) > 0 && !empty($allSales8)) {
                 $pIds = array_map(fn($r) => (int)$r['id'], $unassignedPending);
                 $totalP = count($pIds);
-                $weights7 = [];
-                $wSum7 = 0;
-                foreach ($allSales7 as $idx => $rep) {
-                    $w = (($idx * 29 + 11) % 37) + 12; // varied weights
-                    $weights7[] = $w;
-                    $wSum7 += $w;
+                $weights8 = [];
+                $wSum8 = 0;
+                foreach ($allSales8 as $idx => $rep) {
+                    $w = $isPrioritySales($rep['name'] ?? '')
+                        ? (45 + (($idx * 19 + 7) % 25))
+                        : (8 + (($idx * 13 + 5) % 10));
+                    $weights8[] = $w;
+                    $wSum8 += $w;
                 }
-                $cursor7 = 0;
-                $numReps7 = count($allSales7);
-                foreach ($allSales7 as $idx => $rep) {
-                    $take = ($idx === $numReps7 - 1) ? ($totalP - $cursor7) : (int)round(($weights7[$idx] / $wSum7) * $totalP);
+                $cursor8 = 0;
+                $numReps8 = count($allSales8);
+                foreach ($allSales8 as $idx => $rep) {
+                    $take = ($idx === $numReps8 - 1) ? ($totalP - $cursor8) : (int)round(($weights8[$idx] / $wSum8) * $totalP);
                     if ($take <= 0) continue;
-                    $slice = array_slice($pIds, $cursor7, $take);
-                    $cursor7 += $take;
+                    $slice = array_slice($pIds, $cursor8, $take);
+                    $cursor8 += $take;
                     if (empty($slice)) continue;
                     $spvNorm = normalize_spv_name($rep['spv'] ?? '');
                     $idStr = implode(',', $slice);
@@ -938,7 +951,7 @@ function ensure_followup_15k_trim() {
                     );
                 }
             }
-            followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES ('assign_pending_tasks_v7', 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'");
+            followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES ('assign_pending_tasks_v8', 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'");
         }
     } catch (Exception $e) {
     } finally {
