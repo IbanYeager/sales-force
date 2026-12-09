@@ -486,8 +486,8 @@ function initKacabSidebarNav(sidebar) {
       {
         title: 'Eksekutif & Dashboard',
         icon: 'fa-solid fa-chart-line',
-        ids: ['navDash', 'navLaporan', 'navRegional'],
-        hrefs: ['index_kacab', 'laporan_kacab', 'performa_regional']
+        ids: ['navDash', 'navExecIntel', 'navLaporan', 'navRegional'],
+        hrefs: ['index_kacab', 'executive_intelligence', 'laporan_kacab', 'performa_regional']
       },
       {
         title: 'Pipeline & Sales CRM',
