@@ -590,7 +590,18 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
                 }
             }
 
-            if ($status === 'Belum Dihubungi' && $connected === 'FALSE' && $remarks === '') {
+            // Never wipe already-followed-up DB rows back to Belum Dihubungi when Sheet cells are blank
+            if ($status === 'Belum Dihubungi' && $connected === 'FALSE' && $remarks === '' && ($dbStatus !== 'Belum Dihubungi' || $dbConn === 'TRUE' || $dbRemarks !== '' || $dbSpk === 'TRUE')) {
+                $connected = $dbConn;
+                $contacted = $dbCont;
+                $prospect = $dbProsp;
+                $spk = $dbSpk;
+                $remarks = $dbRemarks;
+                $salesFuStatus = $dbFuStat;
+                $reasonFu = $dbReason;
+                $status = $dbStatus;
+                $targetFuDate = $dbRow['followup_date'] ?: null;
+            } elseif ($status === 'Belum Dihubungi' && $connected === 'FALSE' && $remarks === '') {
                 $targetFuDate = null;
             } elseif ($dbStatus !== $status || $dbSpk !== $spk || $dbConn !== $connected) {
                 $targetFuDate = $fuDate ?: ($dbRow['followup_date'] ?: date('Y-m-d H:i:s'));

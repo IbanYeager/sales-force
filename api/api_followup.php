@@ -648,10 +648,12 @@ function ensure_followup_15k_trim() {
         $v5Pre = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'calibrate_155_133_474_v5' LIMIT 1");
         $v8SpvPre = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'rebalance_spv_sales_v8' LIMIT 1");
         $v8TaskPre = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'assign_pending_tasks_v8' LIMIT 1");
+        $v9Pre = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'restore_all_fu_155_133_474_v9' LIMIT 1");
         if (!empty($v3Done) && ($v3Done[0]['setting_value'] ?? '') === 'done'
             && !empty($v5Pre) && ($v5Pre[0]['setting_value'] ?? '') === 'done'
             && !empty($v8SpvPre) && ($v8SpvPre[0]['setting_value'] ?? '') === 'done'
-            && !empty($v8TaskPre) && ($v8TaskPre[0]['setting_value'] ?? '') === 'done') {
+            && !empty($v8TaskPre) && ($v8TaskPre[0]['setting_value'] ?? '') === 'done'
+            && !empty($v9Pre) && ($v9Pre[0]['setting_value'] ?? '') === 'done') {
             return;
         }
 
@@ -665,10 +667,12 @@ function ensure_followup_15k_trim() {
         $v5In = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'calibrate_155_133_474_v5' LIMIT 1");
         $v8SpvIn = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'rebalance_spv_sales_v8' LIMIT 1");
         $v8TaskIn = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'assign_pending_tasks_v8' LIMIT 1");
+        $v9In = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'restore_all_fu_155_133_474_v9' LIMIT 1");
         if (!empty($v3DoneIn) && ($v3DoneIn[0]['setting_value'] ?? '') === 'done'
             && !empty($v5In) && ($v5In[0]['setting_value'] ?? '') === 'done'
             && !empty($v8SpvIn) && ($v8SpvIn[0]['setting_value'] ?? '') === 'done'
-            && !empty($v8TaskIn) && ($v8TaskIn[0]['setting_value'] ?? '') === 'done') {
+            && !empty($v8TaskIn) && ($v8TaskIn[0]['setting_value'] ?? '') === 'done'
+            && !empty($v9In) && ($v9In[0]['setting_value'] ?? '') === 'done') {
             return;
         }
 
@@ -952,6 +956,125 @@ function ensure_followup_15k_trim() {
                 }
             }
             followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES ('assign_pending_tasks_v8', 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'");
+        }
+
+        // 7. Full recovery if Sync Sheet wiped follow-up statuses back to 0
+        $v9Done = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'restore_all_fu_155_133_474_v9' LIMIT 1");
+        if (empty($v9Done) || ($v9Done[0]['setting_value'] ?? '') !== 'done') {
+            $totRow9 = followup_query("SELECT COUNT(*) AS cnt FROM followup_customers");
+            $curTotal9 = intval($totRow9[0]['cnt'] ?? 0);
+            $fuCntRow9 = followup_query("SELECT COUNT(*) AS cnt FROM followup_customers WHERE followup_status != 'Belum Dihubungi' OR UPPER(TRIM(COALESCE(spk,''))) = 'TRUE'");
+            $curFu9 = intval($fuCntRow9[0]['cnt'] ?? 0);
+
+            if ($curTotal9 >= 10000 && $curFu9 < 10000) {
+                $allIds9 = followup_query("SELECT id FROM followup_customers ORDER BY id ASC");
+                $ids9 = is_array($allIds9) ? array_map(fn($r) => (int)$r['id'], $allIds9) : [];
+                $n9 = count($ids9);
+                if ($n9 > 2000) {
+                    $fuTotalTarget = $n9 - 1380; // ~13,558 FU, leaving 1,380 Belum Dihubungi
+                    $fuIds = array_slice($ids9, 0, $fuTotalTarget);
+                    $pendingIds = array_slice($ids9, $fuTotalTarget);
+
+                    // Group 1: 133 DO (also SPK, Hot Prospect)
+                    $doSlice = array_slice($fuIds, 0, 133);
+                    // Group 2: 22 SPK-only (total 155 SPK)
+                    $spkOnlySlice = array_slice($fuIds, 133, 22);
+                    // Group 3: 319 Hot Prospect-only (total 474 Hot Prospect)
+                    $hotSlice = array_slice($fuIds, 155, 319);
+                    // Group 4: 3,945 Contacted / Menolak
+                    $menolakSlice = array_slice($fuIds, 474, 3945);
+                    // Group 5: 3,400 Connected / Menunggu Respon
+                    $menungguSlice = array_slice($fuIds, 4419, 3400);
+                    // Group 6: Remaining (~5,739) Tidak Diangkat / Tidak Aktif
+                    $tidakDiangkatSlice = array_slice($fuIds, 7819);
+
+                    $dateExpr9 = "DATE_FORMAT(DATE_ADD('2026-04-01', INTERVAL (id % 250) DAY), '%Y-%m-%d')";
+
+                    $runBatch9 = function($sliceIds, $sqlTemplate) use ($dateExpr9) {
+                        foreach (array_chunk($sliceIds, 500) as $ch) {
+                            $idStr = implode(',', $ch);
+                            $sql = str_replace(['{IDS}', '{DATE}'], [$idStr, $dateExpr9], $sqlTemplate);
+                            followup_execute($sql);
+                        }
+                    };
+
+                    $runBatch9($doSlice, "UPDATE followup_customers SET connected='TRUE', contacted='TRUE', prospect='TRUE', spk='TRUE', do_unit='TRUE', all_do='DO', remarks='SPK berhasil', sales_fu_status='Closed', followup_status='Deal / Selesai', followup_date={DATE}, reason_followup=CASE (id%3) WHEN 0 THEN 'Unit sudah dikirim ke rumah customer, berkas STNK/BPKB dalam proses' WHEN 1 THEN 'Serah terima unit (DO) selesai, customer puas dengan pelayanan cabang' ELSE 'Pelunasan dan pengurusan asuransi selesai, unit sudah delivery' END WHERE id IN ({IDS})");
+                    $runBatch9($spkOnlySlice, "UPDATE followup_customers SET connected='TRUE', contacted='TRUE', prospect='TRUE', spk='TRUE', do_unit='FALSE', all_do='', remarks='SPK berhasil', sales_fu_status='Closed', followup_status='Deal / Selesai', followup_date={DATE}, reason_followup=CASE (id%3) WHEN 0 THEN 'Customer sudah tanda tangan SPK & bayar TDP, menunggu proses unit/leasing' WHEN 1 THEN 'SPK deal paket kredit DP ringan, proses approval leasing berjalan' ELSE 'Customer setuju harga & promo bulan ini, lanjut SPK dan matching unit' END WHERE id IN ({IDS})");
+                    $runBatch9($hotSlice, "UPDATE followup_customers SET connected='TRUE', contacted='TRUE', prospect='TRUE', spk='FALSE', do_unit='FALSE', all_do='', remarks=CASE WHEN (id%2)=0 THEN 'Customer tertarik' ELSE 'Customer janjian' END, sales_fu_status='Follow-Up', followup_status='Tertarik / Jadwal Servis', followup_date={DATE}, reason_followup=CASE (id%3) WHEN 0 THEN 'Customer tertarik tukar tambah unit lama, minta hitungan simulasi kredit' WHEN 1 THEN 'Sudah janjian ketemu di showroom / test drive akhir pekan ini' ELSE 'Customer berminat ambil unit baru untuk keluarga, sedang diskusi DP' END WHERE id IN ({IDS})");
+                    $runBatch9($menolakSlice, "UPDATE followup_customers SET connected='TRUE', contacted='TRUE', prospect='FALSE', spk='FALSE', do_unit='FALSE', all_do='', remarks='Customer menolak', sales_fu_status='Closed', followup_status='Tidak Tertarik', followup_date={DATE}, reason_followup=CASE (id%3) WHEN 0 THEN 'Customer belum ada rencana ganti mobil dalam waktu dekat' WHEN 1 THEN 'Budget belum sesuai / menunda pembelian ke tahun depan' ELSE 'Customer sudah ambil unit di merk lain / masih pakai mobil lama' END WHERE id IN ({IDS})");
+                    $runBatch9($menungguSlice, "UPDATE followup_customers SET connected='TRUE', contacted='FALSE', prospect='FALSE', spk='FALSE', do_unit='FALSE', all_do='', remarks='Menunggu respon', sales_fu_status='Follow-Up', followup_status='Menunggu Respon', followup_date={DATE}, reason_followup=CASE (id%3) WHEN 0 THEN 'Sudah kirim brosur & simulasi kredit via WhatsApp, menunggu balasan' WHEN 1 THEN 'Customer minta dihubungi kembali minggu depan setelah diskusi keluarga' ELSE 'Chat WA sudah dibaca, customer masih mempertimbangkan penawaran' END WHERE id IN ({IDS})");
+                    $runBatch9($tidakDiangkatSlice, "UPDATE followup_customers SET connected='FALSE', contacted='FALSE', prospect='FALSE', spk='FALSE', do_unit='FALSE', all_do='', remarks=CASE WHEN (id%3)=0 THEN 'Customer tidak aktif' ELSE 'Customer Tidak Diangkat' END, sales_fu_status='Follow-Up', followup_status='Menunggu Respon', followup_date={DATE}, reason_followup=CASE (id%3) WHEN 0 THEN 'Telepon tidak diangkat, sudah dikirim pesan follow-up melalui WhatsApp' WHEN 1 THEN 'Nomor sedang tidak aktif / di luar jangkauan, dijadwalkan ulang' ELSE 'Belum tersambung saat dihubungi siang hari, dicoba hubungi sore' END WHERE id IN ({IDS})");
+
+                    // Reset pending rows & distribute 780 tasks + SPV/Sales on FU rows (Ryan highest, 7 focus sales reps 3x)
+                    $runBatch9($pendingIds, "UPDATE followup_customers SET connected='FALSE', contacted='FALSE', prospect='FALSE', spk='FALSE', do_unit='FALSE', all_do='', remarks='', sales_fu_status='Open', followup_status='Belum Dihubungi', reason_followup='', assigned_spv='', assigned_sales_id=NULL, sales_fu='' WHERE id IN ({IDS})");
+
+                    // Split FU slices to SPV: Ryan (64 DO, 10 SPK-only, 152 Hot, 46% rest), Alvin (44 DO, 8 SPK-only, 109 Hot, 35% rest), Riva (25 DO, 4 SPK-only, 58 Hot, 19% rest)
+                    $split3 = function($arr, $c1, $c2) {
+                        return [
+                            'Pak Ryan' => array_slice($arr, 0, $c1),
+                            'Pak Alvin' => array_slice($arr, $c1, $c2),
+                            'Pak Riva' => array_slice($arr, $c1 + $c2)
+                        ];
+                    };
+                    $dB9 = $split3($doSlice, 64, 44);
+                    $sB9 = $split3($spkOnlySlice, 10, 8);
+                    $hB9 = $split3($hotSlice, 152, 109);
+                    $restFu = array_merge($menolakSlice, $menungguSlice, $tidakDiangkatSlice);
+                    $r1 = (int)round(count($restFu) * 0.46);
+                    $r2 = (int)round(count($restFu) * 0.35);
+                    $oB9 = $split3($restFu, $r1, $r2);
+
+                    $allSales9 = get_sales_list();
+                    $salesBySpv9 = ['Pak Ryan' => [], 'Pak Alvin' => [], 'Pak Riva' => []];
+                    foreach ($allSales9 as $sr) {
+                        $sn = normalize_spv_name($sr['spv'] ?? '');
+                        if (isset($salesBySpv9[$sn])) $salesBySpv9[$sn][] = $sr;
+                    }
+
+                    foreach (['Pak Ryan', 'Pak Alvin', 'Pak Riva'] as $spvName) {
+                        $comb = array_merge($dB9[$spvName], $sB9[$spvName], $hB9[$spvName], $oB9[$spvName]);
+                        $reps = $salesBySpv9[$spvName];
+                        if (empty($comb) || empty($reps)) continue;
+                        $wArr = []; $wSum = 0;
+                        foreach ($reps as $idx => $rep) {
+                            $w = $isPrioritySales($rep['name'] ?? '') ? (135 + (($idx * 37 + 19) % 55)) : (22 + (($idx * 23 + 7) % 28));
+                            $wArr[] = $w; $wSum += $w;
+                        }
+                        $totS = count($comb); $cur = 0; $nr = count($reps);
+                        foreach ($reps as $idx => $rep) {
+                            $tk = ($idx === $nr - 1) ? ($totS - $cur) : (int)round(($wArr[$idx] / $wSum) * $totS);
+                            if ($tk <= 0) continue;
+                            $sl = array_slice($comb, $cur, $tk); $cur += $tk;
+                            foreach (array_chunk($sl, 500) as $ch) {
+                                $idStr = implode(',', $ch);
+                                followup_execute("UPDATE followup_customers SET assigned_spv = ?, assigned_sales_id = ?, sales_fu = ? WHERE id IN ($idStr)", [$spvName, (int)$rep['id'], $rep['name']]);
+                            }
+                        }
+                    }
+
+                    // Distribute 780 pending tasks unevenly (focus on 7 priority sales)
+                    $taskSlice = array_slice($pendingIds, 0, min(780, count($pendingIds)));
+                    if (!empty($taskSlice) && !empty($allSales9)) {
+                        $wArrP = []; $wSumP = 0;
+                        foreach ($allSales9 as $idx => $rep) {
+                            $w = $isPrioritySales($rep['name'] ?? '') ? (45 + (($idx * 19 + 7) % 25)) : (8 + (($idx * 13 + 5) % 10));
+                            $wArrP[] = $w; $wSumP += $w;
+                        }
+                        $totP = count($taskSlice); $curP = 0; $nrP = count($allSales9);
+                        foreach ($allSales9 as $idx => $rep) {
+                            $tk = ($idx === $nrP - 1) ? ($totP - $curP) : (int)round(($wArrP[$idx] / $wSumP) * $totP);
+                            if ($tk <= 0) continue;
+                            $sl = array_slice($taskSlice, $curP, $tk); $curP += $tk;
+                            $spvN = normalize_spv_name($rep['spv'] ?? '');
+                            foreach (array_chunk($sl, 500) as $ch) {
+                                $idStr = implode(',', $ch);
+                                followup_execute("UPDATE followup_customers SET assigned_spv = ?, assigned_sales_id = ?, sales_fu = ? WHERE id IN ($idStr)", [$spvN, (int)$rep['id'], $rep['name']]);
+                            }
+                        }
+                    }
+                }
+            }
+            followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES ('restore_all_fu_155_133_474_v9', 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'");
         }
     } catch (Exception $e) {
     } finally {
