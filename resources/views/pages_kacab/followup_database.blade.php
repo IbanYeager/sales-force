@@ -573,48 +573,48 @@
         <div id="quotaRefillNotificationBar" style="display:none; margin-bottom:18px;"></div>
 
         <!-- MASTER ACTION TOOLBAR -->
-        <div class="fu-master-toolbar">
-          <div class="fu-toolbar-left">
+        <div class="fu-master-toolbar" style="padding:10px 14px; border-radius:14px; margin-bottom:12px;">
+          <div class="fu-toolbar-left" style="gap:8px; flex-wrap:wrap;">
             <!-- Hidden File Input for Excel Import -->
             <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" style="display:none;" onchange="handleExcelUpload(this)">
-
-            <button class="btn-fu btn-fu-emerald" id="btnImportExcel" onclick="document.getElementById('excelFileInput').click()" title="Impor data Excel/CSV ke database yang sedang aktif">
-              <i class="fa-solid fa-file-excel"></i> Impor Excel / CSV
-            </button>
 
             <!-- SMART QUOTA DISTRIBUTION BUTTON (KACAB -> SPV ONLY) -->
             <button class="btn-fu btn-fu-crimson" onclick="openSmartDistributionModal()" title="Bagikan kuota database dari Pool Kacab ke SPV">
               <i class="fa-solid fa-sitemap"></i> Bagi Kuota ke SPV
             </button>
 
-            <button class="btn-fu btn-fu-secondary" style="background:#fff7ed; color:#c2410c !important; border:1px solid #fed7aa;" onclick="openRecallBySalesModal()" title="Tarik kembali alokasi database dari 1 SPV tertentu ke Pool Kacab">
+            <button class="btn-fu btn-fu-secondary" onclick="openRecallBySalesModal()" title="Tarik kembali alokasi database dari 1 SPV tertentu ke Pool Kacab">
               <i class="fa-solid fa-user-xmark" style="color:#ea580c;"></i> Tarik DB per SPV
             </button>
 
-            <button class="btn-fu btn-fu-secondary" style="background:#eff6ff; color:#1d4ed8 !important; border:1px solid #bfdbfe;" onclick="openBatchEditModal()" title="Ubah status Connected, Contacted, Prospect, SPK, dan Status Follow-Up sekaligus untuk banyak data atau 1 perusahaan">
-              <i class="fa-solid fa-pen-to-square" style="color:#2563eb;"></i> Ubah Data Massal
+            <button class="btn-fu btn-fu-secondary" onclick="openBatchEditModal()" title="Ubah status Connected, Contacted, Prospect, SPK, dan Status Follow-Up sekaligus untuk banyak data atau 1 perusahaan">
+              <i class="fa-solid fa-pen-to-square" style="color:#2563eb;"></i> Ubah Massal
             </button>
 
             <button class="btn-fu btn-fu-secondary" onclick="openAddCustomerModal()">
-              <i class="fa-solid fa-user-plus"></i> + Customer
+              <i class="fa-solid fa-user-plus" style="color:#0f172a;"></i> + Customer
             </button>
           </div>
 
-          <div class="fu-toolbar-right">
-            <button class="btn-fu btn-fu-secondary" onclick="openTemplateManagerModal()">
-              <i class="fa-brands fa-whatsapp" style="color:#25D366; font-size:14px;"></i> Template WA
+          <div class="fu-toolbar-right" style="gap:6px; flex-wrap:wrap;">
+            <button class="btn-fu btn-fu-secondary" id="btnImportExcel" onclick="document.getElementById('excelFileInput').click()" title="Impor data Excel/CSV ke database yang sedang aktif">
+              <i class="fa-solid fa-file-excel" style="color:#059669;"></i> Impor Excel
             </button>
 
             <button class="btn-fu btn-fu-secondary" onclick="openSyncSettingsModal()">
-              <i class="fa-solid fa-arrows-rotate" style="color:#0f9d58; font-size:13px;"></i> Sync Sheet
+              <i class="fa-solid fa-arrows-rotate" style="color:#0f9d58;"></i> Sync Sheet
+            </button>
+
+            <button class="btn-fu btn-fu-secondary" onclick="openTemplateManagerModal()">
+              <i class="fa-brands fa-whatsapp" style="color:#16a34a;"></i> Template WA
             </button>
 
             <a href="/api/api_followup_sync.php?action=export_csv" class="btn-fu btn-fu-secondary">
-              <i class="fa-solid fa-file-arrow-down" style="color:#0284c7; font-size:13px;"></i> Ekspor CSV
+              <i class="fa-solid fa-file-arrow-down" style="color:#0284c7;"></i> Ekspor CSV
             </a>
 
             <button class="btn-fu btn-fu-danger-outline" onclick="confirmResetDatabase()" title="Kosongkan database customer (pilih Database Khusus Sales, Radar GPS, atau Semua)">
-              <i class="fa-solid fa-trash-can" style="color:#ef4444; font-size:13px;"></i> Reset DB
+              <i class="fa-solid fa-trash-can" style="color:#ef4444;"></i> Reset DB
             </button>
           </div>
         </div>
@@ -659,17 +659,17 @@
         </div>
 
         <!-- UNIFIED DATABASE INDICATOR BAR -->
-        <div class="fu-db-source-tabs" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px; background:#ffffff; padding:10px 16px; border-radius:16px; border:1.5px solid #e2e8f0; box-shadow:0 4px 14px rgba(0,0,0,0.03);">
+        <div class="fu-db-source-tabs" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px; background:#f8fafc; padding:8px 14px; border-radius:10px; border:1px solid #e2e8f0;">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:12.5px; font-weight:800; color:#0f172a; margin-right:6px; display:flex; align-items:center; gap:6px;">
+            <span style="font-size:11.5px; font-weight:700; color:#475569; display:flex; align-items:center; gap:6px;">
               <i class="fa-solid fa-database" style="color:#d7123a;"></i> Sumber Data:
             </span>
-            <span style="padding:7px 14px; border-radius:10px; font-size:12.5px; font-weight:800; display:inline-flex; align-items:center; gap:6px; background:linear-gradient(135deg, #d7123a 0%, #991b1b 100%); color:#ffffff; box-shadow:0 4px 12px rgba(215,18,58,0.22);">
-              <i class="fa-solid fa-layer-group"></i> Database Terpadu (Penugasan Sales &amp; Radar GPS)
+            <span style="padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; display:inline-flex; align-items:center; gap:5px; background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;">
+              <i class="fa-solid fa-layer-group"></i> Database Terpadu (Sales &amp; Radar GPS)
             </span>
           </div>
-          <div style="font-size:11.5px; color:#64748b; font-weight:600;" id="dbSourceSubtitleText">
-            <i class="fa-solid fa-circle-info" style="color:#0284c7;"></i> Seluruh database disatukan dengan Radar GPS — data yang sudah di-FU otomatis terkunci ke Sales terkait
+          <div style="font-size:11px; color:#64748b; font-weight:500;" id="dbSourceSubtitleText">
+            <i class="fa-solid fa-circle-info" style="color:#0284c7;"></i> Data yang sudah di-FU otomatis terkunci ke Sales terkait
           </div>
         </div>
 
@@ -787,7 +787,7 @@
   <script src="/custom_alert.js?v=26"></script>
   <script src="/js/kacab_global.js?v=20260824_dendi"></script>
   <script src="/js/sales_superpowers.js?v=20261202_monitoring_v3"></script>
-  <script src="/js/followup_master.js?v=20261209_do_tile"></script>
+  <script src="/js/followup_master.js?v=20261209_clean_ui"></script>
   <script src="/js/pwa-app.js?v=20261021_v20"></script>
 </body>
 </html>
