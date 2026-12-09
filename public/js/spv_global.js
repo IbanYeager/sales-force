@@ -239,8 +239,8 @@ function initSpvSidebarNav(sidebar) {
             {
                 title: 'Database & Stok Unit',
                 icon: 'fa-solid fa-database',
-                ids: ['navFollowup', 'navInventory', 'navKelola'],
-                hrefs: ['followup_database', 'inventory', 'kelola_data']
+                ids: ['navFollowup', 'navInventory'],
+                hrefs: ['followup_database', 'inventory']
             },
             {
                 title: 'Polreg & Wilayah Pameran',

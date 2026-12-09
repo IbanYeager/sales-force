@@ -119,7 +119,6 @@
                 <p class="sidebar-nav-label"><i class="fa-solid fa-database"></i> Database &amp; Stok Unit</p>
                 ${navLinkKacab('pages_kacab/followup_database.html', 'fa-solid fa-bullhorn', 'Database Follow-Up (CRM)')}
                 ${navLinkKacab('pages_kacab/inventory.html', 'fa-solid fa-warehouse', 'Live Stok Unit')}
-                ${navLinkKacab('pages_kacab/kelola_data.html', 'fa-solid fa-database', 'Kelola Master Data')}
 
                 <p class="sidebar-nav-label"><i class="fa-solid fa-map"></i> Polreg &amp; Wilayah Pameran</p>
                 ${navLinkKacab('pages_kacab/polreg.html', 'fa-solid fa-map', 'Peta Polreg &amp; Market Share')}
@@ -196,7 +195,6 @@
                 <p class="sidebar-nav-label"><i class="fa-solid fa-database"></i> Database &amp; Stok Unit</p>
                 ${navLinkSPV('pages_spv/followup_database.html', 'fa-solid fa-bullhorn', 'Database Follow-Up (CRM)')}
                 ${navLinkSPV('pages_spv/inventory.html', 'fa-solid fa-warehouse', 'Live Stok Unit')}
-                ${navLinkSPV('pages_spv/kelola_data.html', 'fa-solid fa-database', 'Kelola Master Data')}
 
                 <p class="sidebar-nav-label"><i class="fa-solid fa-map"></i> Polreg &amp; Wilayah Pameran</p>
                 ${navLinkSPV('pages_spv/polreg.html', 'fa-solid fa-map', 'Peta Polreg &amp; Market Share')}
