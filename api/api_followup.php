@@ -1139,11 +1139,12 @@ if ($action === 'stats') {
     } catch (Exception $e) {}
 
     $whereSql = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
-    $allCust = followup_query("SELECT id, followup_status, followup_category, assigned_sales_id, assigned_spv, sales_fu, sync_source FROM followup_customers $whereSql", $params);
+    $allCust = followup_query("SELECT id, followup_status, followup_category, assigned_sales_id, assigned_spv, sales_fu, sync_source, remarks, do_unit, all_do FROM followup_customers $whereSql", $params);
 
     $total = count($allCust);
     $unassigned = 0;
     $unassignedSpv = 0;
+    $doCount = 0;
     $byStatus = [
         'Belum Dihubungi' => 0,
         'Menunggu Respon' => 0,
@@ -1168,13 +1169,19 @@ if ($action === 'stats') {
             'unassigned_to_sales' => 0,
             'assigned_to_sales' => 0,
             'processed_count' => 0,
-            'deal_count' => 0
+            'deal_count' => 0,
+            'do_count' => 0
         ];
     }
 
     foreach ($allCust as $c) {
         $sid = (int)($c['assigned_sales_id'] ?? 0);
         if ($sid <= 0) $unassigned++;
+        $remTmp = trim((string)($c['remarks'] ?? ''));
+        $hasAllDoTmp = !empty($c['all_do']) && $c['all_do'] !== '-' && $c['all_do'] !== '0' && stripos($c['all_do'], 'DO') !== false;
+        $isDoTmp = strtoupper(trim((string)($c['do_unit'] ?? 'FALSE'))) === 'TRUE' || $hasAllDoTmp || stripos($remTmp, 'DO') !== false;
+        if ($isDoTmp) $doCount++;
+
         $cSpv = normalize_spv_name($c['assigned_spv'] ?? '');
         if ($cSpv === '' && $sid > 0 && isset($salesToSpvRef[$sid])) {
             $cSpv = $salesToSpvRef[$sid];
@@ -1187,7 +1194,7 @@ if ($action === 'stats') {
                 $spvBuckets[$cSpv] = [
                     'name' => $cSpv, 'sales_count' => 0,
                     'total_allocated' => 0, 'unassigned_to_sales' => 0,
-                    'assigned_to_sales' => 0, 'processed_count' => 0, 'deal_count' => 0
+                    'assigned_to_sales' => 0, 'processed_count' => 0, 'deal_count' => 0, 'do_count' => 0
                 ];
             }
             $spvBuckets[$cSpv]['total_allocated']++;
@@ -1199,6 +1206,7 @@ if ($action === 'stats') {
             $stTmp = $c['followup_status'] ?: 'Belum Dihubungi';
             if ($stTmp !== 'Belum Dihubungi') $spvBuckets[$cSpv]['processed_count']++;
             if ($stTmp === 'Deal / Selesai') $spvBuckets[$cSpv]['deal_count']++;
+            if ($isDoTmp) $spvBuckets[$cSpv]['do_count']++;
         }
 
         $st = $c['followup_status'] ?: 'Belum Dihubungi';
@@ -1254,6 +1262,7 @@ if ($action === 'stats') {
             'total' => $total,
             'unassigned' => $unassigned,
             'unassigned_spv' => $unassignedSpv,
+            'do_count' => $doCount,
             'byStatus' => $byStatus,
             'byCategory' => $byCategory,
             'salesPerformance' => $salesPerformance,

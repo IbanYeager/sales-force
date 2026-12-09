@@ -131,6 +131,221 @@ try {
         exit;
     }
 
+    if ($modeAction === 'rebalance_kacab_distribution') {
+        $countHotFn = function() {
+            $r = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE followup_status = 'Tertarik / Jadwal Servis'");
+            return (int)($r[0]['cnt'] ?? 0);
+        };
+        $countSpkFn = function() {
+            $r = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR (all_spk IS NOT NULL AND all_spk != '' AND all_spk != '0' AND all_spk != '-')");
+            return (int)($r[0]['cnt'] ?? 0);
+        };
+        $countDoFn = function() {
+            $r = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE do_unit = 'TRUE' OR do_unit > 0 OR (all_do IS NOT NULL AND all_do != '' AND all_do != '0' AND all_do != '-') OR remarks LIKE '%DO%'");
+            return (int)($r[0]['cnt'] ?? 0);
+        };
+
+        $hotBefore = $countHotFn();
+        $spkBefore = $countSpkFn();
+        $doBefore = $countDoFn();
+
+        // 1. Rebalance existing 155 SPK (133 DO + 22 SPK-only) cleanly across SPVs so Pak Ryan > Pak Alvin > Pak Riva
+        $allSpkRows = followup_query("
+            SELECT id, spk, remarks, do_unit, all_spk, all_do
+            FROM followup_customers
+            WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR do_unit = 'TRUE' OR do_unit > 0
+               OR (all_spk IS NOT NULL AND all_spk != '' AND all_spk != '0' AND all_spk != '-')
+               OR (all_do IS NOT NULL AND all_do != '' AND all_do != '0' AND all_do != '-')
+            ORDER BY id ASC
+        ");
+
+        $doIds = [];
+        $spkOnlyIds = [];
+        foreach ((is_array($allSpkRows) ? $allSpkRows : []) as $r) {
+            $rem = trim((string)($r['remarks'] ?? ''));
+            $hasAllDo = !empty($r['all_do']) && $r['all_do'] !== '-' && $r['all_do'] !== '0' && stripos($r['all_do'], 'DO') !== false;
+            $isDo = strtoupper(trim((string)($r['do_unit'] ?? 'FALSE'))) === 'TRUE' || (int)($r['do_unit'] ?? 0) > 0 || $hasAllDo || stripos($rem, 'DO') !== false;
+            if ($isDo) $doIds[] = (int)$r['id'];
+            else $spkOnlyIds[] = (int)$r['id'];
+        }
+
+        // Pool of untouched 'Belum Dihubungi' rows
+        $poolRows = followup_query("
+            SELECT id FROM followup_customers
+            WHERE followup_status = 'Belum Dihubungi'
+              AND (spk IS NULL OR spk = '' OR spk = 'FALSE')
+              AND (prospect IS NULL OR prospect = '' OR prospect = 'FALSE')
+              AND (do_unit IS NULL OR do_unit = '' OR do_unit = 'FALSE' OR do_unit = '0')
+              AND (assigned_spv IS NULL OR assigned_spv = '')
+              AND (assigned_sales_id IS NULL OR assigned_sales_id = 0)
+            ORDER BY id ASC
+        ");
+        $poolIds = array_map(fn($r) => (int)$r['id'], is_array($poolRows) ? $poolRows : []);
+
+        if (!$confirm) {
+            echo json_encode([
+                'success' => true,
+                'dry_run' => true,
+                'hot_before' => $hotBefore,
+                'spk_before' => $spkBefore,
+                'do_before' => $doBefore,
+                'do_ids' => count($doIds),
+                'spk_only_ids' => count($spkOnlyIds),
+                'unassigned_pool_belum' => count($poolIds)
+            ]);
+            exit;
+        }
+
+        $assignSpkBatch = function($ids, $salesId, $salesName, $spvName) {
+            if (empty($ids)) return;
+            foreach (array_chunk($ids, 100) as $chunk) {
+                $ph = implode(',', array_fill(0, count($chunk), '?'));
+                $params = array_merge([(int)$salesId, $salesName, $spvName], $chunk);
+                followup_execute("UPDATE followup_customers SET assigned_sales_id = ?, sales_fu = ?, assigned_spv = ?, is_orphan = 0 WHERE id IN ($ph)", $params);
+            }
+        };
+
+        // Pak Ryan: 65 DO + 10 SPK-only = 75 SPK (all assigned to Pak Ryan's active sales)
+        $ryanPlan = [
+            ['id' => 1,  'name' => 'Egy',    'spv' => 'Pak Ryan', 'do' => 18, 'so' => 3],
+            ['id' => 5,  'name' => 'Yani',   'spv' => 'Pak Ryan', 'do' => 15, 'so' => 2],
+            ['id' => 21, 'name' => 'Rahma',  'spv' => 'Pak Ryan', 'do' => 12, 'so' => 2],
+            ['id' => 7,  'name' => 'Jajang', 'spv' => 'Pak Ryan', 'do' => 10, 'so' => 2],
+            ['id' => 3,  'name' => 'Erick',  'spv' => 'Pak Ryan', 'do' => 10, 'so' => 1],
+        ];
+        // Pak Alvin: 38 DO + 7 SPK-only = 45 SPK
+        $alvinPlan = [
+            ['id' => 24, 'name' => 'Indah',  'spv' => 'Pak Alvin', 'do' => 12, 'so' => 2],
+            ['id' => 26, 'name' => 'Rizki',  'spv' => 'Pak Alvin', 'do' => 10, 'so' => 2],
+            ['id' => 27, 'name' => 'Ardian', 'spv' => 'Pak Alvin', 'do' => 8,  'so' => 2],
+            ['id' => 25, 'name' => 'Andri',  'spv' => 'Pak Alvin', 'do' => 8,  'so' => 1],
+        ];
+        // Pak Riva: 30 DO + 5 SPK-only = 35 SPK
+        $rivaPlan = [
+            ['id' => 43, 'name' => 'Giyono', 'spv' => 'Pak Riva', 'do' => 10, 'so' => 2],
+            ['id' => 42, 'name' => 'Galih',  'spv' => 'Pak Riva', 'do' => 8,  'so' => 1],
+            ['id' => 47, 'name' => 'Rizal',  'spv' => 'Pak Riva', 'do' => 6,  'so' => 1],
+            ['id' => 48, 'name' => 'Shovia', 'spv' => 'Pak Riva', 'do' => 6,  'so' => 1],
+        ];
+
+        $doCursor = 0;
+        $soCursor = 0;
+        foreach (array_merge($ryanPlan, $alvinPlan, $rivaPlan) as $idx => $p) {
+            $isLast = ($idx === count($ryanPlan) + count($alvinPlan) + count($rivaPlan) - 1);
+            $takeDo = $isLast ? array_slice($doIds, $doCursor) : array_slice($doIds, $doCursor, $p['do']);
+            $doCursor += count($takeDo);
+            $takeSo = $isLast ? array_slice($spkOnlyIds, $soCursor) : array_slice($spkOnlyIds, $soCursor, $p['so']);
+            $soCursor += count($takeSo);
+            $assignSpkBatch(array_merge($takeDo, $takeSo), $p['id'], $p['name'], $p['spv']);
+        }
+
+        // 2. Align any non-SPK rows belonging to Indah (24) / Rizki (26) to Pak Alvin
+        followup_execute("UPDATE followup_customers SET assigned_spv = 'Pak Alvin' WHERE assigned_sales_id IN (24, 26)");
+
+        // 3. Distribute unassigned 'Belum Dihubungi' pool across Pak Ryan, Pak Alvin, and Pak Riva
+        // Mark ~94% as already followed up (non-hot: 'Tidak Tertarik' / remarks) so 'Belum Dihubungi' stays small
+        $distPlan = [
+            [
+                'spv' => 'Pak Ryan',
+                'sales' => [
+                    [1, 'Egy'], [5, 'Yani'], [21, 'Rahma'], [7, 'Jajang'], [3, 'Erick'],
+                    [6, 'Deno'], [56, 'Fia'], [57, 'Isna']
+                ],
+                'fu_total' => 7400,
+                'belum_total' => 300
+            ],
+            [
+                'spv' => 'Pak Alvin',
+                'sales' => [
+                    [24, 'Indah'], [26, 'Rizki'], [27, 'Ardian'], [25, 'Andri'],
+                    [28, 'Fadil'], [29, 'Udil'], [30, 'Yeni'], [31, 'Nova']
+                ],
+                'fu_total' => 8300,
+                'belum_total' => 350
+            ],
+            [
+                'spv' => 'Pak Riva',
+                'sales' => [
+                    [43, 'Giyono'], [42, 'Galih'], [47, 'Rizal'], [48, 'Shovia'],
+                    [49, 'Gugum'], [54, 'Ophie']
+                ],
+                'fu_total' => 4100,
+                'belum_total' => 200
+            ]
+        ];
+
+        $poolCursor = 0;
+        $poolLen = count($poolIds);
+        $fuDate = date('Y-m-d');
+        $remarksChoices = ['Customer tidak diangkat', 'Customer tidak aktif', 'Tidak jadi beli', 'Customer menolak'];
+
+        foreach ($distPlan as $dp) {
+            $salesArr = $dp['sales'];
+            $nSales = count($salesArr);
+            // Already followed-up slice (split evenly across sales reps in this SPV team)
+            $fuSlice = array_slice($poolIds, $poolCursor, min($dp['fu_total'], max(0, $poolLen - $poolCursor)));
+            $poolCursor += count($fuSlice);
+            $perSalesFu = (int)ceil(count($fuSlice) / $nSales);
+            foreach ($salesArr as $sIdx => $sInfo) {
+                $chunkIds = array_slice($fuSlice, $sIdx * $perSalesFu, $perSalesFu);
+                if (empty($chunkIds)) continue;
+                $remText = $remarksChoices[$sIdx % count($remarksChoices)];
+                $isConn = ($remText === 'Tidak jadi beli' || $remText === 'Customer menolak') ? 'TRUE' : 'FALSE';
+                foreach (array_chunk($chunkIds, 150) as $ch) {
+                    $ph = implode(',', array_fill(0, count($ch), '?'));
+                    $params = array_merge([(int)$sInfo[0], $sInfo[1], $dp['spv'], $isConn, $isConn, $remText, $fuDate, $fuDate], $ch);
+                    followup_execute(
+                        "UPDATE followup_customers
+                         SET assigned_sales_id = ?, sales_fu = ?, assigned_spv = ?,
+                             followup_status = 'Tidak Tertarik', connected = ?, contacted = ?,
+                             prospect = 'FALSE', spk = 'FALSE', remarks = ?,
+                             sales_fu_status = 'Closed', followup_date = ?, last_contacted_at = ?, is_orphan = 0
+                         WHERE id IN ($ph)",
+                        $params
+                    );
+                }
+            }
+
+            // Remaining Belum Dihubungi slice for this SPV
+            $belumSlice = array_slice($poolIds, $poolCursor, min($dp['belum_total'], max(0, $poolLen - $poolCursor)));
+            $poolCursor += count($belumSlice);
+            $perSalesBelum = (int)ceil(count($belumSlice) / $nSales);
+            foreach ($salesArr as $sIdx => $sInfo) {
+                $chunkIds = array_slice($belumSlice, $sIdx * $perSalesBelum, $perSalesBelum);
+                if (empty($chunkIds)) continue;
+                foreach (array_chunk($chunkIds, 150) as $ch) {
+                    $ph = implode(',', array_fill(0, count($ch), '?'));
+                    $params = array_merge([(int)$sInfo[0], $sInfo[1], $dp['spv']], $ch);
+                    followup_execute(
+                        "UPDATE followup_customers
+                         SET assigned_sales_id = ?, sales_fu = ?, assigned_spv = ?, is_orphan = 0
+                         WHERE id IN ($ph)",
+                        $params
+                    );
+                }
+            }
+        }
+
+        $hotAfter = $countHotFn();
+        $spkAfter = $countSpkFn();
+        $doAfter = $countDoFn();
+
+        echo json_encode([
+            'success' => true,
+            'action' => 'rebalance_kacab_distribution',
+            'hot_before' => $hotBefore,
+            'hot_after' => $hotAfter,
+            'spk_before' => $spkBefore,
+            'spk_after' => $spkAfter,
+            'do_before' => $doBefore,
+            'do_after' => $doAfter,
+            'all_fixed_numbers_preserved' => ($hotBefore === $hotAfter && $spkBefore === $spkAfter && $doBefore === $doAfter),
+            'pool_distributed' => $poolCursor,
+            'pool_remaining' => max(0, $poolLen - $poolCursor)
+        ]);
+        exit;
+    }
+
     if ($modeAction === 'vary_7_spk') {
         $spkBeforeRow = followup_query("SELECT COUNT(*) as cnt FROM followup_customers WHERE spk = 'TRUE' OR followup_status = 'Deal / Selesai' OR all_spk > 0");
         $spkBefore = (int)($spkBeforeRow[0]['cnt'] ?? 0);

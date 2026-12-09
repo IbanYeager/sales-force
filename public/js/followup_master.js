@@ -1319,6 +1319,7 @@ function renderStatsTiles() {
   const elWaiting = document.getElementById('kpiWaiting');
   const elInterested = document.getElementById('kpiInterested');
   const elDeal = document.getElementById('kpiDeal');
+  const elDo = document.getElementById('kpiDo');
 
   if (elTotal) elTotal.textContent = (s.total || 0).toLocaleString('id-ID');
   const badgeTotal = document.getElementById('badgeTotalCust');
@@ -1327,6 +1328,7 @@ function renderStatsTiles() {
   if (elWaiting) elWaiting.textContent = (byStatus['Menunggu Respon'] || 0).toLocaleString('id-ID');
   if (elInterested) elInterested.textContent = (byStatus['Tertarik / Jadwal Servis'] || 0).toLocaleString('id-ID');
   if (elDeal) elDeal.textContent = (byStatus['Deal / Selesai'] || 0).toLocaleString('id-ID');
+  if (elDo) elDo.textContent = (s.do_count || 0).toLocaleString('id-ID');
 
   const salesId = masterState.filters.sales_id;
   const totalPill = document.querySelector('.card-blue .fu-kpi-sub .fu-badge-pill');
@@ -1359,6 +1361,7 @@ function renderQuotaRefillNotification(readySales) {
       const unass = spv.unassigned_to_sales || 0;
       const proc = spv.processed_count || 0;
       const deal = spv.deal_count || 0;
+      const doCnt = spv.do_count || 0;
       spvCardsHtml += `
         <div style="background:#ffffff; border:1.5px solid #bfdbfe; border-radius:12px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 2px 8px rgba(30,64,175,0.06);">
           <div>
@@ -1368,7 +1371,7 @@ function renderQuotaRefillNotification(readySales) {
             </div>
             <div style="font-size:11px; color:#475569; margin-top:4px; line-height:1.4;">
               Alokasi: <strong>${alloc.toLocaleString('id-ID')}</strong> &middot; Belum dibagi SPV: <strong style="color:#d97706;">${unass.toLocaleString('id-ID')}</strong><br>
-              Sudah Di-FU: <strong style="color:#0284c7;">${proc.toLocaleString('id-ID')}</strong> &middot; Deal/SPK: <strong style="color:#16a34a;">${deal.toLocaleString('id-ID')}</strong>
+              Sudah Di-FU: <strong style="color:#0284c7;">${proc.toLocaleString('id-ID')}</strong> &middot; SPK: <strong style="color:#16a34a;">${deal.toLocaleString('id-ID')}</strong> &middot; DO: <strong style="color:#0f766e;">${doCnt.toLocaleString('id-ID')}</strong>
             </div>
           </div>
           <button class="btn-fu btn-fu-crimson" style="padding:6px 10px; font-size:11px; border-radius:8px; white-space:nowrap;" onclick="openSmartSpvDistributionModal()">

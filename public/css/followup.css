@@ -838,14 +838,14 @@ tr.card-just-followed-up td {
 /* --- KPI GRID FOR MASTER SPV & KACAB (LUXURY EXECUTIVE CARDS) --- */
 .kpi-grid-5 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
   gap: 12px;
   margin-bottom: 22px;
 }
 
 @media (max-width: 1366px) {
   .kpi-grid-5 {
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   }
 }
 
@@ -908,6 +908,10 @@ tr.card-just-followed-up td {
 .kpi-grid-5 .kpi-card.card-emerald::before,
 .fu-kpi-card.card-emerald::before {
   background: linear-gradient(90deg, #10b981, #34d399);
+}
+.kpi-grid-5 .kpi-card.card-teal::before,
+.fu-kpi-card.card-teal::before {
+  background: linear-gradient(90deg, #0d9488, #2dd4bf);
 }
 
 .kpi-grid-5 .kpi-card:hover,

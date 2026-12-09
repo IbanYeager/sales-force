@@ -544,14 +544,27 @@
 
           <div class="kpi-card card-emerald">
             <div class="fu-kpi-head">
-              <span class="fu-kpi-lbl">Deal / Selesai</span>
+              <span class="fu-kpi-lbl">Deal / Selesai (SPK)</span>
               <div class="fu-kpi-icon-wrap fu-kpi-icon-emerald">
                 <i class="fa-solid fa-circle-check"></i>
               </div>
             </div>
             <div class="fu-kpi-val" id="kpiDeal">0</div>
             <div class="fu-kpi-sub">
-              <span class="fu-badge-pill pill-emerald"><i class="fa-solid fa-trophy"></i> Closing Selesai</span>
+              <span class="fu-badge-pill pill-emerald"><i class="fa-solid fa-trophy"></i> Closing SPK</span>
+            </div>
+          </div>
+
+          <div class="kpi-card card-teal">
+            <div class="fu-kpi-head">
+              <span class="fu-kpi-lbl">Hasil DO (Delivery)</span>
+              <div class="fu-kpi-icon-wrap" style="background:linear-gradient(135deg,#0d9488,#14b8a6); color:#ffffff; box-shadow:0 6px 14px rgba(13,148,136,0.28);">
+                <i class="fa-solid fa-car-side"></i>
+              </div>
+            </div>
+            <div class="fu-kpi-val" id="kpiDo">0</div>
+            <div class="fu-kpi-sub">
+              <span class="fu-badge-pill" style="background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4;"><i class="fa-solid fa-truck-fast"></i> Unit Terkirim (DO)</span>
             </div>
           </div>
         </div>
@@ -774,7 +787,7 @@
   <script src="/custom_alert.js?v=26"></script>
   <script src="/js/kacab_global.js?v=20260824_dendi"></script>
   <script src="/js/sales_superpowers.js?v=20261202_monitoring_v3"></script>
-  <script src="/js/followup_master.js?v=20261203_daily_target"></script>
+  <script src="/js/followup_master.js?v=20261209_do_tile"></script>
   <script src="/js/pwa-app.js?v=20261021_v20"></script>
 </body>
 </html>
