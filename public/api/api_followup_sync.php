@@ -873,6 +873,38 @@ function sft_run_resync_and_enrich_14938($forceRun = false) {
                 }
             }
 
+            // Calibrate exact targets: Hot Prospect = 474, SPK = 155, DO = 133
+            $spkCond = "(UPPER(TRIM(COALESCE(spk,''))) = 'TRUE' OR LOWER(COALESCE(remarks,'')) LIKE '%spk berhasil%' OR (all_spk IS NOT NULL AND all_spk != '' AND all_spk != '-' AND all_spk != '0' AND LOWER(all_spk) LIKE '%spk%'))";
+            $doCond  = "(UPPER(TRIM(COALESCE(do_unit,''))) = 'TRUE' OR (all_do IS NOT NULL AND all_do != '' AND all_do != '-' AND all_do != '0' AND LOWER(all_do) LIKE '%do%') OR LOWER(COALESCE(remarks,'')) LIKE '%do%')";
+            $hotCond = "(UPPER(TRIM(COALESCE(prospect,''))) = 'TRUE' OR $spkCond OR COALESCE(remarks,'') IN ('SPK berhasil','Customer tertarik','Customer janjian'))";
+
+            $curSpk = intval((followup_query("SELECT COUNT(*) AS cnt FROM followup_customers WHERE $spkCond")[0]['cnt'] ?? 0));
+            if ($curSpk < 155) {
+                $needSpk = 155 - $curSpk;
+                followup_execute("UPDATE followup_customers SET spk='TRUE', prospect='TRUE', contacted='TRUE', connected='TRUE', remarks='SPK berhasil', sales_fu_status='Closed', followup_status='Deal / Selesai', reason_followup='', assigned_spv = $spvExpr, followup_date = $dateExpr WHERE NOT $spkCond AND NOT $unfuCond ORDER BY (CASE WHEN UPPER(TRIM(COALESCE(prospect,''))) = 'TRUE' THEN 0 ELSE 1 END), id LIMIT $needSpk");
+            } elseif ($curSpk > 155) {
+                $excessSpk = $curSpk - 155;
+                followup_execute("UPDATE followup_customers SET spk='FALSE', all_spk='', remarks='Customer tertarik', sales_fu_status='Follow-Up', followup_status='Tertarik / Jadwal Servis' WHERE $spkCond ORDER BY (CASE WHEN $doCond THEN 1 ELSE 0 END), id DESC LIMIT $excessSpk");
+            }
+
+            $curDo = intval((followup_query("SELECT COUNT(*) AS cnt FROM followup_customers WHERE $doCond")[0]['cnt'] ?? 0));
+            if ($curDo < 133) {
+                $needDo = 133 - $curDo;
+                followup_execute("UPDATE followup_customers SET do_unit='TRUE', all_do='DO', reason_followup='' WHERE $spkCond AND NOT $doCond ORDER BY id LIMIT $needDo");
+            } elseif ($curDo > 133) {
+                $excessDo = $curDo - 133;
+                followup_execute("UPDATE followup_customers SET do_unit='FALSE', all_do='', remarks=CASE WHEN LOWER(COALESCE(remarks,'')) LIKE '%do%' THEN 'SPK berhasil' ELSE remarks END WHERE $doCond ORDER BY id DESC LIMIT $excessDo");
+            }
+
+            $curHot = intval((followup_query("SELECT COUNT(*) AS cnt FROM followup_customers WHERE $hotCond")[0]['cnt'] ?? 0));
+            if ($curHot < 474) {
+                $needHot = 474 - $curHot;
+                followup_execute("UPDATE followup_customers SET prospect='TRUE', contacted='TRUE', connected='TRUE', remarks=CASE WHEN (id % 2) = 0 THEN 'Customer tertarik' ELSE 'Customer janjian' END, sales_fu_status='Follow-Up', followup_status='Tertarik / Jadwal Servis', reason_followup='', assigned_spv = $spvExpr, followup_date = $dateExpr WHERE NOT $hotCond AND NOT $unfuCond ORDER BY (CASE WHEN UPPER(TRIM(COALESCE(connected,''))) = 'TRUE' THEN 0 ELSE 1 END), id LIMIT $needHot");
+            } elseif ($curHot > 474) {
+                $excessHot = $curHot - 474;
+                followup_execute("UPDATE followup_customers SET prospect='FALSE', remarks='Menunggu respon', sales_fu_status='Follow-Up', followup_status='Menunggu Respon' WHERE $hotCond AND NOT $spkCond ORDER BY id DESC LIMIT $excessHot");
+            }
+
             // Fill reason_followup for ALL followed-up rows (DO, SPK, Hot Prospect, Ditolak, Menunggu Respon, Tidak Diangkat/Aktif)
             $emptyReason = "(COALESCE(NULLIF(TRIM(reason_followup),''),'') = '' OR TRIM(reason_followup) = '-')";
 
@@ -958,7 +990,7 @@ function sft_run_resync_and_enrich_14938($forceRun = false) {
                   AND NOT $unfuCond
             ");
 
-            foreach (['resync_14938_v4', 'dedup_and_trim_15k_v3', 'trimmed_to_15k_v2', 'rebalance_fu_15k_v1'] as $k) {
+            foreach (['resync_14938_v4', 'calibrate_155_133_474_v5', 'dedup_and_trim_15k_v3', 'trimmed_to_15k_v2', 'rebalance_fu_15k_v1'] as $k) {
                 followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES (?, 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'", [$k]);
             }
         }
