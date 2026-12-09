@@ -9,7 +9,7 @@
         const link = document.createElement('link');
         link.id = 'officialAppThemeCss';
         link.rel = 'stylesheet';
-        link.href = (isSubDir ? '../' : '') + 'css/official_app_theme.css?v=20261209_v4';
+        link.href = (isSubDir ? '../' : '') + 'css/official_app_theme.css?v=20261209_v5';
         document.head.appendChild(link);
     }
 
