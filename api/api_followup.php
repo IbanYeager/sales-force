@@ -641,6 +641,57 @@ if ($action === 'customers') {
 }
 
 // -------------------------------------------------------------
+// ROUTE: GET /api_followup.php?action=export_csv
+// Export trimmed followup_customers database as UTF-8 CSV for Google Spreadsheet import
+// -------------------------------------------------------------
+if ($action === 'export_csv') {
+    $spvFilter = isset($_GET['spv']) ? trim((string)$_GET['spv']) : '';
+    $filename = 'database_followup_15k.csv';
+    $where = "WHERE 1=1";
+    if ($spvFilter !== '' && strtolower($spvFilter) !== 'all') {
+        $normSpv = function_exists('normalize_spv_name') ? normalize_spv_name($spvFilter) : $spvFilter;
+        $escSpv = $conn->real_escape_string($normSpv);
+        $where .= " AND UPPER(TRIM(COALESCE(assigned_spv, ''))) = UPPER('$escSpv')";
+        $safeSlug = preg_replace('/[^a-z0-9_-]+/i', '_', strtolower($normSpv));
+        $filename = 'database_followup_' . $safeSlug . '.csv';
+    }
+
+    header('Content-Type: text/csv; charset=UTF-8');
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    header('Cache-Control: no-store, no-cache, must-revalidate');
+    header('Pragma: no-cache');
+
+    $out = fopen('php://output', 'w');
+    // UTF-8 BOM for Excel & Google Sheets compatibility
+    fwrite($out, "\xEF\xBB\xBF");
+
+    $columns = [
+        'id', 'customer_code', 'name', 'phone', 'car_model', 'last_car_model', 'car_age',
+        'recommended_model', 'cluster_name', 'priority', 'priority_class', 'district',
+        'connected', 'contacted', 'prospect', 'spk', 'remarks', 'sales_fu_status',
+        'reason_followup', 'followup_date', 'last_contacted_at', 'followup_status',
+        'sync_source', 'vehicle_filter', 'cust_type', 'outlet_name', 'sales_fu',
+        'assigned_spv', 'do_unit', 'all_spk', 'all_do', 'data_type',
+        'customer_migration', 'vehicle_model_spk', 'vehicle_match'
+    ];
+    fputcsv($out, $columns);
+
+    $sql = "SELECT " . implode(', ', $columns) . " FROM followup_customers $where ORDER BY id ASC";
+    $res = $conn->query($sql);
+    if ($res) {
+        while ($row = $res->fetch_assoc()) {
+            $line = [];
+            foreach ($columns as $col) {
+                $line[] = $row[$col] ?? '';
+            }
+            fputcsv($out, $line);
+        }
+    }
+    fclose($out);
+    exit;
+}
+
+// -------------------------------------------------------------
 // ROUTE: GET /api_followup.php?action=dashboard_analytics
 // Executive CRM & Follow-Up Analytics matching Google Spreadsheet MASTER & DASHBOARD sheets
 // -------------------------------------------------------------

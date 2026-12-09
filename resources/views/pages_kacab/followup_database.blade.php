@@ -152,6 +152,9 @@
             <button class="fu-sync-btn-direct" id="btnSyncDirect" onclick="syncGoogleSheetNow()" title="Tarik data sinkronisasi terbaru dari Google Spreadsheet">
               <i class="fa-solid fa-arrows-rotate"></i> Sinkron Spreadsheet
             </button>
+            <a href="/api/api_followup.php?action=export_csv" class="fu-sync-btn-direct" id="btnExportCsv" style="background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.3); text-decoration:none;" title="Download CSV database terbaru untuk di-import ke Google Spreadsheet">
+              <i class="fa-solid fa-file-csv"></i> Export CSV
+            </a>
           </div>
         </div>
 
