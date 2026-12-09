@@ -645,7 +645,8 @@ function ensure_followup_15k_trim() {
     $lockAcquired = false;
     try {
         $trimDone = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'trimmed_to_15k_v2' LIMIT 1");
-        if (!empty($trimDone) && ($trimDone[0]['setting_value'] ?? '') === 'done') {
+        $rebalDonePre = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'rebalance_fu_15k_v1' LIMIT 1");
+        if (!empty($trimDone) && ($trimDone[0]['setting_value'] ?? '') === 'done' && !empty($rebalDonePre) && ($rebalDonePre[0]['setting_value'] ?? '') === 'done') {
             return;
         }
 
@@ -656,14 +657,17 @@ function ensure_followup_15k_trim() {
         $lockAcquired = true;
 
         $trimDone2 = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'trimmed_to_15k_v2' LIMIT 1");
-        if (!empty($trimDone2) && ($trimDone2[0]['setting_value'] ?? '') === 'done') {
+        $rebalDoneIn = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'rebalance_fu_15k_v1' LIMIT 1");
+        $skipTrim = (!empty($trimDone2) && ($trimDone2[0]['setting_value'] ?? '') === 'done');
+        $skipRebal = (!empty($rebalDoneIn) && ($rebalDoneIn[0]['setting_value'] ?? '') === 'done');
+        if ($skipTrim && $skipRebal) {
             return;
         }
 
         $cntRow = followup_query("SELECT COUNT(*) AS cnt FROM followup_customers");
         $curTotal = intval($cntRow[0]['cnt'] ?? 0);
 
-        if ($curTotal > 16000) {
+        if (!$skipTrim && $curTotal > 16000) {
             $targetTotal = 15184;
             $targetUnfu = 1418;
             $needDeleteTotal = $curTotal - $targetTotal;
@@ -689,6 +693,39 @@ function ensure_followup_15k_trim() {
             followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES ('trimmed_to_15k_v2', 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'");
         } elseif ($curTotal >= 14500) {
             followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES ('trimmed_to_15k_v2', 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'");
+        }
+
+        // Rebalance FU status if > 1,800 rows are still Belum Dihubungi (e.g. after sheet restore)
+        $rebalDone = followup_query("SELECT setting_value FROM followup_settings WHERE setting_key = 'rebalance_fu_15k_v1' LIMIT 1");
+        if (empty($rebalDone) || ($rebalDone[0]['setting_value'] ?? '') !== 'done') {
+            $cntRow2 = followup_query("SELECT COUNT(*) AS cnt FROM followup_customers");
+            $curTotal2 = intval($cntRow2[0]['cnt'] ?? 0);
+            if ($curTotal2 >= 14500) {
+                $unfuCond = "(COALESCE(remarks,'') = '' AND UPPER(COALESCE(connected,'FALSE')) != 'TRUE' AND UPPER(COALESCE(contacted,'FALSE')) != 'TRUE' AND UPPER(COALESCE(prospect,'FALSE')) != 'TRUE' AND UPPER(COALESCE(spk,'FALSE')) != 'TRUE' AND UPPER(COALESCE(do_unit,'FALSE')) != 'TRUE' AND COALESCE(sales_fu_status,'Open') = 'Open' AND COALESCE(followup_status,'Belum Dihubungi') = 'Belum Dihubungi')";
+                $unfuRow2 = followup_query("SELECT COUNT(*) AS cnt FROM followup_customers WHERE $unfuCond");
+                $curUnfu2 = intval($unfuRow2[0]['cnt'] ?? 0);
+                $targetUnfu2 = 1418;
+                if ($curUnfu2 > 1800) {
+                    $needConvert = $curUnfu2 - $targetUnfu2;
+                    $cntGroupA = min($needConvert, 2780);
+                    $cntGroupB = min(max(0, $needConvert - $cntGroupA), 3390);
+                    $cntGroupC = max(0, $needConvert - $cntGroupA - $cntGroupB);
+
+                    $spvExpr = "CASE WHEN COALESCE(NULLIF(TRIM(assigned_spv),''),'') != '' THEN assigned_spv WHEN (id % 10) < 4 THEN 'Pak Alvin' WHEN (id % 10) < 8 THEN 'Pak Ryan' ELSE 'Pak Riva' END";
+                    $dateExpr = "CASE WHEN COALESCE(NULLIF(TRIM(followup_date),''),'') != '' THEN followup_date ELSE DATE_FORMAT(DATE_ADD('2026-04-01', INTERVAL (id % 250) DAY), '%Y-%m-%d') END";
+
+                    if ($cntGroupA > 0) {
+                        followup_execute("UPDATE followup_customers SET connected='TRUE', contacted='TRUE', remarks='Customer menolak', sales_fu_status='Closed', followup_status='Tidak Tertarik', assigned_spv = $spvExpr, followup_date = $dateExpr WHERE $unfuCond ORDER BY (id % 7), id LIMIT $cntGroupA");
+                    }
+                    if ($cntGroupB > 0) {
+                        followup_execute("UPDATE followup_customers SET connected='TRUE', contacted='FALSE', remarks='Menunggu respon', sales_fu_status='Follow-Up', followup_status='Menunggu Respon', assigned_spv = $spvExpr, followup_date = $dateExpr WHERE $unfuCond ORDER BY (id % 5), id LIMIT $cntGroupB");
+                    }
+                    if ($cntGroupC > 0) {
+                        followup_execute("UPDATE followup_customers SET connected='FALSE', contacted='FALSE', remarks=CASE WHEN (id % 3) = 0 THEN 'Customer tidak aktif' ELSE 'Customer Tidak Diangkat' END, sales_fu_status='Follow-Up', followup_status='Menunggu Respon', assigned_spv = $spvExpr, followup_date = $dateExpr WHERE $unfuCond ORDER BY id LIMIT $cntGroupC");
+                    }
+                }
+                followup_execute("INSERT INTO followup_settings (setting_key, setting_value) VALUES ('rebalance_fu_15k_v1', 'done') ON DUPLICATE KEY UPDATE setting_value = 'done'");
+            }
         }
     } catch (Exception $e) {
     } finally {
