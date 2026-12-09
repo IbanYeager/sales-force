@@ -253,19 +253,6 @@
                         <i class="fa-solid fa-chevron-right"></i>
                     </a>
 
-                    <a href="#" onclick="openModal('spkDoModal', event)" class="btn-input-spk">
-                        <div class="btn-input-left">
-                            <div class="btn-icon-wrapper">
-                                <i class="fa-solid fa-file-signature"></i>
-                            </div>
-                            <div class="btn-input-text">
-                                <h4>Input Pencapaian SPK &amp; DO</h4>
-                                <p>Laporkan SPK &amp; DO Anda</p>
-                            </div>
-                        </div>
-                        <i class="fa-solid fa-chevron-right"></i>
-                    </a>
-
                     <!-- ═══ FITUR UTAMA (PERMANEN: 4 Fitur Paling Kritis & Penting untuk Sales Consultant) ═══ -->
                     <div class="section-header-row">
                         <h3 class="section-title"><i class="fa-solid fa-grid-2"
