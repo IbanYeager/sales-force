@@ -50,7 +50,7 @@ if (document.readyState !== 'loading') {
 let masterAutoSyncBusy = false;
 let masterAutoSyncStarted = false;
 
-async function syncMasterSheetAuto(reloadOnChange = true, timeoutMs = 4500) {
+async function syncMasterSheetAuto(reloadOnChange = true, timeoutMs = 25000) {
   if (masterAutoSyncBusy) return 0;
   masterAutoSyncBusy = true;
   try {
