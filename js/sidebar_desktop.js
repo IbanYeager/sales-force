@@ -125,6 +125,7 @@
                 ${navLinkKacab('pages_kacab/polreg.html', 'fa-solid fa-map', 'Peta Polreg &amp; Market Share')}
 
                 <p class="sidebar-nav-label"><i class="fa-solid fa-robot"></i> Laporan &amp; Otomasi WA</p>
+                ${navLinkKacab('pages_kacab/monitoring_spv.html', 'fa-solid fa-sitemap', 'Monitoring Tim SPV')}
                 ${navLinkKacab('pages_kacab/aktivitas.html', 'fa-solid fa-list-check', 'Monitoring Aktivitas Sales')}
                 ${navLinkKacab('pages_kacab/ai_sentinel.html', 'fa-solid fa-shield-halved', 'AI Sentinel (SPK &amp; DO)')}
 
