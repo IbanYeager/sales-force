@@ -752,6 +752,30 @@ function ensure_followup_15k_trim() {
 }
 
 // -------------------------------------------------------------
+// ROUTE: GET /api_followup.php?action=export_sheet_sync_json
+// Lightweight JSON feed for Google Apps Script to sync Sheet <- Sales Force (15k)
+// -------------------------------------------------------------
+if ($action === 'export_sheet_sync_json') {
+    ensure_followup_15k_trim();
+    $columns = [
+        'customer_code', 'name', 'phone', 'car_model', 'last_car_model', 'car_age',
+        'recommended_model', 'cluster_name', 'priority', 'priority_class', 'district',
+        'plate_number', 'vin', 'pkb_no', 'connected', 'contacted', 'prospect', 'spk',
+        'do_unit', 'remarks', 'sales_fu_status', 'reason_followup', 'followup_date',
+        'followup_status', 'sales_fu', 'assigned_spv', 'all_spk', 'all_do',
+        'data_type', 'customer_migration', 'vehicle_model_spk', 'vehicle_match',
+        'cust_type', 'outlet_name'
+    ];
+    $rows = followup_query("SELECT " . implode(', ', $columns) . " FROM followup_customers ORDER BY id ASC");
+    echo json_encode([
+        'success' => true,
+        'total' => is_array($rows) ? count($rows) : 0,
+        'rows' => is_array($rows) ? $rows : []
+    ]);
+    exit;
+}
+
+// -------------------------------------------------------------
 // ROUTE: GET /api_followup.php?action=export_csv
 // Export trimmed followup_customers database as UTF-8 CSV for Google Spreadsheet import
 // -------------------------------------------------------------
