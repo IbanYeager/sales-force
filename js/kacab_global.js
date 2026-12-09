@@ -498,8 +498,8 @@ function initKacabSidebarNav(sidebar) {
       {
         title: 'Laporan & Otomasi WA',
         icon: 'fa-solid fa-robot',
-        ids: ['navSentinel'],
-        hrefs: ['ai_sentinel']
+        ids: ['navAktivitas', 'navSentinel'],
+        hrefs: ['aktivitas', 'ai_sentinel']
       }
     ];
 

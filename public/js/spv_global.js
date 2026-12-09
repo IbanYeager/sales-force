@@ -242,8 +242,8 @@ function initSpvSidebarNav(sidebar) {
             {
                 title: 'Tim & Target Sales',
                 icon: 'fa-solid fa-users-gear',
-                ids: ['navWiraniaga', 'navTarget', 'navSentinel'],
-                hrefs: ['wiraniaga', 'target', 'ai_sentinel']
+                ids: ['navWiraniaga', 'navTarget', 'navAktivitas', 'navSentinel'],
+                hrefs: ['wiraniaga', 'target', 'aktivitas', 'ai_sentinel']
             }
         ];
 

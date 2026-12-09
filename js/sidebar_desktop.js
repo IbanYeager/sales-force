@@ -116,6 +116,7 @@
                 ${navLinkKacab('pages_kacab/polreg.html', 'fa-solid fa-map', 'Peta Polreg &amp; Market Share')}
 
                 <p class="sidebar-nav-label"><i class="fa-solid fa-robot"></i> Laporan &amp; Otomasi WA</p>
+                ${navLinkKacab('pages_kacab/aktivitas.html', 'fa-solid fa-list-check', 'Monitoring Aktivitas Sales')}
                 ${navLinkKacab('pages_kacab/ai_sentinel.html', 'fa-solid fa-shield-halved', 'AI Sentinel (SPK &amp; DO)')}
 
                 <div class="sidebar-search-empty" id="sidebarSearchEmpty" style="display:none;">
@@ -192,6 +193,7 @@
                 <p class="sidebar-nav-label"><i class="fa-solid fa-users-gear"></i> Tim &amp; Target Sales</p>
                 ${navLinkSPV('pages_spv/wiraniaga.html', 'fa-solid fa-users', 'Data Wiraniaga')}
                 ${navLinkSPV('pages_spv/target.html', 'fa-solid fa-bullseye', 'Target DO &amp; SPK Sales')}
+                ${navLinkSPV('pages_spv/aktivitas.html', 'fa-solid fa-list-check', 'Monitoring Aktivitas Sales')}
                 ${navLinkSPV('pages_spv/ai_sentinel.html', 'fa-solid fa-shield-halved', 'AI Sentinel (SPK &amp; DO)')}
 
                 <div class="sidebar-search-empty" id="sidebarSearchEmpty" style="display:none;">
