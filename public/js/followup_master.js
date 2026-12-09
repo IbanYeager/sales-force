@@ -1300,6 +1300,16 @@ async function loadMasterStats() {
     const data = await res.json();
     if (data.success) {
       masterState.stats = data.stats || {};
+      if (masterState.stats.do_count === undefined) {
+        try {
+          const spvScope = spv || (spv_filter && spv_filter !== 'all' && spv_filter !== 'unassigned_spv' ? spv_filter : '');
+          const resDo = await fetch(`/api/api_followup.php?action=dashboard_analytics&spv=${encodeURIComponent(spvScope)}&filter_model=all`);
+          const dataDo = await resDo.json();
+          if (dataDo && dataDo.success && dataDo.funnel) {
+            masterState.stats.do_count = dataDo.funnel.do_unit || 0;
+          }
+        } catch (eDo) {}
+      }
       renderStatsTiles();
       renderSalesProgressBanner();
       renderQuotaRefillNotification(masterState.stats.readyForRefillSales || []);

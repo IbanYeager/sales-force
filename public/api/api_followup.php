@@ -42,34 +42,14 @@ function get_sales_list($spv = '') {
     // Try fetching from SFT sales_accounts if MySQL is active
     if ($is_mysql && $conn) {
         try {
-            $isRyanScope = (!empty($spv) && (stripos($spv, 'ryan') !== false || stripos($spv, 'fery') !== false));
-            $ryanTenNames = ['egy', 'erick', 'rahma', 'jajang', 'yani', 'indah', 'rizki', 'deno', 'fia', 'isna'];
             $where = "1=1";
-            if ($isRyanScope) {
-                $inList = "'" . implode("','", $ryanTenNames) . "'";
-                $where .= " AND (nama_spv = '" . $conn->real_escape_string($spv) . "' OR nama_spv LIKE '%Ryan%' OR LOWER(TRIM(nama_lengkap)) IN ($inList))";
-            } elseif (!empty($spv) && strtolower($spv) !== 'semua' && strtolower($spv) !== 'all' && strtolower($spv) !== 'master') {
+            if (!empty($spv) && strtolower($spv) !== 'semua' && strtolower($spv) !== 'all' && strtolower($spv) !== 'master') {
                 $spvClean = str_replace('Pak ', '', $conn->real_escape_string($spv));
                 $where .= " AND (nama_spv = '" . $conn->real_escape_string($spv) . "' OR nama_spv LIKE '%$spvClean%')";
             }
             $res = $conn->query("SELECT id, nama_lengkap as name, no_hp as phone, tingkatan as role, foto, nama_spv FROM sales_accounts WHERE $where ORDER BY nama_spv ASC, nama_lengkap ASC");
-            $seenRyanKeys = [];
             if ($res && $res->num_rows > 0) {
                 while ($r = $res->fetch_assoc()) {
-                    $nmLower = strtolower(trim($r['name'] ?? ''));
-                    if ($isRyanScope) {
-                        $matchedKey = null;
-                        foreach ($ryanTenNames as $rk) {
-                            if ($nmLower === $rk || strpos($nmLower, $rk . ' ') === 0) {
-                                $matchedKey = $rk;
-                                break;
-                            }
-                        }
-                        if ($matchedKey === null || isset($seenRyanKeys[$matchedKey])) {
-                            continue;
-                        }
-                        $seenRyanKeys[$matchedKey] = true;
-                    }
                     $f = trim($r['foto'] ?? '');
                     if ($f !== '' && str_starts_with($f, 'http://') && !str_contains($f, 'localhost')) {
                         $f = 'https://' . substr($f, 7);
@@ -80,7 +60,7 @@ function get_sales_list($spv = '') {
                         'phone' => clean_phone_number($r['phone'] ?: '6281223344551'),
                         'role' => $r['role'] ?: 'Sales Consultant',
                         'foto' => $f,
-                        'spv' => $isRyanScope ? 'Pak Ryan' : ($r['nama_spv'] ?: 'Umum'),
+                        'spv' => $r['nama_spv'] ?: 'Umum',
                         'target_monthly' => 30
                     ];
                 }
@@ -1159,11 +1139,12 @@ if ($action === 'stats') {
     } catch (Exception $e) {}
 
     $whereSql = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
-    $allCust = followup_query("SELECT id, followup_status, followup_category, assigned_sales_id, assigned_spv, sales_fu, sync_source FROM followup_customers $whereSql", $params);
+    $allCust = followup_query("SELECT id, followup_status, followup_category, assigned_sales_id, assigned_spv, sales_fu, sync_source, remarks, do_unit, all_do FROM followup_customers $whereSql", $params);
 
     $total = count($allCust);
     $unassigned = 0;
     $unassignedSpv = 0;
+    $doCount = 0;
     $byStatus = [
         'Belum Dihubungi' => 0,
         'Menunggu Respon' => 0,
@@ -1188,13 +1169,19 @@ if ($action === 'stats') {
             'unassigned_to_sales' => 0,
             'assigned_to_sales' => 0,
             'processed_count' => 0,
-            'deal_count' => 0
+            'deal_count' => 0,
+            'do_count' => 0
         ];
     }
 
     foreach ($allCust as $c) {
         $sid = (int)($c['assigned_sales_id'] ?? 0);
         if ($sid <= 0) $unassigned++;
+        $remTmp = trim((string)($c['remarks'] ?? ''));
+        $hasAllDoTmp = !empty($c['all_do']) && $c['all_do'] !== '-' && $c['all_do'] !== '0' && stripos($c['all_do'], 'DO') !== false;
+        $isDoTmp = strtoupper(trim((string)($c['do_unit'] ?? 'FALSE'))) === 'TRUE' || $hasAllDoTmp || stripos($remTmp, 'DO') !== false;
+        if ($isDoTmp) $doCount++;
+
         $cSpv = normalize_spv_name($c['assigned_spv'] ?? '');
         if ($cSpv === '' && $sid > 0 && isset($salesToSpvRef[$sid])) {
             $cSpv = $salesToSpvRef[$sid];
@@ -1207,7 +1194,7 @@ if ($action === 'stats') {
                 $spvBuckets[$cSpv] = [
                     'name' => $cSpv, 'sales_count' => 0,
                     'total_allocated' => 0, 'unassigned_to_sales' => 0,
-                    'assigned_to_sales' => 0, 'processed_count' => 0, 'deal_count' => 0
+                    'assigned_to_sales' => 0, 'processed_count' => 0, 'deal_count' => 0, 'do_count' => 0
                 ];
             }
             $spvBuckets[$cSpv]['total_allocated']++;
@@ -1219,6 +1206,7 @@ if ($action === 'stats') {
             $stTmp = $c['followup_status'] ?: 'Belum Dihubungi';
             if ($stTmp !== 'Belum Dihubungi') $spvBuckets[$cSpv]['processed_count']++;
             if ($stTmp === 'Deal / Selesai') $spvBuckets[$cSpv]['deal_count']++;
+            if ($isDoTmp) $spvBuckets[$cSpv]['do_count']++;
         }
 
         $st = $c['followup_status'] ?: 'Belum Dihubungi';
@@ -1274,6 +1262,7 @@ if ($action === 'stats') {
             'total' => $total,
             'unassigned' => $unassigned,
             'unassigned_spv' => $unassignedSpv,
+            'do_count' => $doCount,
             'byStatus' => $byStatus,
             'byCategory' => $byCategory,
             'salesPerformance' => $salesPerformance,
