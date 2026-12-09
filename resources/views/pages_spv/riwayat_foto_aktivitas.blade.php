@@ -105,6 +105,13 @@
           <a href="polreg.html" id="navPolreg"><i class="fa-solid fa-map"></i>Peta Polreg &amp; Market Share</a>
         </div>
 
+        <!-- Kategori 3: Tim & Target Sales -->
+        <div class="spv-nav-category">
+          <span class="spv-category-title"><i class="fa-solid fa-users-gear"></i> Tim &amp; Target Sales</span>
+          <a href="wiraniaga.html" id="navWiraniaga"><i class="fa-solid fa-users"></i>Data Wiraniaga</a>
+          <a href="target.html" id="navTarget"><i class="fa-solid fa-bullseye"></i>Target DO &amp; SPK Sales</a>
+        </div>
+
         <div class="spv-search-empty" id="spvSearchEmpty" style="display:none;">
           <i class="fa-solid fa-magnifying-glass"></i>
           <p>Menu tidak ditemukan</p>

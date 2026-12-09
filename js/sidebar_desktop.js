@@ -188,6 +188,10 @@
                 <p class="sidebar-nav-label"><i class="fa-solid fa-map"></i> Polreg &amp; Wilayah Pameran</p>
                 ${navLinkSPV('pages_spv/polreg.html', 'fa-solid fa-map', 'Peta Polreg &amp; Market Share')}
 
+                <p class="sidebar-nav-label"><i class="fa-solid fa-users-gear"></i> Tim &amp; Target Sales</p>
+                ${navLinkSPV('pages_spv/wiraniaga.html', 'fa-solid fa-users', 'Data Wiraniaga')}
+                ${navLinkSPV('pages_spv/target.html', 'fa-solid fa-bullseye', 'Target DO &amp; SPK Sales')}
+
                 <div class="sidebar-search-empty" id="sidebarSearchEmpty" style="display:none;">
                     <i class="fa-solid fa-magnifying-glass"></i>
                     <div style="font-weight:700; color:#fff; margin-bottom:2px;">Fitur tidak ditemukan</div>

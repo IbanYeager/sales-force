@@ -228,28 +228,22 @@ function initSpvSidebarNav(sidebar) {
     if (!nav.querySelector('.spv-nav-category')) {
         const categoryDefs = [
             {
-                title: 'Overview & Target',
-                icon: 'fa-solid fa-chart-line',
-                ids: ['navDash', 'navTarget', 'navPenjualan'],
-                hrefs: ['index_spv', 'target', 'penjualan_kircon']
+                title: 'Database & Stok Unit',
+                icon: 'fa-solid fa-database',
+                ids: ['navFollowup', 'navInventory', 'navKelola'],
+                hrefs: ['followup_database', 'inventory', 'kelola_data']
             },
             {
-                title: 'Pipeline & Approval',
-                icon: 'fa-solid fa-funnel-dollar',
-                ids: ['navFollowup', 'navApproval', 'navAO'],
-                hrefs: ['followup_database', 'approval', 'ao_report_spv', 'ao_report']
+                title: 'Polreg & Wilayah Pameran',
+                icon: 'fa-solid fa-map',
+                ids: ['navPolreg'],
+                hrefs: ['polreg']
             },
             {
-                title: 'Supervisi Tim Sales',
+                title: 'Tim & Target Sales',
                 icon: 'fa-solid fa-users-gear',
-                ids: ['navWiraniaga', 'navAktivitas', 'navCoaching', 'navBriefing', 'navCanvassing'],
-                hrefs: ['wiraniaga', 'aktivitas', 'spv_coaching', 'briefing_generator', 'peta_canvassing', 'peta_kunjungan']
-            },
-            {
-                title: 'Stok & Operasional',
-                icon: 'fa-solid fa-warehouse',
-                ids: ['navInventory', 'navOlx', 'navMtoyota', 'navKelola'],
-                hrefs: ['inventory', 'olx', 'mtoyota_service', 'mtoyota', 'kelola_data', 'jadwal_input', 'video_viral']
+                ids: ['navWiraniaga', 'navTarget'],
+                hrefs: ['wiraniaga', 'target']
             }
         ];
 
@@ -280,44 +274,9 @@ function initSpvSidebarNav(sidebar) {
                 }
             });
 
-            // Any remaining links get added to last category
-            links.forEach(a => {
-                if (!allocatedLinks.has(a)) {
-                    let lastCat = fragment.querySelector('.spv-nav-category:last-child');
-                    if (lastCat) lastCat.appendChild(a);
-                }
-            });
-
             nav.innerHTML = '';
             nav.appendChild(fragment);
         }
-    }
-
-    // 2b. Inject 15 Menu Dashboard Eksekutif Ryan (jika belum ada di halaman SPV ini)
-    if (!nav.querySelector('#spvRyanSidebarCat') && !nav.querySelector('a[data-pane="pane-executive"]')) {
-        const ryanMenus = [
-            { pane: 'pane-executive', icon: 'fa-solid fa-gauge-high', label: 'Ringkasan Eksekutif & Tren' },
-            { pane: 'pane-summary-foa', icon: 'fa-solid fa-bullseye', label: 'Summary & FOA' },
-            { pane: 'pane-spk-outstanding', icon: 'fa-solid fa-file-signature', label: 'SPK Outstanding' },
-            { pane: 'pane-prospect', icon: 'fa-solid fa-address-card', label: 'Prospek' },
-            { pane: 'pane-salesmen', icon: 'fa-solid fa-trophy', label: 'Sales Person Leaderboard' },
-            { pane: 'pane-ws-matrix', icon: 'fa-solid fa-table-cells', label: 'Sales Performance Matrix (SPM)' },
-            { pane: 'pane-spm-fleet', icon: 'fa-solid fa-truck-fast', label: 'SPM Fleet' },
-            { pane: 'pane-database', icon: 'fa-solid fa-database', label: 'Database & Follow Up' },
-            { pane: 'pane-finance', icon: 'fa-solid fa-file-invoice-dollar', label: 'AR Tim Ryan' },
-            { pane: 'pane-ao-report', icon: 'fa-solid fa-chalkboard-user', label: 'AO Report (Dashboard)' },
-            { pane: 'pane-area-mapping', icon: 'fa-solid fa-map-location-dot', label: 'Market Share & Polreg' },
-            { pane: 'pane-olx', icon: 'fa-solid fa-repeat', label: 'Trade-In OLX Autos' },
-            { pane: 'pane-tco', icon: 'fa-solid fa-gem', label: 'TCO & Merchandise' },
-            { pane: 'pane-one-account', icon: 'fa-solid fa-id-badge', label: 'One Account ID' },
-            { pane: 'pane-sbi', icon: 'fa-solid fa-screwdriver-wrench', label: 'Service Berkala (SBI)' }
-        ];
-        const ryanCat = document.createElement('div');
-        ryanCat.className = 'spv-nav-category';
-        ryanCat.id = 'spvRyanSidebarCat';
-        ryanCat.innerHTML = '<span class="spv-category-title"><i class="fa-solid fa-chart-pie"></i> Dashboard SPV Ryan</span>' +
-            ryanMenus.map(m => `<a href="/pages_spv/dashboard_ryan.html#${m.pane}"><i class="${m.icon}"></i>${m.label}</a>`).join('');
-        nav.appendChild(ryanCat);
     }
 
     // 3. Empty Search State
