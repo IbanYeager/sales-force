@@ -482,7 +482,10 @@ function renderChartDataType(typeData) {
         },
         datalabels: {
           color: '#ffffff',
-          font: { family: 'Plus Jakarta Sans', weight: '800', size: 14 },
+          anchor: 'center',
+          align: 'center',
+          clamp: true,
+          font: { family: 'Plus Jakarta Sans', weight: '800', size: 11 },
           formatter: (val) => {
             if (val === 0) return '';
             const pct = total > 0 ? ((val / total) * 100).toFixed(0) : 0;
@@ -491,7 +494,7 @@ function renderChartDataType(typeData) {
           textAlign: 'center'
         }
       },
-      cutout: '68%'
+      cutout: '48%'
     }
   });
 }
@@ -538,6 +541,9 @@ function renderChartCustomerMigration(migData) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      layout: {
+        padding: { top: 28 }
+      },
       plugins: {
         legend: { display: false },
         tooltip: {
@@ -552,6 +558,8 @@ function renderChartCustomerMigration(migData) {
         datalabels: {
           anchor: 'end',
           align: 'top',
+          offset: 4,
+          clamp: true,
           color: '#0f172a',
           font: { family: 'Plus Jakarta Sans', weight: '800', size: 12 },
           formatter: (val) => val > 0 ? val + ' SPK' : '0'
@@ -564,9 +572,9 @@ function renderChartCustomerMigration(migData) {
         },
         y: {
           beginAtZero: true,
+          grace: '20%',
           grid: { color: '#f1f5f9' },
           ticks: {
-            stepSize: 5,
             font: { family: 'Plus Jakarta Sans', weight: '600' }
           }
         }

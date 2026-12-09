@@ -482,7 +482,10 @@ function renderChartDataType(typeData) {
         },
         datalabels: {
           color: '#ffffff',
-          font: { family: 'Plus Jakarta Sans', weight: '800', size: 14 },
+          anchor: 'center',
+          align: 'center',
+          clamp: true,
+          font: { family: 'Plus Jakarta Sans', weight: '800', size: 11 },
           formatter: (val) => {
             if (val === 0) return '';
             const pct = total > 0 ? ((val / total) * 100).toFixed(0) : 0;
@@ -491,7 +494,7 @@ function renderChartDataType(typeData) {
           textAlign: 'center'
         }
       },
-      cutout: '68%'
+      cutout: '48%'
     }
   });
 }
@@ -538,6 +541,9 @@ function renderChartCustomerMigration(migData) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      layout: {
+        padding: { top: 28 }
+      },
       plugins: {
         legend: { display: false },
         tooltip: {
@@ -552,6 +558,8 @@ function renderChartCustomerMigration(migData) {
         datalabels: {
           anchor: 'end',
           align: 'top',
+          offset: 4,
+          clamp: true,
           color: '#0f172a',
           font: { family: 'Plus Jakarta Sans', weight: '800', size: 12 },
           formatter: (val) => val > 0 ? val + ' SPK' : '0'
@@ -564,9 +572,9 @@ function renderChartCustomerMigration(migData) {
         },
         y: {
           beginAtZero: true,
+          grace: '20%',
           grid: { color: '#f1f5f9' },
           ticks: {
-            stepSize: 5,
             font: { family: 'Plus Jakarta Sans', weight: '600' }
           }
         }
@@ -1300,6 +1308,16 @@ async function loadMasterStats() {
     const data = await res.json();
     if (data.success) {
       masterState.stats = data.stats || {};
+      if (masterState.stats.do_count === undefined) {
+        try {
+          const spvScope = spv || (spv_filter && spv_filter !== 'all' && spv_filter !== 'unassigned_spv' ? spv_filter : '');
+          const resDo = await fetch(`/api/api_followup.php?action=dashboard_analytics&spv=${encodeURIComponent(spvScope)}&filter_model=all`);
+          const dataDo = await resDo.json();
+          if (dataDo && dataDo.success && dataDo.funnel) {
+            masterState.stats.do_count = dataDo.funnel.do_unit || 0;
+          }
+        } catch (eDo) {}
+      }
       renderStatsTiles();
       renderSalesProgressBanner();
       renderQuotaRefillNotification(masterState.stats.readyForRefillSales || []);
@@ -1319,6 +1337,7 @@ function renderStatsTiles() {
   const elWaiting = document.getElementById('kpiWaiting');
   const elInterested = document.getElementById('kpiInterested');
   const elDeal = document.getElementById('kpiDeal');
+  const elDo = document.getElementById('kpiDo');
 
   if (elTotal) elTotal.textContent = (s.total || 0).toLocaleString('id-ID');
   const badgeTotal = document.getElementById('badgeTotalCust');
@@ -1327,6 +1346,7 @@ function renderStatsTiles() {
   if (elWaiting) elWaiting.textContent = (byStatus['Menunggu Respon'] || 0).toLocaleString('id-ID');
   if (elInterested) elInterested.textContent = (byStatus['Tertarik / Jadwal Servis'] || 0).toLocaleString('id-ID');
   if (elDeal) elDeal.textContent = (byStatus['Deal / Selesai'] || 0).toLocaleString('id-ID');
+  if (elDo) elDo.textContent = (s.do_count || 0).toLocaleString('id-ID');
 
   const salesId = masterState.filters.sales_id;
   const totalPill = document.querySelector('.card-blue .fu-kpi-sub .fu-badge-pill');
@@ -1353,46 +1373,85 @@ function renderQuotaRefillNotification(readySales) {
       bar.innerHTML = '';
       return;
     }
+    const spvColors = {
+      'Pak Ryan': { accent: '#7c3aed', soft: '#f5f3ff', text: '#6d28d9' },
+      'Pak Alvin': { accent: '#16a34a', soft: '#f0fdf4', text: '#15803d' },
+      'Pak Riva': { accent: '#d97706', soft: '#fffbeb', text: '#b45309' }
+    };
+    const spvOrder = ['Pak Ryan', 'Pak Alvin', 'Pak Riva'];
+    const sortedSpv = [...spvPerf].sort((a, b) => {
+      const ia = spvOrder.indexOf(a.name);
+      const ib = spvOrder.indexOf(b.name);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+
     let spvCardsHtml = '';
-    spvPerf.forEach(spv => {
+    sortedSpv.forEach(spv => {
       const alloc = spv.total_allocated || 0;
       const unass = spv.unassigned_to_sales || 0;
       const proc = spv.processed_count || 0;
       const deal = spv.deal_count || 0;
+      const doCnt = spv.do_count || 0;
+      const fuPct = alloc > 0 ? ((proc / alloc) * 100).toFixed(1) : '0.0';
+      const c = spvColors[spv.name] || { accent: '#2563eb', soft: '#eff6ff', text: '#1d4ed8' };
       spvCardsHtml += `
-        <div style="background:#ffffff; border:1.5px solid #bfdbfe; border-radius:12px; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 2px 8px rgba(30,64,175,0.06);">
-          <div>
-            <div style="font-weight:800; color:#0f172a; font-size:13px; display:flex; align-items:center; gap:6px;">
-              <i class="fa-solid fa-user-tie" style="color:#1d4ed8;"></i> ${escapeHtml(spv.name)}
-              <span style="font-size:10px; font-weight:700; color:#1d4ed8; background:#eff6ff; padding:2px 7px; border-radius:9999px;">${spv.sales_count || 0} Sales</span>
+        <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-top:3.5px solid ${c.accent}; border-radius:14px; padding:14px 16px; box-shadow:0 2px 8px rgba(15,23,42,0.04);">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-weight:800; color:#0f172a; font-size:13.5px;">${escapeHtml(spv.name)}</span>
+              <span style="font-size:10.5px; font-weight:700; color:${c.text}; background:${c.soft}; padding:2px 8px; border-radius:9999px;">${spv.sales_count || 0} Sales</span>
             </div>
-            <div style="font-size:11px; color:#475569; margin-top:4px; line-height:1.4;">
-              Alokasi: <strong>${alloc.toLocaleString('id-ID')}</strong> &middot; Belum dibagi SPV: <strong style="color:#d97706;">${unass.toLocaleString('id-ID')}</strong><br>
-              Sudah Di-FU: <strong style="color:#0284c7;">${proc.toLocaleString('id-ID')}</strong> &middot; Deal/SPK: <strong style="color:#16a34a;">${deal.toLocaleString('id-ID')}</strong>
+            <button class="btn-fu btn-fu-crimson" style="padding:5px 10px; font-size:11px; border-radius:8px; white-space:nowrap;" onclick="openSmartSpvDistributionModal()">
+              <i class="fa-solid fa-sitemap"></i> Bagi Kuota
+            </button>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; margin-bottom:10px;">
+            <div style="background:#f8fafc; border-radius:8px; padding:6px 8px;">
+              <div style="font-size:10px; color:#64748b; font-weight:600;">Alokasi</div>
+              <div style="font-size:13px; font-weight:800; color:#0f172a;">${alloc.toLocaleString('id-ID')}</div>
+            </div>
+            <div style="background:#eff6ff; border-radius:8px; padding:6px 8px;">
+              <div style="font-size:10px; color:#1d4ed8; font-weight:600;">Sudah FU</div>
+              <div style="font-size:13px; font-weight:800; color:#1e40af;">${proc.toLocaleString('id-ID')}</div>
+            </div>
+            <div style="background:#f0fdf4; border-radius:8px; padding:6px 8px;">
+              <div style="font-size:10px; color:#15803d; font-weight:600;">SPK</div>
+              <div style="font-size:13px; font-weight:800; color:#166534;">${deal.toLocaleString('id-ID')}</div>
+            </div>
+            <div style="background:#f0fdfa; border-radius:8px; padding:6px 8px;">
+              <div style="font-size:10px; color:#0f766e; font-weight:600;">DO</div>
+              <div style="font-size:13px; font-weight:800; color:#115e59;">${doCnt.toLocaleString('id-ID')}</div>
             </div>
           </div>
-          <button class="btn-fu btn-fu-crimson" style="padding:6px 10px; font-size:11px; border-radius:8px; white-space:nowrap;" onclick="openSmartSpvDistributionModal()">
-            <i class="fa-solid fa-sitemap"></i> Bagi Kuota
-          </button>
+          <div style="height:5px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin-bottom:6px;">
+            <div style="width:${fuPct}%; height:100%; background:${c.accent}; border-radius:999px;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:10.5px; color:#64748b; font-weight:600;">
+            <span>Progres Follow-Up: <strong style="color:${c.text};">${fuPct}%</strong></span>
+            <span>Belum dibagi SPV: <strong style="color:${unass > 0 ? '#d97706' : '#64748b'};">${unass.toLocaleString('id-ID')}</strong></span>
+          </div>
         </div>
       `;
     });
 
     bar.style.display = 'block';
     bar.innerHTML = `
-      <div style="background:linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border:1.5px solid #93c5fd; border-radius:16px; padding:14px 18px; box-shadow:0 4px 15px rgba(30,64,175,0.08);">
+      <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:16px; padding:14px 16px; box-shadow:0 2px 10px rgba(15,23,42,0.04);">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
           <div style="display:flex; align-items:center; gap:10px;">
-            <div style="width:36px; height:36px; border-radius:10px; background:#1d4ed8; color:#ffffff; display:flex; align-items:center; justify-content:center; font-size:16px;">
+            <div style="width:34px; height:34px; border-radius:10px; background:#1e293b; color:#ffffff; display:flex; align-items:center; justify-content:center; font-size:15px;">
               <i class="fa-solid fa-sitemap"></i>
             </div>
             <div>
-              <div style="font-size:13px; font-weight:900; color:#1e3a8a;">Distribusi Database Kacab &rarr; SPV (Pool Pusat: ${poolCount.toLocaleString('id-ID')} Data)</div>
-              <div style="font-size:11px; color:#1d4ed8; font-weight:600;">Kacab membagikan kuota ke SPV, lalu masing-masing SPV membagikannya ke tim sales-nya.</div>
+              <div style="font-size:13.5px; font-weight:800; color:#0f172a;">Distribusi Database per Tim SPV</div>
+              <div style="font-size:11px; color:#64748b; font-weight:500;">Kacab membagikan kuota ke SPV, lalu SPV mendistribusikan ke tim sales.</div>
             </div>
           </div>
+          <span style="font-size:11px; font-weight:700; color:#1e40af; background:#eff6ff; border:1px solid #bfdbfe; padding:4px 10px; border-radius:999px;">
+            Pool Pusat Tersisa: <strong>${poolCount.toLocaleString('id-ID')}</strong> Data
+          </span>
         </div>
-        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:10px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:12px;">
           ${spvCardsHtml}
         </div>
       </div>
