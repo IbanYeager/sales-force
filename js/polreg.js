@@ -25,6 +25,12 @@
   let currentFilter = 'all';
   let currentRegencyFilter = 'all';
   let currentLabelMode = 'smart'; // 'smart', 'dots', 'alltext'
+  const KEC8_FOA_IDS = new Set(['andir', 'antapani', 'arcamanik', 'bojongloa_kidul', 'cidadap', 'buahbatu', 'ujungberung', 'kiaracondong']);
+  function matchesRegency(d) {
+    if (!currentRegencyFilter || currentRegencyFilter === 'all') return true;
+    if (currentRegencyFilter === 'kec8_foa') return KEC8_FOA_IDS.has(String(d.id || '').toLowerCase());
+    return d.regencyId === currentRegencyFilter;
+  }
 
   // Car population & comparison charts state
   let inspectorCarChart = null;
@@ -605,7 +611,7 @@
       const visibleLayers = [];
       allDistricts.forEach(d => {
         const poly = polygonLayers[d.id];
-        if (poly && (currentRegencyFilter === 'all' || d.regencyId === currentRegencyFilter)) {
+        if (poly && matchesRegency(d)) {
           visibleLayers.push(poly);
         }
       });
@@ -2106,7 +2112,7 @@
       return true;
     }
 
-    if (currentRegencyFilter !== 'all' && d.regencyId !== currentRegencyFilter) {
+    if (!matchesRegency(d)) {
       return false;
     }
     if (currentFilter === 'evolve') {
@@ -2130,7 +2136,7 @@
   function updatePillCounters() {
     const scopeDistricts = currentRegencyFilter === 'all'
       ? allDistricts
-      : allDistricts.filter(d => d.regencyId === currentRegencyFilter);
+      : allDistricts.filter(matchesRegency);
 
     const cAll = scopeDistricts.length;
     const cEvolve = scopeDistricts.filter(d => d.urgencyLevel === 'immediate' || d.urgencyLevel === 'priority' || d.marketShare < 30.0).length;

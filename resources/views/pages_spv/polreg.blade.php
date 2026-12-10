@@ -188,28 +188,12 @@
             <button type="button" class="polreg-regency-btn" data-regency="kab_bandung_barat">
               <i class="fa-solid fa-compass" style="color:#7c3aed;"></i> Kab. Bandung Barat <span class="pill-counter">15</span>
             </button>
+            <button type="button" class="polreg-regency-btn" data-regency="kec8_foa" style="border-color:#fecaca; background:#fff1f2; color:#991b1b;">
+              <i class="fa-solid fa-star" style="color:#d7123a;"></i> Fokus 8 Kecamatan FOA <span class="pill-counter">8</span>
+            </button>
           </div>
 
           <div class="polreg-control-row">
-            <!-- Quick Filter Status Pills -->
-            <div class="polreg-filter-pills">
-              <button type="button" class="polreg-pill-btn active" data-filter="all">
-                <i class="fa-solid fa-border-all"></i> Semua Status <span class="pill-counter" id="cntPolregAll">79</span>
-              </button>
-              <button type="button" class="polreg-pill-btn" data-filter="evolve" title="Area pangsa rendah dengan peluang pertumbuhan pasar tertinggi">
-                <i class="fa-solid fa-bolt" style="color:#d97706;"></i> Prioritas EVOLVE (Potensi 🔥) <span class="pill-counter" id="cntPolregEvolve">35</span>
-              </button>
-              <button type="button" class="polreg-pill-btn" data-filter="low">
-                <i class="fa-solid fa-triangle-exclamation" style="color:#dc2626;"></i> Low Share (&lt;30%) <span class="pill-counter" id="cntPolregLow">35</span>
-              </button>
-              <button type="button" class="polreg-pill-btn" data-filter="mid">
-                <i class="fa-solid fa-circle-half-stroke" style="color:#2563eb;"></i> Solid (30-34.9%) <span class="pill-counter" id="cntPolregMid">27</span>
-              </button>
-              <button type="button" class="polreg-pill-btn" data-filter="high">
-                <i class="fa-solid fa-circle-check" style="color:#059669;"></i> Dominan (&ge;35%) <span class="pill-counter" id="cntPolregHigh">17</span>
-              </button>
-            </div>
-
             <!-- Selector & Search Group -->
             <div class="polreg-select-group">
               <select id="polregDistrictSelect" class="polreg-select">
