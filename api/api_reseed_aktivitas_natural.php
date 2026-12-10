@@ -25,11 +25,21 @@ $dir2 = $projectRoot . '/public/aktivitas';
 if (!is_dir($dir1)) @mkdir($dir1, 0777, true);
 $hasPublic = is_dir($dir2);
 
-// 1. Kumpulkan semua foto unik dari folder aktivitas/ & public/aktivitas/
-$allFiles = [];
+// 1. Kumpulkan semua foto unik berdasarkan hash konten (md5_file) agar tidak ada foto double
+$byHash = [];
+$duplicateFilesToDelete = [];
 $allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'jfif'];
 
-$scanDir = function($dir) use (&$allFiles, $allowedExt) {
+$scoreFile = function($filename, $ext) {
+    $score = 0;
+    if ($ext !== 'jfif') $score += 10;
+    // Prefer shorter clean filenames (e.g. without timestamp prefix like 1796896113_...)
+    if (!preg_match('/^\d{10}_/', $filename)) $score += 5;
+    $score -= strlen($filename) * 0.01;
+    return $score;
+};
+
+$scanDir = function($dir) use (&$byHash, &$duplicateFilesToDelete, $allowedExt, $scoreFile) {
     if (!is_dir($dir)) return;
     foreach (scandir($dir) as $f) {
         if ($f === '.' || $f === '..' || $f === '.gitkeep') continue;
@@ -37,10 +47,21 @@ $scanDir = function($dir) use (&$allFiles, $allowedExt) {
         if (!is_file($full)) continue;
         $ext = strtolower(pathinfo($f, PATHINFO_EXTENSION));
         if (!in_array($ext, $allowedExt)) continue;
-        $base = pathinfo($f, PATHINFO_FILENAME);
-        // Prefer .jpg / .jpeg / .png over .jfif if duplicate base name exists
-        if (!isset($allFiles[$base]) || ($allFiles[$base]['ext'] === 'jfif' && $ext !== 'jfif')) {
-            $allFiles[$base] = ['filename' => $f, 'ext' => $ext, 'path' => $full];
+        $hash = @md5_file($full);
+        if (!$hash) continue;
+        $sc = $scoreFile($f, $ext);
+        if (!isset($byHash[$hash])) {
+            $byHash[$hash] = ['filename' => $f, 'ext' => $ext, 'path' => $full, 'score' => $sc];
+        } else {
+            // If exact same filename in both dirs, keep it; if different filename with same image content, delete duplicate
+            if ($byHash[$hash]['filename'] !== $f) {
+                if ($sc > $byHash[$hash]['score']) {
+                    $duplicateFilesToDelete[] = $byHash[$hash]['filename'];
+                    $byHash[$hash] = ['filename' => $f, 'ext' => $ext, 'path' => $full, 'score' => $sc];
+                } else {
+                    $duplicateFilesToDelete[] = $f;
+                }
+            }
         }
     }
 };
@@ -48,7 +69,14 @@ $scanDir = function($dir) use (&$allFiles, $allowedExt) {
 $scanDir($dir1);
 if ($hasPublic) $scanDir($dir2);
 
-$photoList = array_values($allFiles);
+// Hapus file duplikat fisik yang memiliki konten gambar sama
+$deletedDuplicates = 0;
+foreach (array_unique($duplicateFilesToDelete) as $dupName) {
+    if (file_exists($dir1 . '/' . $dupName)) { @unlink($dir1 . '/' . $dupName); $deletedDuplicates++; }
+    if ($hasPublic && file_exists($dir2 . '/' . $dupName)) { @unlink($dir2 . '/' . $dupName); $deletedDuplicates++; }
+}
+
+$photoList = array_values($byHash);
 if (count($photoList) === 0) {
     echo json_encode(['status' => 'error', 'message' => 'Tidak ada file foto ditemukan di folder aktivitas']);
     exit();
@@ -230,6 +258,8 @@ $conn->close();
 echo json_encode([
     'status' => 'success',
     'total_photos_found' => $totalPhotos,
+    'deleted_duplicate_files' => $deletedDuplicates,
     'inserted_activities' => $inserted,
     'sales_pool_count' => count($salesPool)
 ]);
+
