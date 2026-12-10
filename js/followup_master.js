@@ -1732,10 +1732,9 @@ function renderQuotaRefillNotification(readySales) {
     }
     const spvColors = {
       'Pak Ryan': { accent: '#7c3aed', soft: '#f5f3ff', text: '#6d28d9' },
-      'Pak Alvin': { accent: '#16a34a', soft: '#f0fdf4', text: '#15803d' },
-      'Pak Riva': { accent: '#d97706', soft: '#fffbeb', text: '#b45309' }
+      'Pak Alvin': { accent: '#16a34a', soft: '#f0fdf4', text: '#15803d' }
     };
-    const spvOrder = ['Pak Ryan', 'Pak Alvin', 'Pak Riva'];
+    const spvOrder = ['Pak Ryan', 'Pak Alvin'];
     const sortedSpv = [...spvPerf].sort((a, b) => {
       const ia = spvOrder.indexOf(a.name);
       const ib = spvOrder.indexOf(b.name);
@@ -5920,13 +5919,10 @@ function openSmartDistributionModal() {
                 <i class="fa-solid fa-check-double"></i> Pilih Semua (59)
               </button>
               <button type="button" class="btn-fu btn-fu-secondary" style="padding:5px 10px; font-size:11px;" onclick="filterDistSalesByTeam('Pak Ryan')">
-                Tim Pak Ryan
+                Tim Ryan
               </button>
               <button type="button" class="btn-fu btn-fu-secondary" style="padding:5px 10px; font-size:11px;" onclick="filterDistSalesByTeam('Pak Alvin')">
-                Tim Pak Alvin
-              </button>
-              <button type="button" class="btn-fu btn-fu-secondary" style="padding:5px 10px; font-size:11px;" onclick="filterDistSalesByTeam('Pak Riva')">
-                Tim Pak Riva
+                Tim Alvin
               </button>
               
               <button type="button" class="btn-fu btn-fu-secondary" style="padding:5px 10px; font-size:11px; color:#ef4444 !important;" onclick="filterDistSalesByTeam('none')">

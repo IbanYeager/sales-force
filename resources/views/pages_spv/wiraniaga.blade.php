@@ -101,7 +101,7 @@
             <div class="wira-kpi-icon icon-blue"><i class="fa-solid fa-users"></i></div>
           </div>
           <div class="wira-kpi-val" id="kpiTotalSales">50 Sales</div>
-          <div class="wira-kpi-sub"><i class="fa-solid fa-sitemap" style="color:#2563eb;"></i> 3 Tim SPV (Ryan, Alvin, Riva)</div>
+          <div class="wira-kpi-sub"><i class="fa-solid fa-sitemap" style="color:#2563eb;"></i> 2 Tim SPV (Ryan, Alvin)</div>
         </div>
 
         <div class="wira-kpi-card card-emerald">
@@ -141,10 +141,9 @@
           </div>
           <div class="actions" style="display: flex; gap: 10px; flex-wrap: wrap;">
             <select id="selectFilterSpvWiraniaga" class="form-control" style="width: auto; padding: 10px 14px; font-weight: 700; border-radius: 10px; border: 1.5px solid #cbd5e1; font-size: 13px; background: #f8fafc;" onchange="changeWiraniagaSpvFilter(this.value)">
-              <option value="Semua">Semua Tim (Master - 59 Sales)</option>
-              <option value="Pak Ryan">Tim Pak Ryan (10 Sales)</option>
-              <option value="Pak Alvin">Tim Pak Alvin (20 Sales)</option>
-              <option value="Pak Riva">Tim Pak Riva (14 Sales)</option>
+              <option value="Semua">Semua Tim (Master)</option>
+              <option value="Pak Ryan">Tim Ryan</option>
+              <option value="Pak Alvin">Tim Alvin</option>
             </select>
             <div class="search-box">
               <i class="fa-solid fa-magnifying-glass"></i>

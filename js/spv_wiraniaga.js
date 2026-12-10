@@ -78,9 +78,8 @@ let listDataWiraniaga = [];
           const currentCount = listDataWiraniaga.length || localStorage.getItem('total_sales_count') || 59;
           filterSpvEl.innerHTML = `
             <option value="Semua">Semua Tim (Master - ${currentCount} Sales)</option>
-            <option value="Pak Ryan">Tim Pak Ryan (25 Sales)</option>
-            <option value="Pak Alvin">Tim Pak Alvin (20 Sales)</option>
-            <option value="Pak Riva">Tim Pak Riva (14 Sales)</option>
+            <option value="Pak Ryan">Tim Ryan</option>
+            <option value="Pak Alvin">Tim Alvin</option>
           `;
         }
       }

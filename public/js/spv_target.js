@@ -93,10 +93,9 @@
         } else {
           // Kepala Cabang / Branch Manager can see all teams
           filterSpvEl.innerHTML = `
-            <option value="Semua">Semua Tim (Master - 59 Sales)</option>
-            <option value="Pak Ryan">Tim Pak Ryan (25 Sales)</option>
-            <option value="Pak Alvin">Tim Pak Alvin (20 Sales)</option>
-            <option value="Pak Riva">Tim Pak Riva (14 Sales)</option>
+            <option value="Semua">Semua Tim (Master)</option>
+            <option value="Pak Ryan">Tim Ryan</option>
+            <option value="Pak Alvin">Tim Alvin</option>
           `;
         }
       }

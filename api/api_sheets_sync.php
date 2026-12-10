@@ -313,26 +313,25 @@ function syncGoogleSheetsToDb($conn, $month = null, $year = null) {
 
             // Deteksi SPV berdasarkan section header text
             $full_row_text = implode(' ', $cols);
-            if (stripos($full_row_text, 'Tim Pak Ryan') !== false || (stripos($c1, 'RYAN') !== false && !is_numeric($c0)) || (stripos($c0, 'Pak Ryan') !== false && !is_numeric($c0))) {
+            if (stripos($full_row_text, 'Tim Pak Ryan') !== false || preg_match('/^(tim\s+)?(pak\s+)?ryan$/i', $c0) || (stripos($c1, 'RYAN') !== false && !is_numeric($c0)) || (stripos($c0, 'Pak Ryan') !== false && !is_numeric($c0))) {
                 $current_spv = "Pak Ryan";
                 continue;
-            } elseif (stripos($full_row_text, 'Tim Pak Alvin') !== false || (stripos($full_row_text, 'Alvin') !== false && !is_numeric($c0))) {
+            } elseif (stripos($full_row_text, 'Tim Pak Alvin') !== false || preg_match('/^(tim\s+)?(pak\s+)?alvin$/i', $c0) || (stripos($full_row_text, 'Alvin') !== false && !is_numeric($c0))) {
                 $current_spv = "Pak Alvin";
                 continue;
-            } elseif (stripos($full_row_text, 'Tim Pak Riva') !== false || (stripos($full_row_text, 'Riva') !== false && !is_numeric($c0))) {
-                $current_spv = "Pak Riva";
-                continue;
-            } elseif (stripos($full_row_text, 'Tim Bu Rahma') !== false || stripos($full_row_text, 'Bu Rahma') !== false || (stripos($c0, 'Bu Rahma') !== false && !is_numeric($c0))) {
+            } elseif (stripos($full_row_text, 'Tim Bu Rahma') !== false || stripos($full_row_text, 'Bu Rahma') !== false || preg_match('/^(tim\s+)?(bu\s+)?rahma$/i', $c0) || (stripos($c0, 'Bu Rahma') !== false && !is_numeric($c0))) {
                 // Bu Rahma adalah Calon SPV / coaching, secara resmi masuk ke Tim Pak Ryan
+                $current_spv = "Pak Ryan";
+                continue;
+            } elseif (stripos($full_row_text, 'Tim Pak Riva') !== false || (stripos($full_row_text, 'Riva') !== false && !is_numeric($c0))) {
+                // SPV Riva sudah tidak aktif, anggota dialihkan ke Tim Pak Ryan
                 $current_spv = "Pak Ryan";
                 continue;
             }
 
             // Fallback untuk layout lama berdasarkan baris index jika tidak ada header teks terpisah
             if (empty($c0) || !is_numeric($c0)) {
-                if ($lineIdx == 22 || $lineIdx == 23 || $lineIdx == 24) {
-                    $current_spv = "Pak Riva";
-                } elseif ($lineIdx == 35 || $lineIdx == 36 || $lineIdx == 37) {
+                if ($lineIdx == 35 || $lineIdx == 36 || $lineIdx == 37) {
                     $current_spv = "Pak Alvin";
                 }
                 continue; // Header, Total, atau baris kosong
@@ -480,20 +479,16 @@ function syncGoogleSheetsToDb($conn, $month = null, $year = null) {
             $col1 = trim($cols[1] ?? '');
 
             // Deteksi pergantian Tim SPV secara fleksibel (di kolom 0, 1, atau seluruh baris teks)
-            if (stripos($full_row_text, 'Tim Pak Ryan') !== false || stripos($col0, 'Pak Ryan') !== false || stripos($col1, 'Pak Ryan') !== false) {
+            if (stripos($full_row_text, 'Tim Pak Ryan') !== false || preg_match('/^(tim\s+)?(pak\s+)?ryan$/i', $col0) || stripos($col0, 'Pak Ryan') !== false || stripos($col1, 'Pak Ryan') !== false) {
                 $current_spv = "Pak Ryan"; continue;
-            } elseif (stripos($full_row_text, 'Tim Pak Alvin') !== false || stripos($col0, 'Pak Alvin') !== false || stripos($col1, 'Pak Alvin') !== false) {
+            } elseif (stripos($full_row_text, 'Tim Pak Alvin') !== false || preg_match('/^(tim\s+)?(pak\s+)?alvin$/i', $col0) || stripos($col0, 'Pak Alvin') !== false || stripos($col1, 'Pak Alvin') !== false) {
                 $current_spv = "Pak Alvin"; continue;
-            } elseif (stripos($full_row_text, 'Tim Pak Riva') !== false || stripos($col0, 'Pak Riva') !== false || stripos($col1, 'Pak Riva') !== false) {
-                $current_spv = "Pak Riva"; continue;
-            } elseif (stripos($full_row_text, 'Tim Bu Rahma') !== false || stripos($col0, 'Bu Rahma') !== false || stripos($col1, 'Bu Rahma') !== false || (stripos($full_row_text, 'Bu Rahma') !== false && !is_numeric($col0))) {
+            } elseif (stripos($full_row_text, 'Tim Bu Rahma') !== false || preg_match('/^(tim\s+)?(bu\s+)?rahma$/i', $col0) || stripos($col0, 'Bu Rahma') !== false || stripos($col1, 'Bu Rahma') !== false || (stripos($full_row_text, 'Bu Rahma') !== false && !is_numeric($col0))) {
                 // Bu Rahma adalah Calon SPV / coaching, secara resmi masuk ke Tim Pak Ryan
                 $current_spv = "Pak Ryan"; continue;
-            }
-
-            // Fallback cerdas: jika setelah tim Pak Riva nomor urut kembali ke 1 dan nama adalah Fia/Neo/Firzi/Tian
-            if ($current_spv === 'Pak Riva' && $col0 === '1' && in_array(strtolower($col1), ['fia', 'neo', 'firzi', 'tian'])) {
-                $current_spv = "Pak Ryan";
+            } elseif (stripos($full_row_text, 'Tim Pak Riva') !== false || stripos($col0, 'Pak Riva') !== false || stripos($col1, 'Pak Riva') !== false) {
+                // SPV Riva sudah dihapus/tidak aktif
+                $current_spv = "Pak Ryan"; continue;
             }
 
             // Validasi baris data: harus ada nomor urut di col0 dan nama sales di col1

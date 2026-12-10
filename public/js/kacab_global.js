@@ -214,16 +214,15 @@ async function fetchBranchHierarchy(forceFresh = false) {
   const targetById = {};
   targetList.forEach(t => { targetById[String(t.sales_account_id)] = t; });
 
-  // Kelompokkan sales di bawah SPV masing-masing (SPV resmi: Pak Ryan, Pak Alvin, Pak Riva)
+  // Kelompokkan sales di bawah SPV masing-masing (SPV resmi: Pak Ryan, Pak Alvin)
   const groups = {};
   spvNames.forEach(nm => {
-    if (!nm.toLowerCase().includes('rahma')) {
+    if (!nm.toLowerCase().includes('rahma') && !nm.toLowerCase().includes('riva')) {
       groups[nm] = [];
     }
   });
   if (!groups['Pak Ryan']) groups['Pak Ryan'] = [];
   if (!groups['Pak Alvin']) groups['Pak Alvin'] = [];
-  if (!groups['Pak Riva']) groups['Pak Riva'] = [];
 
   let totalSalesOnline = 0;
   let totalSalesOffline = 0;
@@ -231,7 +230,7 @@ async function fetchBranchHierarchy(forceFresh = false) {
   salesList.forEach(s => {
     let spv = (s.nama_spv || '').trim() || 'Tanpa SPV';
     // Bu Rahma adalah Calon SPV / Coaching, secara resmi seluruh anggota tim masuk ke Tim Pak Ryan
-    if (spv === 'Bu Rahma' || spv.toLowerCase().includes('rahma')) {
+    if (spv === 'Bu Rahma' || spv.toLowerCase().includes('rahma') || spv.toLowerCase().includes('riva')) {
       spv = 'Pak Ryan';
     }
     if (!groups[spv]) groups[spv] = [];
@@ -240,7 +239,7 @@ async function fetchBranchHierarchy(forceFresh = false) {
     if (isOn) totalSalesOnline++;
     else totalSalesOffline++;
 
-    const isCoachingRahma = s.coaching_mentor === 'Bu Rahma' || ['fia', 'isna', 'neo', 'firzi', 'tian'].includes(s.username?.toLowerCase());
+    const isCoachingRahma = s.coaching_mentor === 'Bu Rahma' || ['fia', 'isna', 'neo', 'firzi', 'tian', 'dean', 'rizal', 'rahma'].includes(s.username?.toLowerCase());
 
     groups[spv].push({
       id: Number(s.id),
