@@ -1009,63 +1009,61 @@ function renderSingleCustomerCardHtml(c, num) {
   const isSpkNo = isFollowedUp && (c.spk === 'FALSE' || c.spk === 'TIDAK');
 
   return `
-    <div class="followup-card ${statusClass}" id="customerCard_${c.id}">
-      <div>
+    <div class="followup-card ${statusClass}" id="customerCard_${c.id}" style="display:flex; flex-direction:column; height:100%; padding:16px; border-radius:14px; border:1px solid #e2e8f0; box-shadow:0 2px 8px rgba(15,23,42,0.04);">
+      <div style="flex:1; display:flex; flex-direction:column;">
         <!-- Header Row -->
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px;">
-          <div style="display:flex; align-items:flex-start; gap:12px;">
-            <div class="cust-avatar-circle" style="width:44px; height:44px; font-size:15px; flex-shrink:0;">${initials}</div>
-            <div>
-              <div style="font-size:16.5px; font-weight:900; color:#0d1b3e; line-height:1.2; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; min-height:46px;">
+          <div style="display:flex; align-items:flex-start; gap:10px; min-width:0; flex:1;">
+            <div class="cust-avatar-circle" style="width:40px; height:40px; font-size:14px; flex-shrink:0;">${initials}</div>
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:15px; font-weight:900; color:#0d1b3e; line-height:1.25; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 ${num ? `<span class="fu-card-num-badge">#${num}</span>` : ''}
-                <span>${c.name}</span>
+                <span style="word-break:break-word;">${c.name}</span>
               </div>
               ${(c.decision_maker && c.decision_maker.trim() !== '' && c.decision_maker !== c.name) ? `
-                <div style="font-size:11px; color:#475569; margin-top:3px;">
+                <div style="font-size:11px; color:#475569; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                   <i class="fa-solid fa-user-tie" style="color:#64748b; font-size:10px;"></i> DM/CP: <strong>${escapeHtml(c.decision_maker)}</strong>
                 </div>
               ` : ''}
               ${c.address ? `
-                <div style="font-size:10.5px; color:#64748b; margin-top:3px; max-width:380px; line-height:1.25;" title="${escapeHtml(c.address)}">
+                <div style="font-size:10.5px; color:#64748b; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(c.address)}">
                   <i class="fa-solid fa-map-pin" style="color:#d7123a; font-size:9.5px; margin-right:3px;"></i>${escapeHtml(c.address)}
                 </div>
               ` : ''}
             </div>
           </div>
 
-          <div style="text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
-            <span class="badge-cluster-pill" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; font-size:10px; font-weight:800;">
+          <div style="text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0;">
+            <span class="badge-cluster-pill" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; font-size:10px; font-weight:800; white-space:nowrap;">
               ${c.followup_category || 'Trade-in / Repurchase'}
             </span>
             <div id="custCardStatusPill_${c.id}">${statusBadgeHtml}</div>
-            <span style="font-size:9.5px; font-family:monospace; color:#94a3b8; font-weight:700;">
-              ${c.customer_code || `CUST-${c.id}`}
-            </span>
           </div>
         </div>
 
         <!-- Interactive Vehicle Upgrade Journey Flow -->
-        <div class="vehicle-journey-box" style="margin:10px 0 12px 0; padding:12px 14px;">
+        <div class="vehicle-journey-box" style="margin:6px 0 10px 0; padding:10px 12px; border-radius:10px;">
           <div class="vehicle-journey-row">
             <!-- Left: Current Vehicle -->
             <div class="vehicle-unit-side">
-              <div class="sub-lbl" style="font-size:10px;"><i class="fa-solid fa-car-side"></i> Mobil Saat Ini</div>
-              <div class="model-name" style="font-size:14px; color:#0f172a; font-weight:800;">${c.last_car_model || '-'}</div>
-              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:3px;">
+              <div class="sub-lbl" style="font-size:9.5px;"><i class="fa-solid fa-car-side"></i> Mobil Saat Ini</div>
+              <div class="model-name" style="font-size:13.5px; color:#0f172a; font-weight:800;">${c.last_car_model || '-'}</div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:3px;">
                 ${c.plate_number ? `
-                  <span style="display:inline-flex; align-items:center; gap:3px; background:#0f172a; color:#f8fafc; font-family:monospace; font-weight:800; font-size:10.5px; padding:1px 6px; border-radius:4px;">
-                    <i class="fa-solid fa-id-card" style="color:#38bdf8; font-size:9.5px;"></i> ${escapeHtml(c.plate_number)}
+                  <span style="display:inline-flex; align-items:center; gap:3px; background:#0f172a; color:#f8fafc; font-family:monospace; font-weight:800; font-size:10px; padding:1px 6px; border-radius:4px;">
+                    <i class="fa-solid fa-id-card" style="color:#38bdf8; font-size:9px;"></i> ${escapeHtml(c.plate_number)}
                   </span>
                 ` : ''}
                 ${c.kilometer ? `
-                  <span style="display:inline-flex; align-items:center; gap:3px; background:#f1f5f9; color:#0f172a; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:4px; border:1px solid #cbd5e1;">
-                    <i class="fa-solid fa-gauge-high" style="color:#64748b; font-size:9.5px;"></i> ${Number(c.kilometer).toLocaleString('id-ID')} Km
+                  <span style="display:inline-flex; align-items:center; gap:3px; background:#f1f5f9; color:#0f172a; font-size:10px; font-weight:700; padding:1px 6px; border-radius:4px; border:1px solid #cbd5e1;">
+                    <i class="fa-solid fa-gauge-high" style="color:#64748b; font-size:9px;"></i> ${Number(c.kilometer).toLocaleString('id-ID')} Km
                   </span>
                 ` : ''}
               </div>
               ${(() => {
                 const formattedAge = formatCarAgeDisplay(c.car_year, c.car_age);
-                return formattedAge ? `<div style="font-size:10.5px; color:#b45309; font-weight:700; margin-top:3px;"><i class="fa-solid fa-clock"></i> Usia: ${escapeHtml(formattedAge)}</div>` : '';
+                if (!formattedAge || String(formattedAge).startsWith('1905-')) return '';
+                return `<div style="font-size:10px; color:#b45309; font-weight:700; margin-top:3px;"><i class="fa-solid fa-clock"></i> Usia: ${escapeHtml(formattedAge)}</div>`;
               })()}
             </div>
 
@@ -1076,31 +1074,25 @@ function renderSingleCustomerCardHtml(c, num) {
 
             <!-- Right: Recommended Target Model -->
             <div class="vehicle-unit-side" style="text-align:right;">
-              <div class="sub-lbl" style="color:#d7123a; font-size:10px;"><i class="fa-solid fa-bullseye"></i> Target Upgrade TAM</div>
-              <div class="model-name" style="color:#d7123a; font-size:14px; font-weight:900;">${c.recommended_model || c.car_model}</div>
+              <div class="sub-lbl" style="color:#d7123a; font-size:9.5px;"><i class="fa-solid fa-bullseye"></i> Target Upgrade TAM</div>
+              <div class="model-name" style="color:#d7123a; font-size:13.5px; font-weight:900;">${c.recommended_model || c.car_model}</div>
               ${(c.alt_model_2 || c.alt_model_3) ? `<div style="font-size:10px; color:#64748b; margin-top:2px;">Alt: <strong style="color:#334155;">${[c.alt_model_2, c.alt_model_3].filter(Boolean).join(', ')}</strong></div>` : ''}
             </div>
           </div>
         </div>
 
-        <!-- Badges Line: PKB, Cluster, Priority, Location & Service -->
-        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:12px;">
+        <!-- Compact Metadata Badges -->
+        <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:10px;">
           ${renderPriorityBadge(c.priority)}
-          ${c.pkb_no ? `<span class="badge-cluster-pill" style="background:#fff1f2; color:#be123c; border-color:#fecdd3; font-size:10.5px; font-weight:700;"><i class="fa-solid fa-file-invoice"></i> PKB: ${escapeHtml(c.pkb_no)} ${c.pkb_date ? `(${escapeHtml(c.pkb_date)})` : ''}</span>` : ''}
-          ${c.operation_desc ? `<span class="badge-cluster-pill" style="background:#f5f3ff; color:#6d28d9; border-color:#ddd6fe; font-size:10px;"><i class="fa-solid fa-wrench"></i> ${escapeHtml(c.operation_desc)}</span>` : ''}
-          ${c.ths_type ? `<span class="badge-cluster-pill" style="background:${c.ths_type.toUpperCase() === 'THS' ? '#f0fdf4; color:#15803d; border-color:#bbf7d0;' : '#f8fafc; color:#475569;'} font-size:10px; font-weight:800;"><i class="fa-solid fa-van-shuttle"></i> ${escapeHtml(c.ths_type)}</span>` : ''}
-          ${c.booking_type ? `<span class="badge-cluster-pill" style="background:${c.booking_type.toLowerCase().includes('booking') ? '#eff6ff; color:#1d4ed8; border-color:#bfdbfe;' : '#fef3c7; color:#b45309; border-color:#fde68a;'} font-size:10px; font-weight:800;"><i class="fa-solid ${c.booking_type.toLowerCase().includes('booking') ? 'fa-calendar-check' : 'fa-person-walking'}"></i> ${escapeHtml(c.booking_type)}</span>` : ''}
-          ${c.service_advisor ? `<span class="badge-cluster-pill" style="background:#f8fafc; font-size:9.5px;"><i class="fa-solid fa-user-gear"></i> SA: ${escapeHtml(c.service_advisor)} ${c.foreman ? `&middot; FM: ${escapeHtml(c.foreman)}` : ''}</span>` : ''}
-          ${c.cluster_name ? `<span class="badge-cluster-pill" style="font-size:10.5px;"><i class="fa-solid fa-tag"></i> ${escapeHtml(c.cluster_name)}</span>` : ''}
-          ${c.district ? `<span class="badge-loc-pill" style="font-size:10.5px;"><i class="fa-solid fa-location-dot"></i> Kec. ${escapeHtml(c.district)}</span>` : ''}
-          ${c.city ? `<span class="badge-loc-pill" style="font-size:10.5px;"><i class="fa-solid fa-city"></i> ${escapeHtml(c.city)}</span>` : ''}
-          ${c.vin ? `<span class="badge-cluster-pill" style="background:#f8fafc; font-size:9.5px; font-family:monospace;" title="No Rangka"><i class="fa-solid fa-key"></i> VIN: ${escapeHtml(c.vin)}</span>` : ''}
-          ${c.sheet_row_index ? `<span class="badge-cluster-pill" style="background:#f8fafc; font-size:9.5px; font-family:monospace;"><i class="fa-solid fa-table"></i> Row #${c.sheet_row_index}</span>` : ''}
+          ${c.cluster_name ? `<span class="badge-cluster-pill" style="font-size:10px;"><i class="fa-solid fa-tag"></i> ${escapeHtml(c.cluster_name)}</span>` : ''}
+          ${c.district ? `<span class="badge-loc-pill" style="font-size:10px;"><i class="fa-solid fa-location-dot"></i> Kec. ${escapeHtml(c.district)}</span>` : ''}
+          ${c.city ? `<span class="badge-loc-pill" style="font-size:10px;"><i class="fa-solid fa-city"></i> ${escapeHtml(c.city)}</span>` : ''}
+          ${c.pkb_no ? `<span class="badge-cluster-pill" style="background:#fff1f2; color:#be123c; border-color:#fecdd3; font-size:10px; font-weight:700;"><i class="fa-solid fa-file-invoice"></i> ${escapeHtml(c.pkb_no)}</span>` : ''}
         </div>
       </div>
 
       <!-- Interactive TAM Follow-Up Response Form (Step Funnel) -->
-      <div class="tam-fu-box">
+      <div class="tam-fu-box" style="margin-top:auto;">
         <div class="tam-fu-header">
           <div class="tam-fu-title">
             <i class="fa-solid fa-clipboard-check"></i> Hasil Follow-Up Sales (TAM 4-Pilar)
@@ -1240,23 +1232,17 @@ function renderSingleCustomerCardHtml(c, num) {
       </div>
 
       <!-- Bottom Action Bar (WhatsApp & Detail) -->
-      <div style="margin-top:4px; display:flex; gap:8px; align-items:center;">
+      <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
         ${(c.phone && c.phone.trim() !== '' && c.phone !== '-') ? `
-          <button class="btn-wa-action" style="flex:1; padding:12px 14px;" onclick="openWhatsAppModal(${c.id})">
-            <i class="fa-brands fa-whatsapp" style="font-size:18px;"></i> Follow Up via WhatsApp
+          <button class="btn-wa-action" style="flex:1; padding:10px 14px; font-size:12.5px;" onclick="openWhatsAppModal(${c.id})">
+            <i class="fa-brands fa-whatsapp" style="font-size:16px;"></i> Follow Up via WhatsApp
           </button>
-          <button class="btn-sub" style="padding:12px 14px; font-size:12px; border-radius:12px; background:#eff6ff; color:#1d4ed8; font-weight:800; border:1.5px solid #bfdbfe; cursor:pointer;" onclick="openSalesCustomerDetailModal(${c.id})" title="Lihat Informasi Lengkap Customer">
+          <button class="btn-sub" style="padding:10px 14px; font-size:12px; border-radius:10px; background:#eff6ff; color:#1d4ed8; font-weight:800; border:1.5px solid #bfdbfe; cursor:pointer;" onclick="openSalesCustomerDetailModal(${c.id})" title="Lihat Informasi Lengkap Customer">
             <i class="fa-solid fa-circle-info"></i> Detail
           </button>
-          <a href="tel:${c.phone}" class="btn-sub" style="padding:12px 14px; font-size:13px; border-radius:12px; background:#f1f5f9; color:#0f172a; text-decoration:none; border:1.5px solid #e2e8f0; display:flex; align-items:center; justify-content:center;" title="Telepon Langsung">
-            <i class="fa-solid fa-phone" style="color:#10b981;"></i>
-          </a>
         ` : `
-          <button class="btn-sub" style="flex:1; padding:12px 14px; font-size:12px; border-radius:12px; background:#eff6ff; color:#1d4ed8; font-weight:800; border:1.5px solid #bfdbfe; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;" onclick="openSalesCustomerDetailModal(${c.id})" title="Lihat Informasi Lengkap Customer">
+          <button class="btn-sub" style="flex:1; padding:10px 14px; font-size:12px; border-radius:10px; background:#eff6ff; color:#1d4ed8; font-weight:800; border:1.5px solid #bfdbfe; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;" onclick="openSalesCustomerDetailModal(${c.id})" title="Lihat Informasi Lengkap Customer">
             <i class="fa-solid fa-circle-info"></i> Detail Customer
-          </button>
-          <button class="btn-sub" style="padding:12px 14px; font-size:12px; border-radius:12px; background:#f8fafc; color:#94a3b8; border:1.5px solid #e2e8f0; cursor:not-allowed;" title="Tanpa Nomor Telepon">
-            <i class="fa-solid fa-phone-slash"></i> Tanpa WA
           </button>
         `}
       </div>
