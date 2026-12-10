@@ -2,6 +2,7 @@
 
 let hierData = [];
 let allExpanded = false;
+const openSpvSet = new Set();
 
 async function loadHierarchy() {
   const container = document.getElementById('hierContainer');
@@ -22,6 +23,7 @@ async function loadHierarchy() {
     if (target) {
       const el = document.querySelector(`.hier-group[data-spv="${CSS.escape(target)}"]`);
       if (el) {
+        openSpvSet.add(el.dataset.spv || target);
         el.classList.add('open');
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
@@ -61,8 +63,8 @@ function applyHierFilters() {
     totalSpv++;
     totalSales += team.length;
 
-    // Group otomatis terbuka saat sedang mencari
-    const openClass = (q || allExpanded) ? 'open' : '';
+    // Group otomatis terbuka saat sedang mencari atau sebelumnya dibuka user
+    const openClass = (q || allExpanded || openSpvSet.has(g.spv)) ? 'open' : '';
 
     const salesRows = team.map(s => {
       const pSpk = s.target_spk > 0 ? Math.round((s.real_spk / s.target_spk) * 100) : 0;
@@ -167,20 +169,30 @@ function applyHierFilters() {
 
 function toggleGroup(headerEl) {
   const group = headerEl.closest('.hier-group');
+  const spvName = group?.dataset?.spv || '';
   const isOpening = !group.classList.contains('open');
 
   // Jika membuka dan tidak dalam mode Buka Semua, tutup grup lain agar halaman tetap ringkas dan tidak memanjang ke bawah
   if (isOpening && !allExpanded) {
+    openSpvSet.clear();
     document.querySelectorAll('.hier-group.open').forEach(g => {
       if (g !== group) g.classList.remove('open');
     });
   }
 
   group.classList.toggle('open');
+  if (spvName) {
+    if (group.classList.contains('open')) openSpvSet.add(spvName);
+    else openSpvSet.delete(spvName);
+  }
 }
 
 function toggleAllGroups() {
   allExpanded = !allExpanded;
+  openSpvSet.clear();
+  if (allExpanded) {
+    hierData.forEach(g => openSpvSet.add(g.spv));
+  }
   document.querySelectorAll('.hier-group').forEach(g => g.classList.toggle('open', allExpanded));
   const btn = document.getElementById('btnToggleAll');
   btn.innerHTML = allExpanded
