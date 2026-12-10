@@ -250,9 +250,6 @@
               <button type="button" id="btnPolregShowAll" class="polreg-btn-all-poly" title="Tampilkan seluruh 79 polygon kecamatan sekaligus">
                 <i class="fa-solid fa-draw-polygon"></i> Tampilkan Semua (79)
               </button>
-              <button type="button" id="btnPolregRecenterOffice" class="polreg-btn-office" title="Pusatkan peta ke showroom &amp; bengkel Tunas Toyota Kiara Condong">
-                <i class="fa-solid fa-building"></i> Kantor KC
-              </button>
             </div>
 
             <!-- Leaflet Map Canvas -->
