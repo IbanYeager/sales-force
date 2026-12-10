@@ -176,8 +176,8 @@ window.addEventListener('pageshow', renderKacabUser);
 // Sumber: api_spv_list.php (daftar SPV), api_wiraniaga.php (semua sales),
 // api_target_all.php (target & realisasi per sales).
 async function fetchBranchHierarchy(forceFresh = false) {
-  const cacheKey = 'kacab_hierarchy_cache';
-  const cacheTimeKey = 'kacab_hierarchy_cache_time';
+  const cacheKey = 'kacab_hierarchy_cache_v2';
+  const cacheTimeKey = 'kacab_hierarchy_cache_v2_time';
 
   if (!forceFresh) {
     try {
@@ -227,19 +227,43 @@ async function fetchBranchHierarchy(forceFresh = false) {
   let totalSalesOnline = 0;
   let totalSalesOffline = 0;
 
+  // Canonical SPV & Coaching mapping sesuai Spreadsheet Update SPK DO
+  const RAHMA_COACHING_SET = new Set(['isna', 'neo', 'rizal', 'dean', 'firzi', 'tian', 'rahma']);
+  const RYAN_TEAM_SET = new Set([
+    'egy', 'reza', 'erick', 'erik', 'denia', 'deni_a', 'yani', 'deno', 'jajang',
+    'galih', 'galih_ryan', 'fanny', 'fani', 'wendy', 'wendi', 'fia', 'galih_putra',
+    'galih_riva', 'kharisma', 'dadan', 'juarna', 'agus', 'denis', 'deni_s', 'tama',
+    'giyono', 'giono', 'igo', 'hadi', 'hady',
+    'isna', 'neo', 'rizal', 'dean', 'firzi', 'tian', 'rahma'
+  ]);
+  const ALVIN_TEAM_SET = new Set([
+    'dadi', 'topik', 'taufik', 'indah', 'andri', 'rizki', 'rizky', 'ardian', 'abdian',
+    'fadil', 'fadhil', 'udil', 'udu', 'yeni', 'yenni', 'nova', 'deri', 'dery', 'eri',
+    'aldo', 'ophie', 'robi', 'robby', 'shovia', 'shovie', 'emma', 'intan', 'erlan',
+    'luvita', 'rico', 'kurnia', 'thia', 'faris', 'david', 'adang', 'gugum'
+  ]);
+
   salesList.forEach(s => {
+    const uname = (s.username || '').toLowerCase().trim();
+    const uclean = uname.replace(/^(pakryan_|pakalvin_|pakriva_|burahma_)/, '');
+    const namaLow = (s.nama_lengkap || '').toLowerCase().trim();
+
     let spv = (s.nama_spv || '').trim() || 'Tanpa SPV';
-    // Bu Rahma adalah Calon SPV / Coaching, secara resmi seluruh anggota tim masuk ke Tim Pak Ryan
-    if (spv === 'Bu Rahma' || spv.toLowerCase().includes('rahma') || spv.toLowerCase().includes('riva')) {
+    if (ALVIN_TEAM_SET.has(uname) || ALVIN_TEAM_SET.has(uclean)) {
+      spv = 'Pak Alvin';
+    } else if (RYAN_TEAM_SET.has(uname) || RYAN_TEAM_SET.has(uclean) || namaLow.includes('galih putra') || namaLow.includes('kharisma galih')) {
+      spv = 'Pak Ryan';
+    } else if (spv === 'Bu Rahma' || spv.toLowerCase().includes('rahma') || spv.toLowerCase().includes('riva')) {
       spv = 'Pak Ryan';
     }
+
     if (!groups[spv]) groups[spv] = [];
     const t = targetById[String(s.id)] || {};
     const isOn = s.is_online === true || s.is_online === 1;
     if (isOn) totalSalesOnline++;
     else totalSalesOffline++;
 
-    const isCoachingRahma = s.coaching_mentor === 'Bu Rahma' || ['fia', 'isna', 'neo', 'firzi', 'tian', 'dean', 'rizal', 'rahma'].includes(s.username?.toLowerCase());
+    const isCoachingRahma = RAHMA_COACHING_SET.has(uname) || RAHMA_COACHING_SET.has(uclean);
 
     groups[spv].push({
       id: Number(s.id),
