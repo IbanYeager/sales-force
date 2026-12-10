@@ -539,20 +539,6 @@ function renderOrphanPoolCards() {
                   <span class="fu-card-num-badge orphan-badge">#${idx + 1}</span>
                   <span>${escapeHtml(c.name || 'Customer')}</span>
                 </div>
-                ${(c.phone && c.phone.trim() !== '' && c.phone !== '-') ? `
-                  <div style="margin-top:3px; display:flex; align-items:center; gap:6px;">
-                    <a href="https://wa.me/${c.phone.replace(/[^0-9]/g, '')}" target="_blank" class="cust-phone-link">
-                      <i class="fa-brands fa-whatsapp" style="color:#10b981; font-size:14px;"></i> +${escapeHtml(c.phone)}
-                    </a>
-                    <button type="button" onclick="navigator.clipboard.writeText('${c.phone}'); showToastCopy('${c.phone}');" style="background:transparent; border:none; color:#94a3b8; cursor:pointer; padding:2px 4px; font-size:11px;" title="Salin No. WA">
-                      <i class="fa-regular fa-copy"></i>
-                    </button>
-                  </div>
-                ` : `
-                  <div style="margin-top:3px; font-size:11.5px; color:#94a3b8; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
-                    <i class="fa-solid fa-phone-slash" style="font-size:10px;"></i> Tanpa No. WA
-                  </div>
-                `}
               </div>
             </div>
 
@@ -1034,24 +1020,9 @@ function renderSingleCustomerCardHtml(c, num) {
                 ${num ? `<span class="fu-card-num-badge">#${num}</span>` : ''}
                 <span>${c.name}</span>
               </div>
-              ${(c.phone && c.phone.trim() !== '' && c.phone !== '-') ? `
-                <div style="margin-top:3px; display:flex; align-items:center; gap:6px;">
-                  <a href="https://wa.me/${c.phone.replace(/[^0-9]/g, '')}" target="_blank" class="cust-phone-link" onclick="sessionStorage.setItem('last_active_fu_customer_id', ${c.id})">
-                    <i class="fa-brands fa-whatsapp" style="color:#10b981; font-size:14px;"></i> +${escapeHtml(c.phone)}
-                  </a>
-                  <button type="button" onclick="navigator.clipboard.writeText('${c.phone}'); showToastCopy('${c.phone}');" style="background:transparent; border:none; color:#94a3b8; cursor:pointer; padding:2px 4px; font-size:11px;" title="Salin No. WA">
-                    <i class="fa-regular fa-copy"></i>
-                  </button>
-                </div>
-              ` : `
-                <div style="margin-top:3px; font-size:11.5px; color:#94a3b8; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
-                  <i class="fa-solid fa-phone-slash" style="font-size:10px;"></i> Tanpa No. WA
-                </div>
-              `}
               ${(c.decision_maker && c.decision_maker.trim() !== '' && c.decision_maker !== c.name) ? `
                 <div style="font-size:11px; color:#475569; margin-top:3px;">
                   <i class="fa-solid fa-user-tie" style="color:#64748b; font-size:10px;"></i> DM/CP: <strong>${escapeHtml(c.decision_maker)}</strong>
-                  ${(c.dm_phone && c.dm_phone !== c.phone) ? `<span style="font-family:monospace; color:#059669;">(${escapeHtml(c.dm_phone)})</span>` : ''}
                 </div>
               ` : ''}
               ${c.address ? `
@@ -1494,11 +1465,6 @@ function renderCustomerTableView(list) {
             <div class="cust-avatar-circle" style="width:36px; height:36px; font-size:12.5px; flex-shrink:0;">${initials}</div>
             <div>
               <div style="font-weight:800; color:#0f172a; font-size:13.5px; line-height:1.2;">${c.name}</div>
-              <div style="font-family:monospace; font-size:11.5px; color:#059669; font-weight:700; margin-top:2px;">
-                <a href="https://wa.me/${c.phone}" target="_blank" onclick="sessionStorage.setItem('last_active_fu_customer_id', ${c.id})" style="color:inherit; text-decoration:none;">
-                  <i class="fa-brands fa-whatsapp"></i> +${c.phone}
-                </a>
-              </div>
               ${c.district ? `<div style="font-size:10.5px; color:#64748b; margin-top:2px;"><i class="fa-solid fa-location-dot" style="font-size:9.5px;"></i> Kec. ${c.district}</div>` : ''}
             </div>
           </div>
