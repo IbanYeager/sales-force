@@ -293,7 +293,7 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
         ];
     }
 
-    $csvHash = sha1($csvUrl . '|' . $csvContent);
+    $csvHash = sha1('v2|' . $csvUrl . '|' . $csvContent);
     if (!$forceFull && !empty($state['csv_hash']) && $csvHash === $state['csv_hash'] && !empty($state['snapshots'])) {
         $state['last_checked_at'] = $nowTs;
         sft_save_sync_state($state);
@@ -395,7 +395,8 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
     $dbExisting = followup_query("
         SELECT id, customer_code, sheet_row_index, pkb_no, vin, plate_number, operation_desc, name,
                connected, contacted, prospect, spk, remarks, sales_fu_status, reason_followup,
-               followup_status, followup_date, sales_fu, assigned_sales_id, is_orphan
+               followup_status, followup_date, sales_fu, assigned_sales_id, is_orphan,
+               do_unit, all_spk, all_do
         FROM followup_customers
         ORDER BY id ASC
     ");
@@ -539,7 +540,7 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
         $matchedSpvName = $matchRes[2] ?? '';
         $salesFuVal = $rawSalesFu !== '' ? ($matchedSalesName ?: $rawSalesFu) : '';
 
-        $sheetSig = [$connected, $contacted, $prospect, $spk, $remarks, $salesFuStatus, $reasonFu, $salesFuVal, $status];
+        $sheetSig = [$connected, $contacted, $prospect, $spk, $remarks, $salesFuStatus, $reasonFu, $salesFuVal, $status, $doUnit, $allSpk, $allDo];
 
         if ($matchedId && isset($dbById[$matchedId])) {
             $dbRow = $dbById[$matchedId];
@@ -571,6 +572,9 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
             $dbAssignedId = !empty($dbRow['assigned_sales_id']) ? (int)$dbRow['assigned_sales_id'] : null;
             $dbIsOrphan = isset($dbRow['is_orphan']) ? (int)$dbRow['is_orphan'] : 0;
             $dbRowIdx = (int)($dbRow['sheet_row_index'] ?? 0);
+            $dbDoUnit = (strtoupper(trim((string)($dbRow['do_unit'] ?? 'FALSE'))) === 'TRUE') ? 'TRUE' : 'FALSE';
+            $dbAllSpk = trim((string)($dbRow['all_spk'] ?? ''));
+            $dbAllDo = trim((string)($dbRow['all_do'] ?? ''));
 
             if ($salesFuVal !== '') {
                 $targetAssignedId = $matchedSalesId;
@@ -620,7 +624,10 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
                 $dbReason !== $reasonFu ||
                 $dbStatus !== $status ||
                 $dbSalesFu !== $targetSalesFu ||
-                $dbAssignedId !== $targetAssignedId
+                $dbAssignedId !== $targetAssignedId ||
+                $dbDoUnit !== $doUnit ||
+                $dbAllSpk !== $allSpk ||
+                $dbAllDo !== $allDo
             );
             $rowIdxChanged = ($dbRowIdx !== $sheetRowIndex);
 
