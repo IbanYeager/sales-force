@@ -62,7 +62,7 @@
         <!-- Kategori 2: Polreg & Wilayah Pameran -->
         <div class="kcb-nav-category">
           <span class="kcb-category-title"><i class="fa-solid fa-map"></i> Polreg &amp; Wilayah Pameran</span>
-          <a href="polreg.html" id="navPolreg"><i class="fa-solid fa-map"></i> Peta Polreg &amp; Market Share</a>
+          <a href="polreg.html" id="navPolreg"><i class="fa-solid fa-map"></i> Market Mapping</a>
         </div>
 
         <!-- Kategori 3: Laporan & Otomasi WA -->

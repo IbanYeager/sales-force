@@ -178,7 +178,7 @@
   transform: translateY(-1px);
 }
 
-/* Mode Switcher: 2 Opsi Terpisah (Radar GPS vs Peta Polreg Wilayah) */
+/* Mode Switcher: 2 Opsi Terpisah (Radar GPS vs Market Mapping) */
 .radar-mode-switcher-container {
   width: 100%;
   margin-bottom: 14px;

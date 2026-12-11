@@ -1257,7 +1257,9 @@ if ($action === 'dashboard_analytics') {
             $prosp = strtoupper(trim($r['prospect'] ?? 'FALSE')) === 'TRUE';
             $hasAllSpk = !empty($r['all_spk']) && $r['all_spk'] !== '-' && $r['all_spk'] !== '0' && stripos($r['all_spk'], 'SPK') !== false;
             $isSpk = strtoupper(trim($r['spk'] ?? 'FALSE')) === 'TRUE' || stripos($rem, 'SPK berhasil') !== false || $hasAllSpk;
-            $hasAllDo = !empty($r['all_do']) && $r['all_do'] !== '-' && $r['all_do'] !== '0' && stripos($r['all_do'], 'DO') !== false;
+            $allDoStr = trim($r['all_do'] ?? '');
+            $allDoUp = strtoupper($allDoStr);
+            $hasAllDo = !empty($allDoStr) && $allDoStr !== '-' && $allDoStr !== '0' && $allDoUp !== 'FALSE' && (stripos($allDoStr, 'DO') !== false || in_array($allDoUp, ['TRUE', '1', 'YA', 'YES'], true));
             $isDo = strtoupper(trim($r['do_unit'] ?? 'FALSE')) === 'TRUE' || $hasAllDo || stripos($rem, 'DO') !== false;
 
             // Remarks response count

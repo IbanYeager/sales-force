@@ -121,7 +121,7 @@
                 ${navLinkKacab('pages_kacab/inventory.html', 'fa-solid fa-warehouse', 'Live Stok Unit')}
 
                 <p class="sidebar-nav-label"><i class="fa-solid fa-map"></i> Polreg &amp; Wilayah Pameran</p>
-                ${navLinkKacab('pages_kacab/polreg.html', 'fa-solid fa-map', 'Peta Polreg &amp; Market Share')}
+                ${navLinkKacab('pages_kacab/polreg.html', 'fa-solid fa-map', 'Market Mapping')}
 
                 <p class="sidebar-nav-label"><i class="fa-solid fa-robot"></i> Laporan &amp; Otomasi WA</p>
                 ${navLinkKacab('pages_kacab/monitoring_spv.html', 'fa-solid fa-sitemap', 'Monitoring Tim SPV')}
@@ -197,7 +197,7 @@
                 ${navLinkSPV('pages_spv/inventory.html', 'fa-solid fa-warehouse', 'Live Stok Unit')}
 
                 <p class="sidebar-nav-label"><i class="fa-solid fa-map"></i> Polreg &amp; Wilayah Pameran</p>
-                ${navLinkSPV('pages_spv/polreg.html', 'fa-solid fa-map', 'Peta Polreg &amp; Market Share')}
+                ${navLinkSPV('pages_spv/polreg.html', 'fa-solid fa-map', 'Market Mapping')}
 
                 <p class="sidebar-nav-label"><i class="fa-solid fa-users-gear"></i> Tim &amp; Target Sales</p>
                 ${navLinkSPV('pages_spv/wiraniaga.html', 'fa-solid fa-users', 'Data Wiraniaga')}
@@ -281,7 +281,7 @@
                 ${navLink('pages/elibrary.html', 'fa-solid fa-book-open', 'E-Catalog', 'catalog ecatalog e-catalog library brosur pdf spesifikasi mobil')}
 
                 <p class="sidebar-nav-label">Polreg &amp; Wilayah</p>
-                ${navLink('pages/polreg.html', 'fa-solid fa-map-location-dot', 'Peta Polreg Wilayah', 'polreg registrasi wilayah peta daerah kuota mobil kota bandung market share')}
+                ${navLink('pages/polreg.html', 'fa-solid fa-map-location-dot', 'Market Mapping', 'polreg registrasi wilayah peta daerah kuota mobil kota bandung market share')}
 
                 <p class="sidebar-nav-label">TCO &amp; Merchandise</p>
                 ${navLink('pages/tco.html', 'fa-solid fa-car-tunnel', 'Aksesoris TCO &amp; Builder', 'tco aksesoris custom bodykit kaca film karpet')}

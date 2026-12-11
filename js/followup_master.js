@@ -5224,6 +5224,10 @@ function closeTemplateModal() {
 // -------------------------------------------------------------
 async function openSyncSettingsModal() {
   let defaultSheetUrl = localStorage.getItem('sft_google_sheet_url') || 'https://docs.google.com/spreadsheets/d/1fvam5FfR1AIKKmv68RGf0dKy2lNpUv-dWc7sbqAe4k4/edit?gid=622548953#gid=622548953';
+  if (!defaultSheetUrl.includes('gid=622548953')) {
+    defaultSheetUrl = 'https://docs.google.com/spreadsheets/d/1fvam5FfR1AIKKmv68RGf0dKy2lNpUv-dWc7sbqAe4k4/edit?gid=622548953#gid=622548953';
+    localStorage.setItem('sft_google_sheet_url', defaultSheetUrl);
+  }
   let defaultScriptUrl = localStorage.getItem('sft_apps_script_url') || 'https://script.google.com/macros/s/AKfycbwIJPz6HNdNIrpNMnGNGS4c5Ojr0mLKoSTx9_fDTMVxmWey6OdGoMHXOxdA5sjvx_-v0w/exec';
 
   try {

@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kacab Desktop - Peta Polreg Wilayah Bandung Raya</title>
+  <title>Kacab Desktop - Market Mapping Bandung Raya</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
@@ -59,7 +59,7 @@
         <!-- Kategori 2: Polreg & Wilayah Pameran -->
         <div class="kcb-nav-category">
           <span class="kcb-category-title"><i class="fa-solid fa-map"></i> Polreg &amp; Wilayah Pameran</span>
-          <a href="polreg.html" id="navPolreg"><i class="fa-solid fa-map"></i> Peta Polreg &amp; Market Share</a>
+          <a href="polreg.html" id="navPolreg"><i class="fa-solid fa-map"></i> Market Mapping</a>
         </div>
 
         <!-- Kategori 3: Laporan & Otomasi WA -->
@@ -101,9 +101,9 @@
           <div class="kcb-breadcrumb">
             <span class="kcb-breadcrumb-item"><i class="fa-solid fa-funnel-dollar"></i> Pipeline &amp; Sales CRM</span>
             <span class="kcb-breadcrumb-sep">/</span>
-            <span class="kcb-breadcrumb-item active">Peta Polreg Wilayah</span>
+            <span class="kcb-breadcrumb-item active">Market Mapping</span>
           </div>
-          <h2>Peta Polreg Bandung Raya</h2>
+          <h2>Market Mapping Bandung Raya</h2>
           <p class="page-sub">Analisis pangsa pasar Toyota, komposisi kendaraan kompetitor, dan prioritas territory 79 kecamatan Bandung Raya</p>
         </div>
         <div class="kcb-user">

@@ -70,7 +70,7 @@ if ($action === 'get_settings') {
     $defaultSheet = 'https://docs.google.com/spreadsheets/d/1fvam5FfR1AIKKmv68RGf0dKy2lNpUv-dWc7sbqAe4k4/edit?gid=622548953#gid=622548953';
     $defaultScript = 'https://script.google.com/macros/s/AKfycbwIJPz6HNdNIrpNMnGNGS4c5Ojr0mLKoSTx9_fDTMVxmWey6OdGoMHXOxdA5sjvx_-v0w/exec';
 
-    if (empty($settings['google_sheet_url'])) {
+    if (empty($settings['google_sheet_url']) || strpos($settings['google_sheet_url'], 'gid=622548953') === false) {
         $settings['google_sheet_url'] = $defaultSheet;
     }
     if (empty($settings['google_apps_script_url'])) {
@@ -254,7 +254,7 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
     }
 
     $defaultSheet = 'https://docs.google.com/spreadsheets/d/1fvam5FfR1AIKKmv68RGf0dKy2lNpUv-dWc7sbqAe4k4/edit?gid=622548953#gid=622548953';
-    if (!$sheetUrl) {
+    if (!$sheetUrl || strpos($sheetUrl, 'gid=622548953') === false) {
         $sheetUrl = $defaultSheet;
     }
 
@@ -293,7 +293,7 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
         ];
     }
 
-    $csvHash = sha1($csvContent);
+    $csvHash = sha1($csvUrl . '|' . $csvContent);
     if (!$forceFull && !empty($state['csv_hash']) && $csvHash === $state['csv_hash'] && !empty($state['snapshots'])) {
         $state['last_checked_at'] = $nowTs;
         sft_save_sync_state($state);
@@ -487,7 +487,8 @@ function sync_google_sheet_data($sheetUrl = null, $forceFull = true, $cooldownSe
 
         $allSpk = $allSpkIdx !== -1 ? trim($row[$allSpkIdx] ?? '') : '';
         $allDo = $allDoIdx !== -1 ? trim($row[$allDoIdx] ?? '') : '';
-        $hasAllDo = (!empty($allDo) && $allDo !== '-' && $allDo !== '0' && stripos($allDo, 'DO') !== false);
+        $allDoUp = strtoupper($allDo);
+        $hasAllDo = (!empty($allDo) && $allDo !== '-' && $allDo !== '0' && $allDoUp !== 'FALSE' && (stripos($allDo, 'DO') !== false || in_array($allDoUp, ['TRUE', '1', 'YA', 'YES'], true)));
         $doUnit = ($hasAllDo || stripos($remarks, 'DO') !== false) ? 'TRUE' : 'FALSE';
         $hasAllSpk = (!empty($allSpk) && $allSpk !== '-' && $allSpk !== '0' && stripos($allSpk, 'SPK') !== false);
         if ($hasAllSpk || stripos($remarks, 'SPK berhasil') !== false) {

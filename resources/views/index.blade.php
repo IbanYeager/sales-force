@@ -85,7 +85,7 @@
 
                 <p class="sidebar-nav-label">Polreg &amp; Wilayah</p>
                 <a href="pages/polreg.html" class="sidebar-nav-link" data-tags="polreg registrasi wilayah peta daerah kuota mobil kota bandung market share">
-                    <i class="fa-solid fa-map-location-dot"></i> Peta Polreg Wilayah
+                    <i class="fa-solid fa-map-location-dot"></i> Market Mapping
                 </a>
 
                 <p class="sidebar-nav-label">TCO &amp; Merchandise</p>
@@ -405,7 +405,7 @@
 
                             <a href="pages/polreg.html" class="category-item modal-feature-item" data-tags="polreg registrasi wilayah peta daerah kuota mobil kota bandung market share">
                                 <div class="category-icon"><i class="fa-solid fa-map-location-dot"></i></div>
-                                <span class="category-text">Peta Polreg</span>
+                                <span class="category-text">Market Mapping</span>
                             </a>
 
                             <!-- SECTION: TCO & MERCHANDISE -->

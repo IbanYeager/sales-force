@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sales App — Peta Polreg Wilayah Bandung Raya</title>
+  <title>Sales App — Market Mapping Bandung Raya</title>
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -43,7 +43,7 @@
   <div class="mobile-app polreg-fullwidth-page">
     <header class="header-page">
       <a href="../index.html"><i class="fa-solid fa-arrow-left"></i></a>
-      <h2>Peta Polreg Bandung Raya</h2>
+      <h2>Market Mapping Bandung Raya</h2>
     </header>
 
     <div class="container" style="margin-top: 0; padding-bottom: 40px;">
