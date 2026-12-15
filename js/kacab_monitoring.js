@@ -85,6 +85,7 @@ function applyHierFilters() {
                 <span class="status-dot" style="${salesDotStyle} width:8px; height:8px;" title="${isSalesOnline ? 'Sales Online Sekarang' : 'Offline'}"></span>
                 <span>${escapeHtml(s.nama)}</span>
                 ${isSalesOnline ? '<span style="font-size:9.5px; font-weight:800; background:#dcfce7; color:#15803d; padding:1px 5px; border-radius:4px;">Online</span>' : ''}
+                ${s.join_month_idx > 0 && s.join_month_label ? `<span style="font-size:9.5px; font-weight:700; background:#fef3c7; color:#92400e; padding:1px 6px; border-radius:4px; border:1px solid #fde68a;">Mulai ${escapeHtml(s.join_month_label)}</span>` : ''}
                 ${s.username?.toLowerCase() === 'rahma' ? '<span style="font-size:9.5px; font-weight:700; background:#fef3c7; color:#92400e; padding:1px 6px; border-radius:4px; border:1px solid #fde68a;">Calon SPV</span>' : ''}
                 ${s.coaching_mentor === 'Bu Rahma' ? '<span style="font-size:9.5px; font-weight:700; background:#eff6ff; color:#1d4ed8; padding:1px 6px; border-radius:4px; border:1px solid #bfdbfe;">Coaching: Bu Rahma</span>' : ''}
               </div>
@@ -248,6 +249,10 @@ async function openSalesDrill(id) {
 
 async function loadDrillSpk(s) {
   const list = document.getElementById('drillSpkList');
+  if (!s.id || s.id <= 0) {
+    list.innerHTML = '<div class="drill-empty">Belum ada akun SPK terhubung untuk sales ini.</div>';
+    return;
+  }
   try {
     const res = await fetch(`../api/api_spk.php?sales_account_id=${s.id}`);
     const json = await res.json();
