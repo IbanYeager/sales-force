@@ -47,18 +47,16 @@ if ($method === 'GET') {
     ];
     $periode_str = $nama_bulan_list[$current_month] . " " . $current_year;
 
-    // Optional manual sync with Google Sheets (triggered explicitly via ?sync=1)
-    if (isset($_GET['sync']) && $_GET['sync'] === '1') {
-        if (function_exists('syncGoogleSheetsToDb') || file_exists(__DIR__ . '/api_sheets_sync.php')) {
-            require_once __DIR__ . '/api_sheets_sync.php';
-            if ($conn) {
-                syncGoogleSheetsToDb($conn, $current_month, $current_year);
-            }
-        }
+    // Sinkronisasi daftar wiraniaga & DO dari Google Sheet "Target  Sales" (gid=1262824378)
+    $sheetData = null;
+    if (file_exists(__DIR__ . '/sheet_target_sales_helper.php')) {
+        require_once __DIR__ . '/sheet_target_sales_helper.php';
+        $forceSync = (isset($_GET['sync']) && $_GET['sync'] === '1');
+        $sheetData = syncSalesAccountsFromTargetSheet($conn, $forceSync);
     }
 
-    // Sales Consultants Query - Strictly select Active Sales, plus sales with records in the requested month
-    $where_clause = "WHERE (is_active = 1 OR id IN (SELECT sales_account_id FROM target_do_bulanan WHERE periode_bulan = $current_month AND (realisasi_spk > 0 OR realisasi_do > 0)))";
+    // Sales Consultants Query - Strictly select Active Sales from Spreadsheet Roster
+    $where_clause = "WHERE is_active = 1";
     if (!empty($spv) && strtolower($spv) !== 'semua' && strtolower($spv) !== 'all' && strtolower($spv) !== 'master') {
         $spv_lower = strtolower($spv);
         if ($spv_lower === 'rahma' || $spv_lower === 'bu rahma') {
@@ -333,6 +331,21 @@ if ($method === 'GET') {
             $row['periode_label'] = $periode_str;
             $row['is_active'] = intval($row['is_active'] ?? 1);
             $row['status_sales'] = ($row['is_active'] === 1) ? 'Aktif' : 'Alumni / Resign';
+
+            if ($sheetData && function_exists('normSalesKey')) {
+                $nk = normSalesKey($row['nama_sales'] ?? '');
+                if (isset($sheetData['by_norm'][$nk])) {
+                    $sh = $sheetData['by_norm'][$nk];
+                    $row['target_do_bulan'] = $sh['target_do'];
+                    $row['realisasi_do_bulan'] = $sh['real_do'];
+                    $row['target_do_eval'] = $sh['target_do'];
+                    $row['realisasi_do_eval'] = $sh['real_do'];
+                    $row['target_do'] = $sh['target_do'];
+                    $row['realisasi_do'] = $sh['real_do'];
+                    $row['join_month_idx'] = $sh['join_month_idx'];
+                    $row['join_month_label'] = $sh['join_month_label'];
+                }
+            }
 
             $data[] = $row;
         }
