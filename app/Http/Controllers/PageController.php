@@ -25,7 +25,7 @@ class PageController extends Controller
             return redirect('/pages_kacab/index_kacab.html');
         }
         if ($role === 'spv') {
-            return redirect('/pages_spv/index_spv.html');
+            return redirect('/pages_spv/index.html');
         }
 
         return redirect()->route('dashboard');
@@ -73,7 +73,7 @@ class PageController extends Controller
             if ($role === 'kacab') {
                 return redirect('/pages_kacab/index_kacab.html');
             } elseif ($role === 'spv') {
-                return redirect('/pages_spv/index_spv.html');
+                return redirect('/pages_spv/index.html');
             }
             return redirect('/pages/kalkulator.html');
         }
@@ -98,20 +98,20 @@ class PageController extends Controller
     /**
      * Halaman Portal SPV (pages_spv/{page})
      */
-    public function showSpvPage($page = 'index_spv')
+    public function showSpvPage($page = 'index')
     {
         $cleanPage = str_replace('.html', '', $page);
 
-        if ($cleanPage === 'index' || empty($cleanPage)) {
-            $cleanPage = 'index_spv';
+        if ($cleanPage === 'index_spv' || empty($cleanPage)) {
+            $cleanPage = 'index';
         }
 
         if ($cleanPage === 'panduan' || $cleanPage === 'panduan_alur_kerja_sales_app') {
-            return redirect('/pages_spv/index_spv.html');
+            return redirect('/pages_spv/index.html');
         }
 
         if ($cleanPage === 'sph' || $cleanPage === 'quotation') {
-            return redirect('/pages_spv/index_spv.html');
+            return redirect('/pages_spv/index.html');
         }
 
         if ($cleanPage === 'ao_report' || $cleanPage === 'ao_report_cabang') {

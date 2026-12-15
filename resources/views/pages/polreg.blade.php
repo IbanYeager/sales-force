@@ -28,7 +28,7 @@
         if (role === 'Kepala Cabang') {
           window.location.replace('../pages_kacab/index_kacab.html');
         } else if (role === 'Supervisor') {
-          window.location.replace('../pages_spv/index_spv.html');
+          window.location.replace('../pages_spv/index.html');
         }
       } catch(e) {}
     })();

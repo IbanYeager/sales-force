@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 2. Redirect jika bukan akun Sales Consultant
     const peran = localStorage.getItem('peranSales');
     if (peran === 'Supervisor') {
-        window.location.href = 'pages_spv/index_spv.html';
+        window.location.href = 'pages_spv/index.html';
         return;
     }
     if (peran === 'Kepala Cabang') {

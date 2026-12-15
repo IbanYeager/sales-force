@@ -25,10 +25,10 @@ Route::get('/pages/panduan_alur_kerja_sales_app', [PageController::class, 'pandu
 // Portal SPV (Supervisor)
 Route::prefix('spv')->group(function () {
     Route::get('/', [PageController::class, 'showSpvPage'])->name('spv.dashboard');
-    Route::get('/sph', function() { return redirect('/pages_spv/index_spv.html'); });
-    Route::get('/sph.html', function() { return redirect('/pages_spv/index_spv.html'); });
-    Route::get('/quotation', function() { return redirect('/pages_spv/index_spv.html'); });
-    Route::get('/quotation.html', function() { return redirect('/pages_spv/index_spv.html'); });
+    Route::get('/sph', function() { return redirect('/pages_spv/index.html'); });
+    Route::get('/sph.html', function() { return redirect('/pages_spv/index.html'); });
+    Route::get('/quotation', function() { return redirect('/pages_spv/index.html'); });
+    Route::get('/quotation.html', function() { return redirect('/pages_spv/index.html'); });
     Route::get('/ao_report', function() { return app(PageController::class)->showSpvPage('ao_report_spv'); });
     Route::get('/ao_report.html', function() { return app(PageController::class)->showSpvPage('ao_report_spv'); });
     Route::get('/mtoyota_service', function() { return app(PageController::class)->showSpvPage('mtoyota_service'); });
@@ -40,10 +40,10 @@ Route::prefix('spv')->group(function () {
     Route::get('/riwayat_foto_aktivitas.html', function() { return app(PageController::class)->showSpvPage('riwayat_foto_aktivitas'); });
     Route::get('/{page}', [PageController::class, 'showSpvPage'])->name('spv.page');
 });
-Route::get('/pages_spv/sph.html', function() { return redirect('/pages_spv/index_spv.html'); });
-Route::get('/pages_spv/sph', function() { return redirect('/pages_spv/index_spv.html'); });
-Route::get('/pages_spv/quotation.html', function() { return redirect('/pages_spv/index_spv.html'); });
-Route::get('/pages_spv/quotation', function() { return redirect('/pages_spv/index_spv.html'); });
+Route::get('/pages_spv/sph.html', function() { return redirect('/pages_spv/index.html'); });
+Route::get('/pages_spv/sph', function() { return redirect('/pages_spv/index.html'); });
+Route::get('/pages_spv/quotation.html', function() { return redirect('/pages_spv/index.html'); });
+Route::get('/pages_spv/quotation', function() { return redirect('/pages_spv/index.html'); });
 Route::get('/pages_spv/ao_report.html', function() { return app(PageController::class)->showSpvPage('ao_report_spv'); });
 Route::get('/pages_spv/ao_report', function() { return app(PageController::class)->showSpvPage('ao_report_spv'); });
 Route::get('/pages_spv/riwayat_foto_aktivitas.html', function() { return app(PageController::class)->showSpvPage('riwayat_foto_aktivitas'); });

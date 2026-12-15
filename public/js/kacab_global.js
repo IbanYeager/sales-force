@@ -121,7 +121,7 @@ function guardKacab() {
     return;
   }
   if (peran === 'Supervisor' || peran === 'SPV') {
-    window.location.replace('/pages_spv/index_spv');
+    window.location.replace('/pages_spv/index.html');
     return;
   }
   if (peran !== 'Kepala Cabang' && peran !== 'Kacab') {
@@ -172,12 +172,121 @@ renderKacabUser();
 document.addEventListener('DOMContentLoaded', renderKacabUser);
 window.addEventListener('pageshow', renderKacabUser);
 
+// ── Loader live daftar Wiraniaga & DO dari Google Sheet "Target  Sales" (gid=1262824378) ──
+const TARGET_SALES_CSV_URL = 'https://docs.google.com/spreadsheets/d/1fvam5FfR1AIKKmv68RGf0dKy2lNpUv-dWc7sbqAe4k4/export?format=csv&gid=1262824378';
+const SHEET_MONTH_NAMES_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+function parseSheetCsvFull(text) {
+  const rows = [];
+  let row = [];
+  let cur = '';
+  let inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      if (inQ && text[i + 1] === '"') { cur += '"'; i++; }
+      else inQ = !inQ;
+    } else if (c === ',' && !inQ) {
+      row.push(cur.trim());
+      cur = '';
+    } else if ((c === '\n' || c === '\r') && !inQ) {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cur.trim());
+      if (row.some(cell => cell !== '')) rows.push(row);
+      row = [];
+      cur = '';
+    } else {
+      cur += c;
+    }
+  }
+  row.push(cur.trim());
+  if (row.some(cell => cell !== '')) rows.push(row);
+  return rows;
+}
+
+function normalizeSpvToSft(raw) {
+  const s = (raw || '').toLowerCase().trim();
+  if (s.includes('alvin')) return 'Pak Alvin';
+  if (s.includes('feryanto') || s.includes('ryan')) return 'Pak Ryan';
+  if (s.includes('riva')) return 'Pak Riva';
+  return raw ? raw.trim() : 'Pak Ryan';
+}
+
+async function fetchTargetSalesSheetRoster(forceFresh = false) {
+  try {
+    const url = TARGET_SALES_CSV_URL + (forceFresh ? '&t=' + Date.now() : '');
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const text = await res.text();
+    if (!text || /^\s*<!doctype|^\s*<html/i.test(text)) return null;
+
+    const rows = parseSheetCsvFull(text);
+    const startIdx = rows.findIndex(r => String(r[1] || '').toUpperCase().includes('RAHMAWATI') || String(r[0] || '').toUpperCase().includes('RAHMAWATI'));
+    if (startIdx < 0) return null;
+
+    const isShifted = String(rows[startIdx][1] || '').toUpperCase().includes('RAHMAWATI');
+    const nameIdx = isShifted ? 1 : 0;
+    const spvIdx = isShifted ? 0 : -1;
+    const catIdx = isShifted ? 2 : -1;
+    const janTgtIdx = isShifted ? 3 : 1;
+
+    const out = [];
+    for (let i = startIdx; i < rows.length; i++) {
+      const r = rows[i];
+      const nama = String(r[nameIdx] || '').trim();
+      if (!nama || nama.toUpperCase() === 'TTL') continue;
+
+      const spv = spvIdx >= 0 ? normalizeSpvToSft(r[spvIdx]) : 'Pak Ryan';
+      const category = catIdx >= 0 ? String(r[catIdx] || '').trim() : '';
+
+      let ttlTgt = 0;
+      let ttlAct = 0;
+      let ytdTgtJanNov = 0;
+      let firstTgtIdx = -1;
+      let firstActIdx = -1;
+
+      for (let mi = 0; mi < 12; mi++) {
+        const rawT = String(r[janTgtIdx + mi * 2] ?? '').trim();
+        const rawA = String(r[janTgtIdx + 1 + mi * 2] ?? '').trim();
+        const tVal = rawT === '' ? null : (parseInt(rawT.replace(/[^\d-]/g, ''), 10) || 0);
+        const aVal = rawA === '' ? 0 : (parseInt(rawA.replace(/[^\d-]/g, ''), 10) || 0);
+        if (tVal !== null) {
+          ttlTgt += tVal;
+          if (mi < 11) ytdTgtJanNov += tVal;
+          if (firstTgtIdx === -1) firstTgtIdx = mi;
+        }
+        if (aVal > 0 && firstActIdx === -1) firstActIdx = mi;
+        ttlAct += aVal;
+      }
+
+      const joinMonthIdx = firstTgtIdx !== -1 ? firstTgtIdx : (firstActIdx !== -1 ? firstActIdx : 0);
+      const colTtlActual = parseInt(String(r[janTgtIdx + 25] ?? '').replace(/[^\d-]/g, ''), 10);
+      const colTgtJanNov = parseInt(String(r[janTgtIdx + 26] ?? '').replace(/[^\d-]/g, ''), 10);
+      const colActJanNov = parseInt(String(r[janTgtIdx + 27] ?? '').replace(/[^\d-]/g, ''), 10);
+
+      out.push({
+        nama: nama.toUpperCase(),
+        spv,
+        category,
+        join_month_idx: joinMonthIdx,
+        join_month_label: joinMonthIdx > 0 ? SHEET_MONTH_NAMES_ID[joinMonthIdx] : '',
+        target_do: !isNaN(colTgtJanNov) ? colTgtJanNov : (ytdTgtJanNov || ttlTgt),
+        real_do: !isNaN(colActJanNov) ? colActJanNov : (!isNaN(colTtlActual) ? colTtlActual : ttlAct)
+      });
+    }
+    return out;
+  } catch (e) {
+    console.warn('Gagal memuat Target Sales Sheet:', e);
+    return null;
+  }
+}
+
 // ── Data hierarki cabang: SPV → Sales (dengan target & realisasi) ──
-// Sumber: api_spv_list.php (daftar SPV), api_wiraniaga.php (semua sales),
-// api_target_all.php (target & realisasi per sales).
+// Sumber utama roster & DO: Google Sheet Target Sales (gid=1262824378),
+// diperkaya dengan status online/SPK dari api_wiraniaga.php & api_target_all.php.
 async function fetchBranchHierarchy(forceFresh = false) {
-  const cacheKey = 'kacab_hierarchy_cache_v2';
-  const cacheTimeKey = 'kacab_hierarchy_cache_v2_time';
+  const cacheKey = 'kacab_hierarchy_cache_v3';
+  const cacheTimeKey = 'kacab_hierarchy_cache_v3_time';
 
   if (!forceFresh) {
     try {
@@ -190,10 +299,11 @@ async function fetchBranchHierarchy(forceFresh = false) {
   }
 
   const ts = forceFresh ? `?t=${Date.now()}` : '';
-  const [spvRes, wirRes, tgtRes] = await Promise.all([
+  const [spvRes, wirRes, tgtRes, sheetRoster] = await Promise.all([
     fetch(`../api/api_spv_list.php${ts}`),
     fetch(`../api/api_wiraniaga.php${ts}`),
-    fetch(`../api/api_target_all.php${ts}`)
+    fetch(`../api/api_target_all.php${ts}`),
+    fetchTargetSalesSheetRoster(forceFresh)
   ]);
   const spvJson = await spvRes.json();
   const wirJson = await wirRes.json();
@@ -226,64 +336,116 @@ async function fetchBranchHierarchy(forceFresh = false) {
 
   let totalSalesOnline = 0;
   let totalSalesOffline = 0;
+  let effectiveSalesTotal = salesList.length;
 
-  // Canonical SPV & Coaching mapping sesuai Spreadsheet Update SPK DO
-  const RAHMA_COACHING_SET = new Set(['isna', 'neo', 'rizal', 'dean', 'firzi', 'tian', 'rahma']);
-  const RYAN_TEAM_SET = new Set([
-    'egy', 'reza', 'erick', 'erik', 'denia', 'deni_a', 'yani', 'deno', 'jajang',
-    'galih', 'galih_ryan', 'fanny', 'fani', 'wendy', 'wendi', 'fia', 'galih_putra',
-    'galih_riva', 'kharisma', 'dadan', 'juarna', 'agus', 'denis', 'deni_s', 'tama',
-    'giyono', 'giono', 'igo', 'hadi', 'hady',
-    'isna', 'neo', 'rizal', 'dean', 'firzi', 'tian', 'rahma'
-  ]);
-  const ALVIN_TEAM_SET = new Set([
-    'dadi', 'topik', 'taufik', 'indah', 'andri', 'rizki', 'rizky', 'ardian', 'abdian',
-    'fadil', 'fadhil', 'udil', 'udu', 'yeni', 'yenni', 'nova', 'deri', 'dery', 'eri',
-    'aldo', 'ophie', 'robi', 'robby', 'shovia', 'shovie', 'emma', 'intan', 'erlan',
-    'luvita', 'rico', 'kurnia', 'thia', 'faris', 'david', 'adang', 'gugum'
-  ]);
-
-  salesList.forEach(s => {
-    const uname = (s.username || '').toLowerCase().trim();
-    const uclean = uname.replace(/^(pakryan_|pakalvin_|pakriva_|burahma_)/, '');
-    const namaLow = (s.nama_lengkap || '').toLowerCase().trim();
-
-    let spv = (s.nama_spv || '').trim() || 'Tanpa SPV';
-    if (ALVIN_TEAM_SET.has(uname) || ALVIN_TEAM_SET.has(uclean)) {
-      spv = 'Pak Alvin';
-    } else if (RYAN_TEAM_SET.has(uname) || RYAN_TEAM_SET.has(uclean) || namaLow.includes('galih putra') || namaLow.includes('kharisma galih')) {
-      spv = 'Pak Ryan';
-    } else if (spv === 'Bu Rahma' || spv.toLowerCase().includes('rahma') || spv.toLowerCase().includes('riva')) {
-      spv = 'Pak Ryan';
-    }
-
-    if (!groups[spv]) groups[spv] = [];
-    const t = targetById[String(s.id)] || {};
-    const isOn = s.is_online === true || s.is_online === 1;
-    if (isOn) totalSalesOnline++;
-    else totalSalesOffline++;
-
-    const isCoachingRahma = RAHMA_COACHING_SET.has(uname) || RAHMA_COACHING_SET.has(uclean);
-
-    groups[spv].push({
-      id: Number(s.id),
-      nama: s.nama_lengkap,
-      username: s.username,
-      tingkatan: s.tingkatan || 'Magang',
-      foto: s.foto || '',
-      status: s.status || 'Aktif',
-      coaching_mentor: isCoachingRahma ? 'Bu Rahma' : (s.coaching_mentor || null),
-      is_online: isOn,
-      status_online: isOn ? 'Online' : 'Offline',
-      last_active_formatted: s.last_active_formatted || 'Belum pernah aktif',
-      nama_spv: spv,
-      target_spk: (t.target_spk_bulan !== undefined) ? Number(t.target_spk_bulan) : Number(t.target_spk || 0),
-      real_spk: (t.realisasi_spk_bulan !== undefined) ? Number(t.realisasi_spk_bulan) : Number(t.realisasi_spk || 0),
-      target_do: (t.target_do_bulan !== undefined) ? Number(t.target_do_bulan) : Number(t.target_do || t.target_do_eval || 0),
-      real_do: (t.realisasi_do_bulan !== undefined) ? Number(t.realisasi_do_bulan) : Number(t.realisasi_do || t.realisasi_do_eval || 0),
-      evaluasi_do_label: t.evaluasi_do_label || ''
+  if (Array.isArray(sheetRoster) && sheetRoster.length > 0) {
+    // Match akun MySQL berdasarkan nama agar status online, foto, ID & SPK tetap terbaca
+    const accByNorm = {};
+    const normAcc = (str) => String(str || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    salesList.forEach(s => {
+      const k = normAcc(s.nama_lengkap);
+      if (k) accByNorm[k] = s;
     });
-  });
+    const findAccount = (sheetName) => {
+      const k = normAcc(sheetName);
+      if (accByNorm[k]) return accByNorm[k];
+      return salesList.find(s => {
+        const ak = normAcc(s.nama_lengkap);
+        return ak && (ak.includes(k) || k.includes(ak));
+      }) || null;
+    };
+
+    effectiveSalesTotal = sheetRoster.length;
+    sheetRoster.forEach((sr, idx) => {
+      const spv = sr.spv || 'Pak Ryan';
+      if (!groups[spv]) groups[spv] = [];
+
+      const s = findAccount(sr.nama);
+      const t = s ? (targetById[String(s.id)] || {}) : {};
+      const isOn = s ? (s.is_online === true || s.is_online === 1) : false;
+      if (isOn) totalSalesOnline++;
+      else totalSalesOffline++;
+
+      groups[spv].push({
+        id: s ? Number(s.id) : -(idx + 1),
+        nama: sr.nama,
+        username: s ? s.username : sr.nama.toLowerCase().replace(/\s+/g, '_'),
+        tingkatan: sr.category || (s ? s.tingkatan : '') || 'Sales',
+        foto: s ? (s.foto || '') : '',
+        status: s ? (s.status || 'Aktif') : 'Aktif',
+        coaching_mentor: s ? (s.coaching_mentor || null) : null,
+        join_month_idx: sr.join_month_idx || 0,
+        join_month_label: sr.join_month_label || '',
+        is_online: isOn,
+        status_online: isOn ? 'Online' : 'Offline',
+        last_active_formatted: s ? (s.last_active_formatted || 'Offline') : 'Offline',
+        nama_spv: spv,
+        target_spk: (t.target_spk_bulan !== undefined) ? Number(t.target_spk_bulan) : Number(t.target_spk || 0),
+        real_spk: (t.realisasi_spk_bulan !== undefined) ? Number(t.realisasi_spk_bulan) : Number(t.realisasi_spk || 0),
+        target_do: Number(sr.target_do || 0),
+        real_do: Number(sr.real_do || 0),
+        evaluasi_do_label: 'Spreadsheet Target Sales (YTD)'
+      });
+    });
+  } else {
+    // Fallback ke mapping lama jika Google Sheet gagal dimuat
+    const RAHMA_COACHING_SET = new Set(['isna', 'neo', 'rizal', 'dean', 'firzi', 'tian', 'rahma']);
+    const RYAN_TEAM_SET = new Set([
+      'egy', 'reza', 'erick', 'erik', 'denia', 'deni_a', 'yani', 'deno', 'jajang',
+      'galih', 'galih_ryan', 'fanny', 'fani', 'wendy', 'wendi', 'fia', 'galih_putra',
+      'galih_riva', 'kharisma', 'dadan', 'juarna', 'agus', 'denis', 'deni_s', 'tama',
+      'giyono', 'giono', 'igo', 'hadi', 'hady',
+      'isna', 'neo', 'rizal', 'dean', 'firzi', 'tian', 'rahma'
+    ]);
+    const ALVIN_TEAM_SET = new Set([
+      'dadi', 'topik', 'taufik', 'indah', 'andri', 'rizki', 'rizky', 'ardian', 'abdian',
+      'fadil', 'fadhil', 'udil', 'udu', 'yeni', 'yenni', 'nova', 'deri', 'dery', 'eri',
+      'aldo', 'ophie', 'robi', 'robby', 'shovia', 'shovie', 'emma', 'intan', 'erlan',
+      'luvita', 'rico', 'kurnia', 'thia', 'faris', 'david', 'adang', 'gugum'
+    ]);
+
+    salesList.forEach(s => {
+      const uname = (s.username || '').toLowerCase().trim();
+      const uclean = uname.replace(/^(pakryan_|pakalvin_|pakriva_|burahma_)/, '');
+      const namaLow = (s.nama_lengkap || '').toLowerCase().trim();
+
+      let spv = (s.nama_spv || '').trim() || 'Tanpa SPV';
+      if (ALVIN_TEAM_SET.has(uname) || ALVIN_TEAM_SET.has(uclean)) {
+        spv = 'Pak Alvin';
+      } else if (RYAN_TEAM_SET.has(uname) || RYAN_TEAM_SET.has(uclean) || namaLow.includes('galih putra') || namaLow.includes('kharisma galih')) {
+        spv = 'Pak Ryan';
+      } else if (spv === 'Bu Rahma' || spv.toLowerCase().includes('rahma') || spv.toLowerCase().includes('riva')) {
+        spv = 'Pak Ryan';
+      }
+
+      if (!groups[spv]) groups[spv] = [];
+      const t = targetById[String(s.id)] || {};
+      const isOn = s.is_online === true || s.is_online === 1;
+      if (isOn) totalSalesOnline++;
+      else totalSalesOffline++;
+
+      const isCoachingRahma = RAHMA_COACHING_SET.has(uname) || RAHMA_COACHING_SET.has(uclean);
+
+      groups[spv].push({
+        id: Number(s.id),
+        nama: s.nama_lengkap,
+        username: s.username,
+        tingkatan: s.tingkatan || 'Magang',
+        foto: s.foto || '',
+        status: s.status || 'Aktif',
+        coaching_mentor: isCoachingRahma ? 'Bu Rahma' : (s.coaching_mentor || null),
+        is_online: isOn,
+        status_online: isOn ? 'Online' : 'Offline',
+        last_active_formatted: s.last_active_formatted || 'Belum pernah aktif',
+        nama_spv: spv,
+        target_spk: (t.target_spk_bulan !== undefined) ? Number(t.target_spk_bulan) : Number(t.target_spk || 0),
+        real_spk: (t.realisasi_spk_bulan !== undefined) ? Number(t.realisasi_spk_bulan) : Number(t.realisasi_spk || 0),
+        target_do: (t.target_do_bulan !== undefined) ? Number(t.target_do_bulan) : Number(t.target_do || t.target_do_eval || 0),
+        real_do: (t.realisasi_do_bulan !== undefined) ? Number(t.realisasi_do_bulan) : Number(t.realisasi_do || t.realisasi_do_eval || 0),
+        evaluasi_do_label: t.evaluasi_do_label || ''
+      });
+    });
+  }
 
   // Hapus grup Bu Rahma jika ada residual
   delete groups['Bu Rahma'];
@@ -328,11 +490,11 @@ async function fetchBranchHierarchy(forceFresh = false) {
   const result = { 
     hierarchy, 
     periode: tgtJson.periode || '', 
-    evaluasi_do_label: tgtJson.evaluasi_do_label || '',
+    evaluasi_do_label: (Array.isArray(sheetRoster) && sheetRoster.length > 0) ? 'Spreadsheet Target Sales (YTD)' : (tgtJson.evaluasi_do_label || ''),
     spv_total: spvNames.length,
     spv_online: totalSpvOnline,
     spv_offline: totalSpvOffline,
-    sales_total: salesList.length,
+    sales_total: effectiveSalesTotal,
     sales_online: totalSalesOnline,
     sales_offline: totalSalesOffline
   };

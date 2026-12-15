@@ -121,7 +121,7 @@ function guardKacab() {
     return;
   }
   if (peran === 'Supervisor' || peran === 'SPV') {
-    window.location.replace('/pages_spv/index_spv');
+    window.location.replace('/pages_spv/index.html');
     return;
   }
   if (peran !== 'Kepala Cabang' && peran !== 'Kacab') {
