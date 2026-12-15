@@ -238,6 +238,7 @@ async function fetchTargetSalesSheetRoster(forceFresh = false) {
 
       const spv = spvIdx >= 0 ? normalizeSpvToSft(r[spvIdx]) : 'Pak Ryan';
       const category = catIdx >= 0 ? String(r[catIdx] || '').trim() : '';
+      if (/resign|keluar|nonaktif|alumni/i.test(category)) continue;
 
       let ttlTgt = 0;
       let ttlAct = 0;

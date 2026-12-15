@@ -159,6 +159,7 @@ if (!function_exists('fetchTargetSalesSheetDataPhp')) {
                 'norm' => normSalesKey($nama),
                 'spv' => $spv,
                 'category' => $category,
+                'is_resigned' => (bool)preg_match('/resign|keluar|nonaktif|alumni/i', $category),
                 'join_month_idx' => $joinMonthIdx,
                 'join_month_label' => $joinMonthIdx > 0 ? $monthLabelsId[$joinMonthIdx] : '',
                 'target_do' => ($colTgtJanNov !== '') ? intval($colTgtJanNov) : ($ytdTgtJanNov > 0 ? $ytdTgtJanNov : $ttlTgt),
@@ -277,12 +278,13 @@ if (!function_exists('syncSalesAccountsFromTargetSheet')) {
             $namaEsc = $conn->real_escape_string($sr['nama']);
             $catVal = !empty($sr['category']) ? $sr['category'] : ($found['tingkatan'] ?? 'Sales');
             $catEsc = $conn->real_escape_string($catVal);
+            $isActiveInt = !empty($sr['is_resigned']) ? 0 : 1;
 
             if ($found) {
                 $id = intval($found['id']);
-                $matchedDbIds[$id] = true;
-                $conn->query("UPDATE sales_accounts SET nama_lengkap = '$namaEsc', nama_spv = '$spvEsc', tingkatan = '$catEsc', is_active = 1 WHERE id = $id");
-            } else {
+                if ($isActiveInt === 1) $matchedDbIds[$id] = true;
+                $conn->query("UPDATE sales_accounts SET nama_lengkap = '$namaEsc', nama_spv = '$spvEsc', tingkatan = '$catEsc', is_active = $isActiveInt WHERE id = $id");
+            } elseif ($isActiveInt === 1) {
                 $baseUser = preg_replace('/[^a-z0-9]/', '', strtolower(explode(' ', $sr['nama'])[0] ?? 'sales'));
                 if (strlen($baseUser) < 3) $baseUser = 'sales' . substr($normTarget, 0, 4);
                 $unameTry = $baseUser;
