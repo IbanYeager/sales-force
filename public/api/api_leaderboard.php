@@ -6,10 +6,21 @@ header("Content-Type: application/json; charset=UTF-8");
 header("Access-Control-Allow-Methods: GET");
 
 require_once __DIR__ . '/koneksi.php';
+require_once __DIR__ . '/sheet_target_sales_helper.php';
 
 $mode = isset($_GET['mode']) ? $_GET['mode'] : 'all';
 $sales_input = isset($_GET['sales_account_id']) ? trim($_GET['sales_account_id']) : '';
 $sales_input_esc = $conn->real_escape_string($sales_input);
+$forceSync = isset($_GET['sync']) && $_GET['sync'] === '1';
+
+if (function_exists('syncSalesAccountsFromTargetSheet')) {
+    syncSalesAccountsFromTargetSheet($conn, $forceSync);
+}
+$decByNorm = [];
+if (intval(date('n')) === 12 && function_exists('fetchDecemberDailySpkDoPhp')) {
+    $decDaily = fetchDecemberDailySpkDoPhp($forceSync);
+    $decByNorm = $decDaily['by_norm'] ?? [];
+}
 
 $month = date('m');
 $year = date('Y');
@@ -33,10 +44,10 @@ if ($mode === 'team') {
     }
 }
 
-// 1. Fetch Sales Accounts
+// 1. Fetch Active Sales Accounts
 $query = "SELECT sa.id, sa.nama_lengkap as nama, sa.tingkatan, sa.nama_spv 
           FROM sales_accounts sa 
-          WHERE 1=1 $team_filter";
+          WHERE sa.is_active = 1 $team_filter";
 
 $result = $conn->query($query);
 $data = [];
@@ -77,6 +88,14 @@ if ($result) {
             }
         }
         
+        if ($current_month === 12 && function_exists('normSalesKey')) {
+            $nk = normSalesKey($row['nama']);
+            if ($nk === 'shovia') $nk = 'shoviasyafany';
+            if (isset($decByNorm[$nk])) {
+                $do_count = intval($decByNorm[$nk]['akt_do']);
+            }
+        }
+
         $row['do_count'] = $do_count;
         
         $namaParts = explode(' ', trim($row['nama']));
