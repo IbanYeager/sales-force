@@ -4530,6 +4530,7 @@ tbody tr:last-child td {
     }
 
     .modal-overlay.show .modal-content,
+    .modal-overlay.show .modal-box,
     .modal-overlay.show #adm-sheet {
         transform: scale(1) !important;
         opacity: 1 !important;
@@ -5385,6 +5386,7 @@ tbody tr:last-child td {
     }
 
     .modal-overlay.show .modal-content,
+    .modal-overlay.show .modal-box,
     .modal-overlay.show #adm-sheet {
         transform: scale(1) !important;
         opacity: 1 !important;

@@ -487,6 +487,24 @@
         border-radius: 14px !important;
       }
     }
+    #modalSpek {
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 16px !important;
+    }
+    #modalSpek .modal-box {
+      max-width: 440px !important;
+      width: 92% !important;
+      max-height: 90vh !important;
+      overflow-y: auto !important;
+      margin: 0 auto !important;
+      transform: scale(0.95) !important;
+      opacity: 0 !important;
+    }
+    #modalSpek.show .modal-box {
+      transform: scale(1) !important;
+      opacity: 1 !important;
+    }
   </style>
 
   <!-- Modal Spek (Car Details & Specifications) -->
