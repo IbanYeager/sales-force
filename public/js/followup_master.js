@@ -1412,6 +1412,7 @@ function renderSalesProgressBanner() {
   const processedCount = Math.max(0, totalAssigned - pendingCount);
   const completionRate = totalAssigned > 0 ? Math.round((processedCount / totalAssigned) * 100) : 0;
   const dealCount = byStatus['Deal / Selesai'] || 0;
+  const doCount = s.do_count || 0;
   const interestedCount = byStatus['Tertarik / Jadwal Servis'] || 0;
 
   const activeStatus = masterState.filters.status || 'all';
@@ -1484,10 +1485,16 @@ function renderSalesProgressBanner() {
           <div style="font-size:10.5px; color:#d8b4fe; margin-top:2px; font-weight:600;"><i class="fa-solid fa-fire"></i> Tertarik Servis</div>
         </div>
 
-        <div onclick="quickFilterSalesStatus('Deal / Selesai')" style="cursor:pointer; background:${activeStatus === 'Deal / Selesai' ? 'rgba(16,185,129,0.35)' : 'rgba(255,255,255,0.06)'}; border:1.5px solid ${activeStatus === 'Deal / Selesai' ? '#34d399' : 'rgba(255,255,255,0.12)'}; border-radius:12px; padding:10px 14px; transition:all 0.2s;" title="Klik untuk filter customer Deal / Closing">
-          <div style="font-size:11px; color:#86efac; font-weight:700; text-transform:uppercase;">Deal / Closing</div>
+        <div onclick="quickFilterSalesStatus('Deal / Selesai')" style="cursor:pointer; background:${activeStatus === 'Deal / Selesai' ? 'rgba(16,185,129,0.35)' : 'rgba(255,255,255,0.06)'}; border:1.5px solid ${activeStatus === 'Deal / Selesai' ? '#34d399' : 'rgba(255,255,255,0.12)'}; border-radius:12px; padding:10px 14px; transition:all 0.2s;" title="Klik untuk filter customer SPK (Deal / Selesai)">
+          <div style="font-size:11px; color:#86efac; font-weight:700; text-transform:uppercase;">SPK (Deal)</div>
           <div style="font-size:20px; font-weight:900; color:#4ade80; margin-top:2px;">${dealCount.toLocaleString('id-ID')}</div>
-          <div style="font-size:10.5px; color:#86efac; margin-top:2px; font-weight:600;"><i class="fa-solid fa-trophy"></i> Closing Sukses</div>
+          <div style="font-size:10.5px; color:#86efac; margin-top:2px; font-weight:600;"><i class="fa-solid fa-file-signature"></i> Closing SPK</div>
+        </div>
+
+        <div onclick="quickFilterSalesStatus('hasil_do')" style="cursor:pointer; background:${activeStatus === 'hasil_do' ? 'rgba(20,184,166,0.35)' : 'rgba(255,255,255,0.06)'}; border:1.5px solid ${activeStatus === 'hasil_do' ? '#2dd4bf' : 'rgba(255,255,255,0.12)'}; border-radius:12px; padding:10px 14px; transition:all 0.2s;" title="Klik untuk filter customer yang sudah Hasil DO (Delivery)">
+          <div style="font-size:11px; color:#99f6e4; font-weight:700; text-transform:uppercase;">Hasil DO</div>
+          <div style="font-size:20px; font-weight:900; color:#2dd4bf; margin-top:2px;">${doCount.toLocaleString('id-ID')}</div>
+          <div style="font-size:10.5px; color:#99f6e4; margin-top:2px; font-weight:600;"><i class="fa-solid fa-truck-fast"></i> Unit Terkirim (DO)</div>
         </div>
       </div>
 
@@ -1507,6 +1514,12 @@ window.renderSalesProgressBanner = renderSalesProgressBanner;
 function quickFilterSalesStatus(statusVal) {
   const statusSelect = document.getElementById('filterStatusSelect');
   if (statusSelect) {
+    if (statusVal === 'hasil_do' && !Array.from(statusSelect.options).some(o => o.value === 'hasil_do')) {
+      const opt = document.createElement('option');
+      opt.value = 'hasil_do';
+      opt.textContent = 'Hasil DO (Delivery)';
+      statusSelect.appendChild(opt);
+    }
     statusSelect.value = statusVal;
   }
   masterState.filters.status = statusVal;

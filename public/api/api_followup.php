@@ -546,6 +546,8 @@ if ($action === 'customers') {
             $where[] = "(followup_status = 'Belum Dihubungi' OR followup_status IS NULL OR followup_status = '')";
         } elseif ($status === 'sudah_fu') {
             $where[] = "(followup_status != 'Belum Dihubungi' AND followup_status IS NOT NULL AND followup_status != '')";
+        } elseif ($status === 'hasil_do') {
+            $where[] = "(UPPER(TRIM(COALESCE(do_unit,''))) = 'TRUE' OR (COALESCE(all_do,'') != '' AND all_do != '-' AND all_do != '0' AND UPPER(all_do) LIKE '%DO%') OR UPPER(COALESCE(remarks,'')) LIKE '%DO%')";
         } elseif ($status === 'uncontacted') {
             $where[] = "((contacted IS NULL OR contacted = '' OR contacted = 'FALSE' OR contacted = '0') AND (connected IS NULL OR connected = '' OR connected = 'FALSE' OR connected = '0') AND (followup_status = 'Belum Dihubungi' OR followup_status IS NULL OR followup_status = '') AND (prospect IS NULL OR prospect = '' OR prospect = 'FALSE' OR prospect = '0') AND (spk IS NULL OR spk = '' OR spk = 'FALSE' OR spk = '0') AND (followup_date IS NULL OR followup_date = ''))";
         } else {
