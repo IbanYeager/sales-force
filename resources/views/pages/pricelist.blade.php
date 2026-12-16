@@ -24,7 +24,7 @@
     <div class="container" style="margin-top: 0;">
 
       <!-- Banner -->
-      <div class="otr-banner" style="overflow: visible !important; position: relative; z-index: 50;">
+      <div class="otr-banner" style="overflow: visible !important; position: relative; z-index: 500 !important;">
         <div class="otr-banner-row" style="gap: 12px; flex-wrap: wrap;">
           <div style="flex: 1; min-width: 180px;">
             <h3 id="otrBannerTitle">OTR Jawa Barat</h3>
