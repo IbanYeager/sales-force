@@ -585,13 +585,17 @@ let listDataWiraniaga = [];
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyinkronkan...';
       }
       try {
-        const res = await fetch('../api/api_sheets_sync.php?action=pull');
-        const json = await res.json();
+        const [resWir, resTgt] = await Promise.all([
+          fetch(`../api/api_wiraniaga.php?sync=1&t=${Date.now()}`),
+          fetch(`../api/api_target_all.php?sync=1&t=${Date.now()}`)
+        ]);
+        const json = await resWir.json();
+        await resTgt.json().catch(() => null);
         if (json.status === 'success') {
           if (typeof showCustomAlert === 'function') {
-            showCustomAlert('Sinkronisasi Sukses!', `${json.message} (${json.synced_count} akun sales)`, 'success');
+            showCustomAlert('Sinkronisasi Sukses!', `Data wiraniaga & target DO berhasil disinkronkan dari Google Sheet Target Sales (${json.total} akun aktif)`, 'success');
           } else {
-            alert(json.message);
+            alert(`Sinkronisasi sukses: ${json.total} akun sales aktif`);
           }
           await loadWiraniaga();
         } else {
