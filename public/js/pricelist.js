@@ -5,6 +5,7 @@
     let activeTab = 'semua';   // filter paket
     let activeOrderType = 'reguler'; // filter kategori order
     let activeWilayah = 'JAWA BARAT'; // wilayah OTR aktif
+    let allWilayahList = ['JAWA BARAT']; // daftar semua wilayah OTR
     let searchVal = '';        // kata pencarian
     
     const modelToCategory = {
@@ -444,11 +445,14 @@
           const bannerTitle = document.getElementById('otrBannerTitle');
           if (bannerTitle) bannerTitle.textContent = `OTR ${activeWilayah}`;
 
-          const wSel = document.getElementById('wilayahSelect');
-          if (wSel && Array.isArray(json.wilayah_list) && json.wilayah_list.length > 0) {
-            wSel.innerHTML = json.wilayah_list.map(w => `<option value="${w.replace(/"/g, '&quot;')}">${w}</option>`).join('');
-            wSel.value = activeWilayah;
+          if (Array.isArray(json.wilayah_list) && json.wilayah_list.length > 0) {
+            allWilayahList = json.wilayah_list;
           }
+          const wInp = document.getElementById('wilayahSearchInput');
+          if (wInp && document.activeElement !== wInp) {
+            wInp.value = activeWilayah;
+          }
+          renderWilayahDropdown('');
 
           allData = json.data;
           render();
@@ -471,6 +475,40 @@
       }
     }
 
+    function renderWilayahDropdown(filterText = '') {
+      const listEl = document.getElementById('wilayahDropdownList');
+      if (!listEl) return;
+      const q = String(filterText || '').trim().toLowerCase();
+      const filtered = q
+        ? allWilayahList.filter(w => w.toLowerCase().includes(q))
+        : allWilayahList;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div style="padding:10px; font-size:12px; color:#64748b; text-align:center;">Wilayah tidak ditemukan</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(w => {
+        const isAct = w === activeWilayah;
+        const safeW = w.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        return `<button type="button" onmousedown="event.preventDefault(); selectWilayahOption('${safeW}')" onclick="selectWilayahOption('${safeW}')"
+          style="width:100%; text-align:left; padding:8px 10px; border:none; border-radius:8px; cursor:pointer; font-size:12px; font-weight:${isAct ? '800' : '600'}; background:${isAct ? '#eff6ff' : 'transparent'}; color:${isAct ? '#1d4ed8' : '#0f172a'}; display:flex; justify-content:space-between; align-items:center;">
+          <span>${w}</span>${isAct ? '<i class="fa-solid fa-check" style="font-size:11px;"></i>' : ''}
+        </button>`;
+      }).join('');
+    }
+
+    function selectWilayahOption(wilayah) {
+      const listEl = document.getElementById('wilayahDropdownList');
+      const wInp = document.getElementById('wilayahSearchInput');
+      if (listEl) listEl.style.display = 'none';
+      if (wInp) {
+        wInp.value = wilayah;
+        wInp.blur();
+      }
+      changeOtrWilayah(wilayah);
+    }
+
     function changeOtrWilayah(wilayah) {
       if (!wilayah || wilayah === activeWilayah) return;
       activeWilayah = wilayah;
@@ -487,6 +525,39 @@
         searchVal = e.target.value.toLowerCase().trim();
         render();
       });
+
+      const wInp = document.getElementById('wilayahSearchInput');
+      const wBtn = document.getElementById('wilayahDropdownBtn');
+      const wList = document.getElementById('wilayahDropdownList');
+      if (wInp && wList) {
+        wInp.addEventListener('focus', () => {
+          wInp.select();
+          renderWilayahDropdown('');
+          wList.style.display = 'block';
+        });
+        wInp.addEventListener('input', () => {
+          renderWilayahDropdown(wInp.value);
+          wList.style.display = 'block';
+        });
+        wInp.addEventListener('blur', () => {
+          setTimeout(() => {
+            wList.style.display = 'none';
+            if (wInp.value.trim() === '') wInp.value = activeWilayah;
+          }, 160);
+        });
+      }
+      if (wBtn && wList && wInp) {
+        wBtn.addEventListener('click', () => {
+          const isOpen = wList.style.display === 'block';
+          if (isOpen) {
+            wList.style.display = 'none';
+          } else {
+            renderWilayahDropdown('');
+            wList.style.display = 'block';
+            wInp.focus();
+          }
+        });
+      }
     });
     // ======================================================
     // INFO MODAL ACTIONS

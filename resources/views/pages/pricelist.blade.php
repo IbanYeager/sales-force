@@ -29,11 +29,18 @@
           <div style="flex: 1; min-width: 180px;">
             <h3 id="otrBannerTitle">OTR Jawa Barat</h3>
             <p>Harga update terbaru — pilih wilayah OTR sesuai kebutuhan</p>
-            <div style="margin-top: 10px; display: flex; align-items: center; gap: 8px;">
-              <label for="wilayahSelect" style="font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.9); white-space: nowrap;">Wilayah:</label>
-              <select id="wilayahSelect" onchange="changeOtrWilayah(this.value)" style="flex: 1; max-width: 240px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.95); color: #0f172a; font-size: 12px; font-weight: 800; outline: none; cursor: pointer;">
-                <option value="JAWA BARAT">JAWA BARAT</option>
-              </select>
+            <div style="margin-top: 10px; display: flex; align-items: center; gap: 8px; position: relative; max-width: 290px;">
+              <label for="wilayahSearchInput" style="font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.9); white-space: nowrap;">Wilayah:</label>
+              <div style="position: relative; flex: 1;">
+                <input type="text" id="wilayahSearchInput" autocomplete="off" value="JAWA BARAT" placeholder="Ketik / pilih wilayah..."
+                  style="width: 100%; box-sizing: border-box; padding: 7px 30px 7px 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.96); color: #0f172a; font-size: 12px; font-weight: 800; outline: none;" />
+                <button type="button" id="wilayahDropdownBtn" aria-label="Buka daftar wilayah"
+                  style="position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #475569; cursor: pointer; padding: 4px 6px; font-size: 12px;">
+                  <i class="fa-solid fa-chevron-down"></i>
+                </button>
+                <div id="wilayahDropdownList"
+                  style="display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: 240px; overflow-y: auto; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25); z-index: 1200; padding: 4px;"></div>
+              </div>
             </div>
           </div>
           <div class="otr-banner-icon">
