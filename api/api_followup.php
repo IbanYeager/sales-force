@@ -34,6 +34,11 @@ function clean_phone_number($phone) {
     return $clean;
 }
 
+// SQL ORDER BY helper: prioritize Retail (individu) customers before Fleet/Corporate entities
+function followup_retail_first_order_expr() {
+    return "(CASE WHEN (UPPER(TRIM(COALESCE(cust_type, ''))) IN ('FLEET', 'PT', 'CORPORATE', 'COMPANY', 'B2B', 'PEMERINTAH', 'GOVERNMENT') OR LOWER(TRIM(COALESCE(name, ''))) REGEXP '^(pt|cv|ud|pd|fa|po|yayasan|koperasi|koperas|dinas|pemkab|pemkot|pemprov|kantor|badan|balai|lembaga|universitas|institut|rsud|rsu|rs|rumah sakit|klinik|puskesmas|bank|bpr|perum|hotel|toko|bengkel)([\\\\.[:space:]]|$)' OR LOWER(COALESCE(name, '')) REGEXP '([[:space:]]|^)(tbk|persero|corp|group)([\\\\.,[:space:]]|$)') THEN 1 ELSE 0 END) ASC";
+}
+
 // Helper to fetch list of sales from SFT database or defaults
 function get_sales_list($spv = '') {
     global $is_mysql, $conn;
@@ -585,7 +590,8 @@ if ($action === 'customers') {
     $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25000;
     if ($limit <= 0) $limit = 25000;
     $whereSql = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
-    $sql = "SELECT * FROM followup_customers $whereSql ORDER BY id DESC LIMIT $limit";
+    $retailFirstOrder = followup_retail_first_order_expr();
+    $sql = "SELECT * FROM followup_customers $whereSql ORDER BY $retailFirstOrder, id DESC LIMIT $limit";
 
     $customers = followup_query($sql, $params);
     $customers = is_array($customers) ? $customers : [];
@@ -2389,8 +2395,9 @@ if ($action === 'orphan_leads') {
     }
 
     $whereSql = "WHERE " . implode(" AND ", $where);
-    // Order by records that have prior notes/progress first, then newest
-    $sql = "SELECT * FROM followup_customers $whereSql ORDER BY (CASE WHEN (remarks IS NOT NULL AND remarks != '') OR (reason_followup IS NOT NULL AND reason_followup != '') THEN 1 ELSE 0 END) DESC, id DESC LIMIT 100";
+    // Order by Retail first, then records that have prior notes/progress, then newest
+    $retailFirstOrder = followup_retail_first_order_expr();
+    $sql = "SELECT * FROM followup_customers $whereSql ORDER BY $retailFirstOrder, (CASE WHEN (remarks IS NOT NULL AND remarks != '') OR (reason_followup IS NOT NULL AND reason_followup != '') THEN 1 ELSE 0 END) DESC, id DESC LIMIT 100";
 
     $orphans = followup_query($sql, $params);
 
@@ -3365,11 +3372,13 @@ if ($action === 'distribute_quota') {
 
     $whereSql = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
 
-    // Order: Unassigned first, Belum Dihubungi first, then newest ID
+    // Order: Retail first, Unassigned first, Belum Dihubungi first, then newest ID
+    $retailFirstOrder = followup_retail_first_order_expr();
     $sql = "SELECT id, name, phone, car_model, followup_category, assigned_sales_id, followup_status, notes
             FROM followup_customers
             $whereSql
             ORDER BY
+              $retailFirstOrder,
               (CASE WHEN (assigned_sales_id IS NULL OR assigned_sales_id = 0) THEN 0 ELSE 1 END) ASC,
               (CASE WHEN (followup_status = 'Belum Dihubungi' OR followup_status IS NULL OR followup_status = '') THEN 0 ELSE 1 END) ASC,
               id DESC";
@@ -3691,11 +3700,13 @@ if ($action === 'distribute_to_spv') {
     }
     $whereSql = "WHERE " . implode(" AND ", $where);
 
+    $retailFirstOrder = followup_retail_first_order_expr();
     $rawLeads = followup_query("
         SELECT id, name, phone, car_model, notes
         FROM followup_customers
         $whereSql
         ORDER BY
+          $retailFirstOrder,
           (CASE WHEN (followup_status = 'Belum Dihubungi' OR followup_status IS NULL OR followup_status = '') THEN 0 ELSE 1 END) ASC,
           id DESC
     ", $params);
