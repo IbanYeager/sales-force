@@ -578,7 +578,7 @@
                 </div>
 
                 <!-- ═══ MODAL: DETAIL AKTIVITAS ═══ -->
-                <div class="modal-overlay" id="activityDetailModal" style="z-index: 9500;">
+                <div class="modal-overlay" id="activityDetailModal" style="z-index: 10055;">
                     <div id="adm-sheet">
                         <!-- Header Strip -->
                         <div id="adm-header-strip">

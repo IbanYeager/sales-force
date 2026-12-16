@@ -1837,7 +1837,7 @@ body.modal-open .mobile-app {
     transition: opacity 0.26s var(--ease), visibility 0.26s var(--ease);
     padding: 16px;
     overscroll-behavior: contain !important;
-    touch-action: none;
+    touch-action: pan-y;
 }
 
 .modal-overlay.show,
@@ -1864,6 +1864,8 @@ body.modal-open .mobile-app {
 .modal-box,
 .modal-body,
 .modal-sheet-body,
+#adm-sheet,
+.adm-body,
 .popup-card,
 .popup-content,
 .olx-modal-box,
@@ -1884,6 +1886,22 @@ body.modal-open .mobile-app {
     position: relative;
     box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
     overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y !important;
+}
+
+#adm-sheet {
+    max-height: 88vh !important;
+    max-height: 88dvh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y !important;
+    padding: 0 !important;
+}
+
+.adm-body {
+    padding: 16px 18px 28px !important;
+    overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
     touch-action: pan-y !important;
 }
