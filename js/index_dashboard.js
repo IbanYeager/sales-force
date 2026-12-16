@@ -1329,15 +1329,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     
                     updateJadwalBadges(pendingCount);
                     renderTodayJadwalModalList(todayJadwalItems);
-
-                    // Auto-open modal popup on web load so sales consultant won't forget
-                    const todayKey = new Date().toISOString().split('T')[0];
-                    const isDismissed = sessionStorage.getItem('sft_jadwal_popup_dismissed_' + todayKey);
-                    if (pendingCount > 0 && !isDismissed) {
-                        setTimeout(() => {
-                            window.openTodayJadwalModal();
-                        }, 700);
-                    }
                 }
             })
             .catch(err => console.error("Error loading today jadwal:", err));

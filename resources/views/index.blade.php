@@ -869,14 +869,13 @@
     <script src="js/sidebar_desktop.js?v={{ time() }}"></script>
     <script src="js/script.js?v=20260908_rank_fix_v19"></script>
     <script src="js/sales_superpowers.js?v=1.0"></script>
-    <script src="js/index_dashboard.js?v=20261216_do_tahunan"></script>
+    <script src="js/index_dashboard.js?v=20261216_no_jadwal_popup"></script>
 
     <script src="js/auto_location_tracker.js?v=20261021_v20"></script>
     <script src="./js/pwa-app.js?v=20261021_v20"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             if (window.SalesSuperpowers) {
-                SalesSuperpowers.checkDailyFollowupReminders();
                 SalesSuperpowers.loadTodayBriefingPodcast();
             }
         });
