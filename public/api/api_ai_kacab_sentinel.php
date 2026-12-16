@@ -168,8 +168,8 @@ if ($q_sales && $q_sales->num_rows > 0) {
         $gap_do = $real_do - $tgt_do;
         $rating = '';
         $review = '';
-        if ($current_month === 12 && function_exists('normalizeSheetSalesName')) {
-            $nk = normalizeSheetSalesName($sales_name);
+        if ($current_month === 12 && function_exists('normSalesKey')) {
+            $nk = normSalesKey($sales_name);
             $dRow = $decByNorm[$nk] ?? null;
             if ($dRow) {
                 $tgt_spk = intval($dRow['tgt_spk']);
