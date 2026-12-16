@@ -1007,7 +1007,7 @@ function getCarBrochureFilename(modelName) {
     if (m.includes('land cruiser')) return 'land-cruiser.pdf';
     if (m.includes('rangga')) return 'hilux-rangga.pdf';
     if (m.includes('hilux') || m.includes('single cabin') || m.includes('double cabin') || m.includes('d-cab') || m.includes('s-cab') || m.includes('dcab') || m.includes('scab')) return 'hilux.pdf';
-    if (m.includes('hiace')) return 'hiace.pdf';
+    if (m.includes('hiace') || m.includes('hi ace')) return 'hiace.pdf';
     if (m.includes('dyna')) return 'dyna.pdf';
     if (m.includes('gr 86') || m.includes('gr86')) return 'gr-86.pdf';
     if (m.includes('gr yaris')) return 'gr-yaris.pdf';
