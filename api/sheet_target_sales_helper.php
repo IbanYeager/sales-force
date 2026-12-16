@@ -312,3 +312,62 @@ if (!function_exists('syncSalesAccountsFromTargetSheet')) {
         return $data;
     }
 }
+
+if (!function_exists('fetchDecemberDailySpkDoPhp')) {
+    function fetchDecemberDailySpkDoPhp($forceSync = false) {
+        $cacheFile = __DIR__ . '/../storage/dec_daily_spk_do_cache.json';
+        if (!$forceSync && file_exists($cacheFile) && (time() - filemtime($cacheFile) < 120)) {
+            $cached = @json_decode(@file_get_contents($cacheFile), true);
+            if (is_array($cached) && !empty($cached['by_norm'])) return $cached;
+        }
+
+        $sheetId = '1mYMEPVXSJidgDAf7no-k5Nm-yMwhDtLwiWCgKIk88UA';
+        $gids = ['827320635', '1924433398']; // spv feryanto, SPV ALVIN
+        $byNorm = [];
+
+        foreach ($gids as $gid) {
+            $url = "https://docs.google.com/spreadsheets/d/{$sheetId}/export?format=csv&gid={$gid}";
+            $ch = curl_init();
+            curl_setopt_array($ch, [
+                CURLOPT_URL => $url,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_SSL_VERIFYHOST => false,
+                CURLOPT_USERAGENT => 'Mozilla/5.0',
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT => 8
+            ]);
+            $csv = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            if ($httpCode !== 200 || empty($csv) || stripos($csv, '<!doctype') !== false) continue;
+
+            $rows = parseTargetSalesCsvPhp($csv);
+            foreach ($rows as $r) {
+                $no = trim((string)($r[0] ?? ''));
+                $nama = trim((string)($r[1] ?? ''));
+                if ($no === '' || !ctype_digit($no) || $nama === '') continue;
+                $norm = normSalesKey($nama);
+                if ($norm === 'shovia') $norm = 'shoviasyafany';
+                $byNorm[$norm] = [
+                    'nama' => strtoupper($nama),
+                    'tgt_spk' => intval(preg_replace('/[^\d-]/', '', (string)($r[3] ?? '0'))),
+                    'akt_spk' => intval(preg_replace('/[^\d-]/', '', (string)($r[4] ?? '0'))),
+                    'tgt_do' => intval(preg_replace('/[^\d-]/', '', (string)($r[6] ?? '0'))),
+                    'akt_do' => intval(preg_replace('/[^\d-]/', '', (string)($r[7] ?? '0')))
+                ];
+            }
+        }
+
+        if (empty($byNorm) && file_exists($cacheFile)) {
+            $cached = @json_decode(@file_get_contents($cacheFile), true);
+            if (is_array($cached) && !empty($cached['by_norm'])) return $cached;
+        }
+
+        $payload = ['synced_at' => time(), 'by_norm' => $byNorm];
+        if (!is_dir(dirname($cacheFile))) @mkdir(dirname($cacheFile), 0777, true);
+        @file_put_contents($cacheFile, json_encode($payload));
+        return $payload;
+    }
+}

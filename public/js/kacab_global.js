@@ -276,12 +276,47 @@ async function fetchTargetSalesSheetRoster(forceFresh = false) {
   }
 }
 
+// ── Loader live SPK & DO Harian Desember dari Google Sheet Controlling Harian (gid=827320635 & 1924433398) ──
+const DEC_DAILY_SPREADSHEET_ID = '1mYMEPVXSJidgDAf7no-k5Nm-yMwhDtLwiWCgKIk88UA';
+const DEC_DAILY_GIDS = ['827320635', '1924433398']; // spv feryanto, SPV ALVIN
+
+async function fetchDecemberDailySpkDo(forceFresh = false) {
+  try {
+    const map = {};
+    await Promise.all(DEC_DAILY_GIDS.map(async gid => {
+      const url = `https://docs.google.com/spreadsheets/d/${DEC_DAILY_SPREADSHEET_ID}/export?format=csv&gid=${gid}` + (forceFresh ? `&t=${Date.now()}` : '');
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const text = await res.text();
+      if (!text || /^\s*<!doctype|^\s*<html/i.test(text)) return;
+      const rows = parseSheetCsvFull(text);
+      rows.forEach(r => {
+        const no = String(r[0] || '').trim();
+        const nama = String(r[1] || '').trim();
+        if (!no || !/^\d+$/.test(no) || !nama) return;
+        let norm = nama.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (norm === 'SHOVIA') norm = 'SHOVIASYAFANY';
+        map[norm] = {
+          tgt_spk: parseInt(String(r[3] || '0').replace(/[^\d-]/g, ''), 10) || 0,
+          akt_spk: parseInt(String(r[4] || '0').replace(/[^\d-]/g, ''), 10) || 0,
+          tgt_do: parseInt(String(r[6] || '0').replace(/[^\d-]/g, ''), 10) || 0,
+          akt_do: parseInt(String(r[7] || '0').replace(/[^\d-]/g, ''), 10) || 0
+        };
+      });
+    }));
+    return Object.keys(map).length > 0 ? map : null;
+  } catch (e) {
+    console.warn('Gagal memuat SPK/DO Harian Desember:', e);
+    return null;
+  }
+}
+
 // ── Data hierarki cabang: SPV → Sales (dengan target & realisasi) ──
 // Sumber utama roster & DO: Google Sheet Target Sales (gid=1262824378),
 // diperkaya dengan status online/SPK dari api_wiraniaga.php & api_target_all.php.
 async function fetchBranchHierarchy(forceFresh = false) {
-  const cacheKey = 'kacab_hierarchy_cache_v4';
-  const cacheTimeKey = 'kacab_hierarchy_cache_v4_time';
+  const cacheKey = 'kacab_hierarchy_cache_v5';
+  const cacheTimeKey = 'kacab_hierarchy_cache_v5_time';
 
   if (!forceFresh) {
     try {
@@ -294,11 +329,13 @@ async function fetchBranchHierarchy(forceFresh = false) {
   }
 
   const ts = forceFresh ? `?t=${Date.now()}` : '';
-  const [spvRes, wirRes, tgtRes, sheetRoster] = await Promise.all([
+  const isDec = (new Date().getMonth() === 11);
+  const [spvRes, wirRes, tgtRes, sheetRoster, decDailyMap] = await Promise.all([
     fetch(`../api/api_spv_list.php${ts}`),
     fetch(`../api/api_wiraniaga.php${ts}`),
     fetch(`../api/api_target_all.php${ts}`),
-    fetchTargetSalesSheetRoster(forceFresh)
+    fetchTargetSalesSheetRoster(forceFresh),
+    isDec ? fetchDecemberDailySpkDo(forceFresh) : Promise.resolve(null)
   ]);
   const spvJson = await spvRes.json();
   const wirJson = await wirRes.json();
@@ -361,6 +398,7 @@ async function fetchBranchHierarchy(forceFresh = false) {
       if (isOn) totalSalesOnline++;
       else totalSalesOffline++;
 
+      const dd = (decDailyMap && decDailyMap[normAcc(sr.nama)]) ? decDailyMap[normAcc(sr.nama)] : null;
       groups[spv].push({
         id: s ? Number(s.id) : -(idx + 1),
         nama: sr.nama,
@@ -375,11 +413,11 @@ async function fetchBranchHierarchy(forceFresh = false) {
         status_online: isOn ? 'Online' : 'Offline',
         last_active_formatted: s ? (s.last_active_formatted || 'Offline') : 'Offline',
         nama_spv: spv,
-        target_spk: (t.target_spk_bulan !== undefined) ? Number(t.target_spk_bulan) : Number(t.target_spk || 0),
-        real_spk: (t.realisasi_spk_bulan !== undefined) ? Number(t.realisasi_spk_bulan) : Number(t.realisasi_spk || 0),
-        target_do: Number(sr.target_do || 0),
-        real_do: Number(sr.real_do || 0),
-        evaluasi_do_label: 'Bulan Berjalan (' + ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][new Date().getMonth()] + ' 2026)'
+        target_spk: dd ? dd.tgt_spk : ((t.target_spk_bulan !== undefined) ? Number(t.target_spk_bulan) : Number(t.target_spk || 0)),
+        real_spk: dd ? dd.akt_spk : ((t.realisasi_spk_bulan !== undefined) ? Number(t.realisasi_spk_bulan) : Number(t.realisasi_spk || 0)),
+        target_do: dd ? dd.tgt_do : Number(sr.target_do || 0),
+        real_do: dd ? dd.akt_do : Number(sr.real_do || 0),
+        evaluasi_do_label: dd ? 'Harian Desember 2026' : ('Bulan Berjalan (' + ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][new Date().getMonth()] + ' 2026)')
       });
     });
   } else {

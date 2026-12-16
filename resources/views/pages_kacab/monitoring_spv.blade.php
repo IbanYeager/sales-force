@@ -187,8 +187,8 @@
   </div>
 
   <script src="../custom_alert.js"></script>
-  <script src="../js/kacab_global.js?v=20261216_v2"></script>
-  <script src="../js/kacab_monitoring.js?v=20261216_v2"></script>
+  <script src="../js/kacab_global.js?v=20261216_v3"></script>
+  <script src="../js/kacab_monitoring.js?v=20261216_v3"></script>
 
   <script src="../js/pwa-app.js?v=20261021_v20"></script>
 </body>

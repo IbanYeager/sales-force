@@ -49,10 +49,14 @@ if ($method === 'GET') {
 
     // Sinkronisasi daftar wiraniaga & DO dari Google Sheet "Target  Sales" (gid=1262824378)
     $sheetData = null;
+    $decDailyData = null;
     if (file_exists(__DIR__ . '/sheet_target_sales_helper.php')) {
         require_once __DIR__ . '/sheet_target_sales_helper.php';
         $forceSync = (isset($_GET['sync']) && $_GET['sync'] === '1');
         $sheetData = syncSalesAccountsFromTargetSheet($conn, $forceSync);
+        if ($current_month === 12 && function_exists('fetchDecemberDailySpkDoPhp')) {
+            $decDailyData = fetchDecemberDailySpkDoPhp($forceSync);
+        }
     }
 
     // Sales Consultants Query - Strictly select Active Sales from Spreadsheet Roster
@@ -347,6 +351,19 @@ if ($method === 'GET') {
                     $row['realisasi_do'] = $mAct;
                     $row['join_month_idx'] = $sh['join_month_idx'];
                     $row['join_month_label'] = $sh['join_month_label'];
+                }
+                if ($current_month === 12 && $decDailyData && isset($decDailyData['by_norm'][$nk])) {
+                    $dd = $decDailyData['by_norm'][$nk];
+                    $row['target_spk_bulan'] = $dd['tgt_spk'];
+                    $row['realisasi_spk_bulan'] = $dd['akt_spk'];
+                    $row['target_spk'] = $dd['tgt_spk'];
+                    $row['realisasi_spk'] = $dd['akt_spk'];
+                    $row['target_do_bulan'] = $dd['tgt_do'];
+                    $row['realisasi_do_bulan'] = $dd['akt_do'];
+                    $row['target_do_eval'] = $dd['tgt_do'];
+                    $row['realisasi_do_eval'] = $dd['akt_do'];
+                    $row['target_do'] = $dd['tgt_do'];
+                    $row['realisasi_do'] = $dd['akt_do'];
                 }
             }
 
