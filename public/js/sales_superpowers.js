@@ -384,6 +384,8 @@ const SalesSuperpowers = {
     'andir': { label: 'Andir', coords: [-6.9120, 107.5850], zoom: 14, aliases: ['andir', 'garuda', 'dunguscangang', 'campaka'] },
     'kopo': { label: 'Kopo', coords: [-6.9550, 107.5920], zoom: 14, aliases: ['kopo', 'babakan ciparay', 'cirangrang', 'margahayu selatan'] },
     'cibaduyut': { label: 'Cibaduyut', coords: [-6.9620, 107.5900], zoom: 14, aliases: ['cibaduyut', 'bojongloa kidul'] },
+    'bojongloa_kidul': { label: 'Bojongloa Kidul', coords: [-6.9535, 107.5955], zoom: 14, aliases: ['bojongloa kidul', 'bojongloa_kidul', 'cibaduyut', 'situsaeur', 'kebon lega', 'mekarwangi'] },
+    'cidadap': { label: 'Cidadap', coords: [-6.8630, 107.6030], zoom: 14, aliases: ['cidadap', 'hegarmanah', 'ciumbuleuit', 'ledeng'] },
     'cimahi': { label: 'Cimahi', coords: [-6.8722, 107.5422], zoom: 14, aliases: ['cimahi', 'cibeber', 'leuwigajah', 'baros', 'melong'] },
     'soreang': { label: 'Soreang', coords: [-7.0319, 107.5186], zoom: 14, aliases: ['soreang', 'katapang', 'kutawaringin', 'pameungpeuk'] },
     'dayeuhkolot': { label: 'Dayeuhkolot', coords: [-6.9889, 107.6222], zoom: 14, aliases: ['dayeuhkolot', 'citeureup', 'palasari'] },
@@ -769,7 +771,14 @@ const SalesSuperpowers = {
       });
     }
 
-    const sortedDistricts = Array.from(allDistrictNames).sort((a, b) => a.localeCompare(b));
+    const FOA8_SET = new Set(['andir', 'antapani', 'arcamanik', 'bojongloa kidul', 'bojongloa_kidul', 'cidadap', 'buahbatu', 'ujungberung', 'kiaracondong']);
+    const isFoa8 = (name) => FOA8_SET.has(String(name || '').toLowerCase().trim());
+    const sortedDistricts = Array.from(allDistrictNames).sort((a, b) => {
+      const aFoa = isFoa8(a) ? 0 : 1;
+      const bFoa = isFoa8(b) ? 0 : 1;
+      if (aFoa !== bFoa) return aFoa - bFoa;
+      return a.localeCompare(b);
+    });
 
     [optgroupTop, optgroup1, optgroup2].forEach(optgroup => {
       if (!optgroup || optgroup.children.length > 0) return;
@@ -779,7 +788,7 @@ const SalesSuperpowers = {
 
         const opt = document.createElement('option');
         opt.value = clean;
-        opt.textContent = `📍 ${d}`;
+        opt.textContent = isFoa8(clean) ? `⭐ [8 Kec FOA] ${d}` : `📍 ${d}`;
         optgroup.appendChild(opt);
       });
     });
@@ -1046,34 +1055,31 @@ const SalesSuperpowers = {
                 <i class="fa-solid fa-draw-polygon" style="color:#d7123a;"></i> Filter Kecamatan &amp; Polygon:
               </span>
 
-              <!-- Quick District Chips Scroll -->
+              <!-- Quick District Chips Scroll (8 Kecamatan FOA) -->
               <div class="radar-zone-chips-scroll" style="display:flex; align-items:center; gap:6px; overflow-x:auto; flex:1; min-width:240px; padding:2px 0;">
-                <button type="button" class="radar-zone-chip ${(!this.currentDistrict || this.currentDistrict === 'buahbatu' || this.currentDistrict === 'all') ? 'active' : ''}" data-zone="buahbatu" onclick="SalesSuperpowers.handleZoneChange('buahbatu', '${containerId}')" title="667 Customer di Buahbatu">
-                  📍 Buahbatu
+                <button type="button" class="radar-zone-chip ${(!this.currentDistrict || this.currentDistrict === 'buahbatu' || this.currentDistrict === 'all') ? 'active' : ''}" data-zone="buahbatu" onclick="SalesSuperpowers.handleZoneChange('buahbatu', '${containerId}')" title="8 Kecamatan FOA: Buahbatu">
+                  ⭐ Buahbatu
                 </button>
-                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'kircon' ? 'active' : ''}" data-zone="kircon" onclick="SalesSuperpowers.handleZoneChange('kircon', '${containerId}')" title="236 Customer di Kiaracondong">
-                  📍 Kiaracondong
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'kircon' || this.currentDistrict === 'kiaracondong' ? 'active' : ''}" data-zone="kircon" onclick="SalesSuperpowers.handleZoneChange('kircon', '${containerId}')" title="8 Kecamatan FOA: Kiaracondong">
+                  ⭐ Kiaracondong
                 </button>
-                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'batununggal' ? 'active' : ''}" data-zone="batununggal" onclick="SalesSuperpowers.handleZoneChange('batununggal', '${containerId}')" title="314 Customer di Batununggal">
-                  📍 Batununggal
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'antapani' ? 'active' : ''}" data-zone="antapani" onclick="SalesSuperpowers.handleZoneChange('antapani', '${containerId}')" title="8 Kecamatan FOA: Antapani">
+                  ⭐ Antapani
                 </button>
-                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'rancasari' ? 'active' : ''}" data-zone="rancasari" onclick="SalesSuperpowers.handleZoneChange('rancasari', '${containerId}')" title="321 Customer di Rancasari">
-                  📍 Rancasari
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'arcamanik' ? 'active' : ''}" data-zone="arcamanik" onclick="SalesSuperpowers.handleZoneChange('arcamanik', '${containerId}')" title="8 Kecamatan FOA: Arcamanik">
+                  ⭐ Arcamanik
                 </button>
-                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'lengkong' ? 'active' : ''}" data-zone="lengkong" onclick="SalesSuperpowers.handleZoneChange('lengkong', '${containerId}')" title="126 Customer di Lengkong">
-                  📍 Lengkong
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'andir' ? 'active' : ''}" data-zone="andir" onclick="SalesSuperpowers.handleZoneChange('andir', '${containerId}')" title="8 Kecamatan FOA: Andir">
+                  ⭐ Andir
                 </button>
-                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'antapani' ? 'active' : ''}" data-zone="antapani" onclick="SalesSuperpowers.handleZoneChange('antapani', '${containerId}')" title="114 Customer di Antapani">
-                  📍 Antapani
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'bojongloa_kidul' || this.currentDistrict === 'bojongloa kidul' ? 'active' : ''}" data-zone="bojongloa_kidul" onclick="SalesSuperpowers.handleZoneChange('bojongloa_kidul', '${containerId}')" title="8 Kecamatan FOA: Bojongloa Kidul">
+                  ⭐ Bojongloa Kidul
                 </button>
-                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'arcamanik' ? 'active' : ''}" data-zone="arcamanik" onclick="SalesSuperpowers.handleZoneChange('arcamanik', '${containerId}')" title="174 Customer di Arcamanik">
-                  📍 Arcamanik
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'cidadap' ? 'active' : ''}" data-zone="cidadap" onclick="SalesSuperpowers.handleZoneChange('cidadap', '${containerId}')" title="8 Kecamatan FOA: Cidadap">
+                  ⭐ Cidadap
                 </button>
-                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'gedebage' ? 'active' : ''}" data-zone="gedebage" onclick="SalesSuperpowers.handleZoneChange('gedebage', '${containerId}')" title="171 Customer di Gedebage">
-                  📍 Gedebage
-                </button>
-                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'bojongsoang' ? 'active' : ''}" data-zone="bojongsoang" onclick="SalesSuperpowers.handleZoneChange('bojongsoang', '${containerId}')" title="92 Customer di Bojongsoang">
-                  📍 Bojongsoang
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'ujungberung' ? 'active' : ''}" data-zone="ujungberung" onclick="SalesSuperpowers.handleZoneChange('ujungberung', '${containerId}')" title="8 Kecamatan FOA: Ujungberung">
+                  ⭐ Ujungberung
                 </button>
               </div>
 
