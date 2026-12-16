@@ -39,22 +39,12 @@ if ($checkTable) {
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
-    // Otomatis sinkronisasi akun dari Google Spreadsheet jika cache > 2 menit atau diminta via ?sync=1
+    // Sinkronisasi otomatis daftar wiraniaga & akun aktif dari Google Sheet "Target  Sales" (gid=1262824378)
     $sync_needed = (isset($_GET['sync']) && $_GET['sync'] == '1');
-    if (!$sync_needed) {
-        $chk_sync = $conn->query("SELECT last_sync_at FROM tabel_sheets_sync_config WHERE id = 1 LIMIT 1");
-        if ($chk_sync && $row_sync = $chk_sync->fetch_assoc()) {
-            $last_sync_time = strtotime($row_sync['last_sync_at'] ?? '2000-01-01');
-            if (time() - $last_sync_time > 120) { // Cek Google Sheets setiap 2 menit
-                $sync_needed = true;
-            }
-        }
-    }
-    if ($sync_needed && file_exists(__DIR__ . '/api_sheets_sync.php')) {
-        require_once __DIR__ . '/api_sheets_sync.php';
-        if (function_exists('syncGoogleSheetsToDb')) {
-            syncGoogleSheetsToDb($conn, intval(date('n')), intval(date('Y')));
-        }
+    $sheetData = null;
+    if (file_exists(__DIR__ . '/sheet_target_sales_helper.php')) {
+        require_once __DIR__ . '/sheet_target_sales_helper.php';
+        $sheetData = syncSalesAccountsFromTargetSheet($conn, $sync_needed);
     }
 
     if (isset($_GET['count_only']) && $_GET['count_only'] == '1') {
@@ -138,6 +128,16 @@ if ($method === 'GET') {
             $row['is_online'] = $is_on;
             $row['status_online'] = $is_on ? "Online" : "Offline";
             $row['last_active_formatted'] = formatRelTime($row['last_active']);
+            if ($sheetData && function_exists('normSalesKey')) {
+                $nk = normSalesKey($row['nama_lengkap'] ?? '');
+                if (isset($sheetData['by_norm'][$nk])) {
+                    $sh = $sheetData['by_norm'][$nk];
+                    $row['join_month_idx'] = $sh['join_month_idx'];
+                    $row['join_month_label'] = $sh['join_month_label'];
+                    $row['target_do_sheet'] = $sh['target_do'];
+                    $row['real_do_sheet'] = $sh['real_do'];
+                }
+            }
             $data[] = $row;
         }
     }
