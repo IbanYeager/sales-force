@@ -64,7 +64,7 @@
                     <i class="fa-solid fa-camera"></i>
                 </div>
             </a>
-            <a href="/pages/testdrive.html" class="nav-item"><i class="fa-solid fa-car-side"></i><span class="nav-text">Tes Drive</span></a>
+            <a href="/pages/inventory.html" class="nav-item"><i class="fa-solid fa-warehouse"></i><span class="nav-text">Live</span></a>
             <a href="/pages/profil.html" class="nav-item"><i class="fa-solid fa-user"></i><span class="nav-text">Profil</span></a>
         </nav>
 </div>

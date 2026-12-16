@@ -1060,27 +1060,27 @@
 
       </div>
 
-      <!-- Sticky TCO Selection Summary Bar -->
-      <div id="tcoFloatingCartBar" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); width:92%; max-width:500px; background:linear-gradient(135deg, #0d1b3e 0%, #1e3a8a 100%); color:#fff; border-radius:18px; padding:16px; box-shadow:0 12px 35px rgba(13, 27, 62, 0.45); z-index:9999; border:1px solid rgba(255,255,255,0.25); backdrop-filter:blur(12px);">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-          <div>
-            <span style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:#93c5fd; letter-spacing:0.5px;" id="tcoCartCount">0 Item Dipilih</span>
-            <div style="font-size:20px; font-weight:900; color:#fff;" id="tcoCartTotal">Rp 0</div>
-          </div>
-          <span style="font-size:11.5px; font-weight:800; color:#bfdbfe; text-align:right; background:rgba(255,255,255,0.12); padding:4px 10px; border-radius:8px;" id="tcoCartCicilan">+Rp 0 / bln</span>
-        </div>
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-          <button type="button" onclick="shareTcoCartWA()" style="background:linear-gradient(135deg, #25D366 0%, #128C7E 100%); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; box-shadow:0 4px 12px rgba(37,211,102,0.3); transition:transform 0.15s ease;">
-            <i class="fa-brands fa-whatsapp" style="font-size:16px;"></i> Bagikan WA
-          </button>
-          <button type="button" onclick="orderTcoCartNow()" style="background:linear-gradient(135deg, #d7123a 0%, #b91c1c 100%); color:#fff; border:none; padding:12px; border-radius:12px; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; box-shadow:0 4px 12px rgba(215,18,58,0.3); transition:transform 0.15s ease;">
-            <i class="fa-solid fa-cart-shopping" style="font-size:14px;"></i> Pesan Langsung
-          </button>
-        </div>
-      </div>
-
       <!-- Navigation Placeholder -->
-      <div style="height: 60px;"></div>
+      <div style="height: 80px;"></div>
+    </div>
+
+    <!-- Sticky TCO Selection Summary Bar (placed outside .mobile-app so fixed positioning stays centered) -->
+    <div id="tcoFloatingCartBar" style="display:none; position:fixed; bottom:max(16px, calc(12px + env(safe-area-inset-bottom, 0px))); left:12px; right:12px; width:auto; max-width:480px; margin:0 auto; box-sizing:border-box; background:linear-gradient(135deg, #0d1b3e 0%, #1e3a8a 100%); color:#fff; border-radius:18px; padding:14px 16px; box-shadow:0 12px 35px rgba(13, 27, 62, 0.45); z-index:10020; border:1px solid rgba(255,255,255,0.25); backdrop-filter:blur(12px);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+        <div>
+          <span style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:#93c5fd; letter-spacing:0.5px;" id="tcoCartCount">0 Item Dipilih</span>
+          <div style="font-size:19px; font-weight:900; color:#fff;" id="tcoCartTotal">Rp 0</div>
+        </div>
+        <span style="font-size:11px; font-weight:800; color:#bfdbfe; text-align:right; background:rgba(255,255,255,0.12); padding:4px 10px; border-radius:8px;" id="tcoCartCicilan">+Rp 0 / bln</span>
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+        <button type="button" onclick="shareTcoCartWA()" style="background:linear-gradient(135deg, #25D366 0%, #128C7E 100%); color:#fff; border:none; padding:11px 10px; border-radius:12px; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; box-shadow:0 4px 12px rgba(37,211,102,0.3); transition:transform 0.15s ease;">
+          <i class="fa-brands fa-whatsapp" style="font-size:16px;"></i> Bagikan WA
+        </button>
+        <button type="button" onclick="orderTcoCartNow()" style="background:linear-gradient(135deg, #d7123a 0%, #b91c1c 100%); color:#fff; border:none; padding:11px 10px; border-radius:12px; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; box-shadow:0 4px 12px rgba(215,18,58,0.3); transition:transform 0.15s ease;">
+          <i class="fa-solid fa-cart-shopping" style="font-size:14px;"></i> Pesan Langsung
+        </button>
+      </div>
     </div>
 
     <!-- Zoom Modal -->

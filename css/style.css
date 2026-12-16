@@ -1478,7 +1478,7 @@ a {
     justify-content: space-around !important;
     align-items: center !important;
     padding: 8px 14px !important;
-    z-index: 10000 !important;
+    z-index: 900 !important;
     pointer-events: auto !important;
     touch-action: manipulation;
     box-shadow:
@@ -1827,7 +1827,7 @@ body.modal-open .mobile-app {
     background: rgba(6, 10, 24, 0.55);
     backdrop-filter: blur(10px) saturate(1.2);
     -webkit-backdrop-filter: blur(10px) saturate(1.2);
-    z-index: 9999;
+    z-index: 10050 !important;
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -1853,7 +1853,7 @@ body.modal-open .mobile-app {
 /* Non-blocking GPS Permission Modal container so it never blocks mobile bottom-nav */
 #modalGpsPermission {
     pointer-events: none !important;
-    z-index: 9990 !important;
+    z-index: 10040 !important;
 }
 #modalGpsCard {
     pointer-events: auto !important;
@@ -3606,7 +3606,7 @@ tbody tr:last-child td {
         right: 16px !important;
         width: 48px !important;
         height: 48px !important;
-        z-index: 9990 !important;
+        z-index: 890 !important;
     }
 
     .sft-scroll-top-btn {
@@ -3614,7 +3614,16 @@ tbody tr:last-child td {
         right: 16px !important;
         width: 44px !important;
         height: 44px !important;
-        z-index: 9989 !important;
+        z-index: 889 !important;
+    }
+
+    /* Prevent iOS Safari auto-zoom when focusing form inputs */
+    input,
+    select,
+    textarea,
+    .search-input,
+    .form-control {
+        font-size: 16px !important;
     }
 
     /* PWA Install Banner disabled completely */

@@ -341,7 +341,7 @@
                         </div>
                     </a>
                     <a href="/pages/inventory.html" class="nav-item"><i class="fa-solid fa-warehouse"></i><span
-                            class="nav-text">Stok</span></a>
+                            class="nav-text">Live</span></a>
                     <a href="/pages/profil.html" class="nav-item"><i class="fa-solid fa-user"></i><span
                             class="nav-text">Profil</span></a>
                 </nav>
@@ -349,7 +349,7 @@
 
                 <!-- ═══ MODAL: SEMUA FITUR (Lengkap & Terorganisir) ═══ -->
                 <div class="modal-overlay" id="featureModal" onclick="closeFeatureModal()" style="overscroll-behavior: contain; touch-action: none;">
-                    <div class="modal-content" onclick="event.stopPropagation()" style="max-height: 88dvh; max-height: 88vh; display: flex; flex-direction: column; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;">
+                    <div class="modal-content" onclick="event.stopPropagation()" style="max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;">
                         <div class="modal-drag-handle"></div>
                         <div class="modal-header" style="flex-shrink: 0; padding-bottom: 12px; border-bottom: 1px solid #f1f5f9;">
                             <div>
