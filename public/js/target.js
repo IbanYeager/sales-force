@@ -187,17 +187,22 @@ function closeInputModal() {
       if (container) {
         container.innerHTML = '';
         const allMonths = data.bulanan || [];
-        const cycleNums = Array.isArray(data.evaluasi_cycle) && data.evaluasi_cycle.length ? data.evaluasi_cycle : [9, 10, 11, 12];
-        const monthsList = allMonths.length
-          ? allMonths.filter(m => cycleNums.includes(parseInt(m.periode_bulan, 10)))
-          : [];
-
         const currentMonth = new Date().getMonth() + 1;
+        const monthsList = allMonths.filter(m => parseInt(m.periode_bulan, 10) <= currentMonth);
+
         monthsList.forEach(bulan => {
           const targetSpkTercapai = (bulan.realisasi_spk >= bulan.target_spk && bulan.target_spk > 0);
           const targetDoTercapai = (bulan.realisasi_do >= bulan.target_do && bulan.target_do > 0);
-          const isCurrentMonth = (parseInt(bulan.periode_bulan) === currentMonth);
+          const isCurrentMonth = (parseInt(bulan.periode_bulan, 10) === currentMonth);
           const bgClass = isCurrentMonth ? 'bg-blue' : 'bg-red';
+
+          const spkBlockHtml = isCurrentMonth ? `
+                  <div>
+                    <div style="font-size:10px; color:var(--text-muted); font-weight:500;">SPK</div>
+                    <div style="font-size:12px; font-weight:700; color:${targetSpkTercapai ? 'var(--primary-blue)' : 'var(--primary-red)'}">
+                      ${bulan.realisasi_spk} <span style="font-size:10px; color:var(--text-muted); font-weight:normal;">/ ${bulan.target_spk}</span>
+                    </div>
+                  </div>` : '';
 
           container.innerHTML += `
             <div class="summary-item" style="align-items:center; padding: 12px;">
@@ -207,12 +212,7 @@ function closeInputModal() {
               <div class="summary-text" style="flex:1; margin-left:12px;">
                 <h4 style="font-size:13px; margin-bottom:4px; font-weight:700;">${bulan.nama_bulan}</h4>
                 <div style="display:flex; gap:16px;">
-                  <div>
-                    <div style="font-size:10px; color:var(--text-muted); font-weight:500;">SPK</div>
-                    <div style="font-size:12px; font-weight:700; color:${targetSpkTercapai ? 'var(--primary-blue)' : 'var(--primary-red)'}">
-                      ${bulan.realisasi_spk} <span style="font-size:10px; color:var(--text-muted); font-weight:normal;">/ ${bulan.target_spk}</span>
-                    </div>
-                  </div>
+                  ${spkBlockHtml}
                   <div>
                     <div style="font-size:10px; color:var(--text-muted); font-weight:500;">DO</div>
                     <div style="font-size:12px; font-weight:700; color:${targetDoTercapai ? 'var(--primary-green)' : 'var(--primary-red)'}">

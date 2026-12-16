@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -215,7 +215,7 @@
       <!-- ================= CARD PROGRESS BULANAN ================= -->
       <div class="card" style="padding:0;">
         <div style="padding:14px 18px;border-bottom:1px solid var(--border-color);">
-          <div class="section-title" style="margin:0;font-size:14px;">Progress 4 Bulan Terakhir</div>
+          <div class="section-title" style="margin:0;font-size:14px;">Progress Bulanan (DO Jan&ndash;Nov &amp; SPK/DO Bulan Ini)</div>
         </div>
 
         <!-- Wadah untuk menampung elemen bulanan yang digenerate dari JS -->
@@ -296,7 +296,7 @@
 
 
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <script src="../js/target.js?v=20261216_sync_sheets"></script>
+  <script src="../js/target.js?v=20261216_sync_sheets_v2"></script>
   <script>
     if (typeof loadTargetPageData === 'function') {
       loadTargetPageData();

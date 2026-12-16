@@ -262,6 +262,42 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
 
+                // Update DO Tahunan (Setahun 2026)
+                const pctDoThn = data.persentase_do_tahunan || 0;
+                const pctDoThnCapped = Math.min(pctDoThn, 100);
+                if (document.getElementById('dashPersentaseDoTahunan')) {
+                    document.getElementById('dashPersentaseDoTahunan').textContent = pctDoThn + '%';
+                    document.getElementById('dashRealisasiDoTahunan').textContent = data.realisasi_do_tahunan || 0;
+                    document.getElementById('dashTargetDoTahunan').textContent = data.target_do_tahunan || 0;
+
+                    const circleDoThn = document.getElementById('dashCircleDoTahunan');
+                    if (circleDoThn) {
+                        if (pctDoThn === 0) {
+                            circleDoThn.style.background = '#f1f5f9';
+                            circleDoThn.style.boxShadow = '0 0 0 3px #e2e8f0, inset 0 0 10px rgba(0, 0, 0, 0.04)';
+                        } else {
+                            circleDoThn.style.boxShadow = '0 0 0 3px rgba(245, 158, 11, 0.18), inset 0 0 10px rgba(0, 0, 0, 0.04)';
+                            let curPct = 0;
+                            const inc = Math.max(1, pctDoThnCapped / 40);
+                            const inv = setInterval(() => {
+                                curPct += inc;
+                                if (curPct >= pctDoThnCapped) { curPct = pctDoThnCapped; clearInterval(inv); }
+                                circleDoThn.style.background = `conic-gradient(#f59e0b ${curPct}%, #f1f5f9 0)`;
+                            }, 25);
+                        }
+                    }
+                    document.getElementById('dashSisaPesanDoTahunan').textContent =
+                        (data.sisa_do_tahunan || 0) === 0 && (data.target_do_tahunan || 0) > 0
+                            ? 'Target tercapai!'
+                            : `Sisa DO: ${data.sisa_do_tahunan || 0} unit`;
+
+                    if (document.getElementById('dashLinearDoTahunan')) {
+                        setTimeout(() => {
+                            document.getElementById('dashLinearDoTahunan').style.width = pctDoThnCapped + '%';
+                        }, 100);
+                    }
+                }
+
                 // Untuk pages/index.html yang menggunakan ID lama
                 if (document.getElementById('dashPersentase')) {
                     document.getElementById('dashPersentase').textContent = pctDo + '%';

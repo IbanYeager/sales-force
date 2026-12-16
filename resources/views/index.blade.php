@@ -7,7 +7,7 @@
     <title>Sales App - Dashboard</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/style.css?v=20261022_v1">
-    <link rel="stylesheet" href="css/index_dashboard.css?v=20261022_v1">
+    <link rel="stylesheet" href="css/index_dashboard.css?v=20261216_do_tahunan">
     <link rel="stylesheet" href="css/sales_tools.css?v=1.0">
 
     <link rel="icon" type="image/x-icon" href="favicon.ico">
@@ -171,7 +171,7 @@
                                 <span class="target-period" id="dashPeriode">Memuat...</span>
                             </div>
 
-                            <!-- Grid 3 Metrik -->
+                            <!-- Grid 4 Metrik -->
                             <div class="tgt-grid">
                                 <!-- SPK Bulanan -->
                                 <div class="tgt-metric is-blue">
@@ -217,6 +217,20 @@
                                         <div class="linear-progress-fill" id="dashLinearDo"></div>
                                     </div>
                                     <span class="tgt-metric-note" id="dashSisaPesanDo">Memuat...</span>
+                                </div>
+
+                                <!-- DO Tahunan (Setahun 2026) -->
+                                <div class="tgt-metric is-amber">
+                                    <span class="tgt-metric-label"><i class="fa-solid fa-award" style="color:#d97706;"></i><span style="color:#b45309;">DO SETAHUN</span></span>
+                                    <div class="progress-circle tgt-circle" id="dashCircleDoTahunan">
+                                        <span id="dashPersentaseDoTahunan">0%</span>
+                                    </div>
+                                    <span class="tgt-metric-value"><span id="dashRealisasiDoTahunan" style="color:#b45309;">0</span><span
+                                            class="tgt-metric-total"> / <span id="dashTargetDoTahunan">0</span></span></span>
+                                    <div class="linear-progress-bar">
+                                        <div class="linear-progress-fill" id="dashLinearDoTahunan" style="background:#f59e0b;"></div>
+                                    </div>
+                                    <span class="tgt-metric-note" id="dashSisaPesanDoTahunan">Memuat...</span>
                                 </div>
                             </div>
                         </div>
@@ -855,7 +869,7 @@
     <script src="js/sidebar_desktop.js?v={{ time() }}"></script>
     <script src="js/script.js?v=20260908_rank_fix_v19"></script>
     <script src="js/sales_superpowers.js?v=1.0"></script>
-    <script src="js/index_dashboard.js?v=20260808_07"></script>
+    <script src="js/index_dashboard.js?v=20261216_do_tahunan"></script>
 
     <script src="js/auto_location_tracker.js?v=20261021_v20"></script>
     <script src="./js/pwa-app.js?v=20261021_v20"></script>
