@@ -533,8 +533,11 @@
         }
 
         async function saveProfil() {
-            const salesId = localStorage.getItem('salesId');
-            if(!salesId) return;
+            const salesId = localStorage.getItem('salesId') || localStorage.getItem('idSales');
+            if(!salesId) {
+                alert('Sesi login tidak ditemukan, silakan login ulang.');
+                return;
+            }
 
             const nama = document.getElementById('editNama').value.trim();
             const username = document.getElementById('editUsername').value.trim();
@@ -574,10 +577,17 @@
                     method: 'POST',
                     body: formData
                 });
-                const data = await res.json();
+                const rawText = await res.text();
+                let data;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (parseErr) {
+                    console.error('Invalid JSON from api_edit_profil.php:', rawText);
+                    alert('Respon server tidak valid. Silakan coba lagi.');
+                    return;
+                }
                 if(data.status === 'success') {
-                    alert('Profil dan link media sosial berhasil diperbarui!');
-                    // Update LocalStorage
+                    // Update LocalStorage & UI
                     localStorage.setItem('namaSales', data.data.nama_lengkap);
                     if (data.data.no_hp !== undefined) localStorage.setItem('salesNoHp', data.data.no_hp);
                     if (data.data.email !== undefined) localStorage.setItem('salesEmail', data.data.email);
@@ -586,16 +596,20 @@
                     if (data.data.facebook_url !== undefined) localStorage.setItem('salesFacebook', data.data.facebook_url);
                     if (data.data.website_url !== undefined) localStorage.setItem('salesWebsite', data.data.website_url);
                     if (data.data.foto) {
+                        const freshFoto = data.data.foto + (data.data.foto.includes('?') ? '&' : '?') + 't=' + Date.now();
                         localStorage.setItem('fotoSales', data.data.foto);
+                        const av = document.querySelector('.avatar');
+                        if (av) av.src = freshFoto;
                     } else {
                         localStorage.setItem('fotoSales', '');
                         localStorage.removeItem('fotoSales');
                     }
 
+                    alert('Profil berhasil diperbarui!');
                     closeEditProfilModal();
                     window.location.reload();
                 } else {
-                    alert('Gagal: ' + data.message);
+                    alert('Gagal: ' + (data.message || 'Terjadi kesalahan.'));
                 }
             } catch(e) {
                 console.error(e);
@@ -663,10 +677,10 @@
                 // Initial render of social badges from localStorage
                 updateSocialBadges({});
 
-                // Auto-fetch profile from database to get fresh social media data
-                const salesId = localStorage.getItem('salesId');
+                // Auto-fetch profile from database to get fresh social media & photo data
+                const salesId = localStorage.getItem('salesId') || localStorage.getItem('idSales');
                 if (salesId) {
-                    fetch(`../api/api_edit_profil.php?sales_id=${salesId}`)
+                    fetch(`../api/api_edit_profil.php?sales_id=${salesId}&t=${Date.now()}`)
                         .then(r => r.json())
                         .then(res => {
                             if (res.status === 'success' && res.data) {
@@ -676,6 +690,10 @@
                                 if (d.tiktok_url !== undefined) localStorage.setItem('salesTiktok', d.tiktok_url || '');
                                 if (d.facebook_url !== undefined) localStorage.setItem('salesFacebook', d.facebook_url || '');
                                 if (d.website_url !== undefined) localStorage.setItem('salesWebsite', d.website_url || '');
+                                if (d.foto && d.foto.trim() !== '') {
+                                    localStorage.setItem('fotoSales', d.foto);
+                                    if (avatarImg) avatarImg.src = d.foto;
+                                }
                                 updateSocialBadges(d);
                             }
                         })

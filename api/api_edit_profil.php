@@ -1,4 +1,6 @@
 <?php
+error_reporting(0);
+mysqli_report(MYSQLI_REPORT_OFF);
 header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json; charset=UTF-8");
 header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
@@ -162,13 +164,13 @@ if ($method === 'GET') {
 
     $query = "UPDATE sales_accounts SET nama_lengkap = ?, username = ?, no_hp = ?, email = ?, instagram_url = ?, tiktok_url = ?, facebook_url = ?, website_url = ?";
     $types = "ssssssss";
-    $params = [&$nama, &$username, &$no_hp, &$email, &$instagram_url, &$tiktok_url, &$facebook_url, &$website_url];
+    $params = [$nama, $username, $no_hp, $email, $instagram_url, $tiktok_url, $facebook_url, $website_url];
 
     if (!empty($password)) {
         $hashed_password = password_hash($password, PASSWORD_DEFAULT);
         $query .= ", password = ?";
         $types .= "s";
-        $params[] = &$hashed_password;
+        $params[] = $hashed_password;
     }
 
     if ($remove_foto && empty($fotoPath)) {
@@ -195,20 +197,16 @@ if ($method === 'GET') {
     } elseif (!empty($fotoPath)) {
         $query .= ", foto = ?";
         $types .= "s";
-        $params[] = &$fotoPath;
+        $params[] = $fotoPath;
     }
 
     $query .= " WHERE id = ?";
     $types .= "i";
-    $params[] = &$sales_id;
+    $params[] = $sales_id;
 
     $stmt = $conn->prepare($query);
     if ($stmt) {
-        $bind_names = [$types];
-        for ($i = 0; $i < count($params); $i++) {
-            $bind_names[] = &$params[$i];
-        }
-        call_user_func_array([$stmt, 'bind_param'], $bind_names);
+        $stmt->bind_param($types, ...$params);
 
         if ($stmt->execute()) {
             $q2 = "SELECT id, username, nama_lengkap, foto, no_hp, email, instagram_url, tiktok_url, facebook_url, website_url FROM sales_accounts WHERE id = $sales_id";

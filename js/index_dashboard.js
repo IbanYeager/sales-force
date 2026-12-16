@@ -125,10 +125,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Setup Avatar
     const avatarEl = document.getElementById('dashAvatar');
-    if (savedFoto && savedFoto.trim() !== '') {
-        avatarEl.src = savedFoto;
-    } else {
-        avatarEl.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(namaSales)}&background=f4f7f6&color=c8102e`;
+    if (avatarEl) {
+        avatarEl.onerror = function() {
+            this.onerror = null;
+            this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(namaSales)}&background=f4f7f6&color=c8102e`;
+        };
+        if (savedFoto && savedFoto.trim() !== '') {
+            avatarEl.src = savedFoto;
+        } else {
+            avatarEl.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(namaSales)}&background=f4f7f6&color=c8102e`;
+        }
     }
 
     // Sapaan Berdasarkan Waktu (Real-time)
