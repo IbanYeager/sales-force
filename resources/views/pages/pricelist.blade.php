@@ -174,16 +174,6 @@
         <i class="fa-solid fa-xmark" style="font-size:20px; color:#94a3b8; cursor:pointer;" onclick="closeFilterModal()"></i>
       </div>
       
-      <div style="margin-bottom:20px;">
-        <div style="font-size:13px; font-weight:800; color:#64748b; margin-bottom:10px; text-transform:uppercase;">Kategori Order</div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px;" id="filterOrderGroup">
-          <div class="filter-pill active" data-val="reguler" onclick="selectFilterOrder(this)">Reguler</div>
-          <div class="filter-pill" data-val="prime" onclick="selectFilterOrder(this)">Prime</div>
-          <div class="filter-pill" data-val="ntco" onclick="selectFilterOrder(this)">NTCO</div>
-          <div class="filter-pill" data-val="lux" onclick="selectFilterOrder(this)">LUX</div>
-        </div>
-      </div>
-
       <div style="margin-bottom:24px;">
         <div style="font-size:13px; font-weight:800; color:#64748b; margin-bottom:10px; text-transform:uppercase;">Tipe Bodi</div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;" id="filterBodyGroup">
