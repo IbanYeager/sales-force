@@ -133,25 +133,31 @@ if ($method === 'GET') {
     $tingkatan = 'Executive';
     $created_at = '2026-01-01';
     $sales_nama_lengkap = '';
+    $sales_nama_spv = '';
 
     if ($conn && !$conn->connect_error) {
+        if (function_exists('syncSalesAccountsFromTargetSheet')) {
+            syncSalesAccountsFromTargetSheet($conn, isset($_GET['sync']) && $_GET['sync'] === '1');
+        }
         if ($id_sales <= 0 || !is_numeric($id_raw)) {
             $u_esc = $conn->real_escape_string($id_raw);
-            $q_find = $conn->query("SELECT id, nama_lengkap, tingkatan, created_at FROM sales_accounts WHERE username = '$u_esc' OR nama_lengkap LIKE '%$u_esc%' LIMIT 1");
+            $q_find = $conn->query("SELECT id, nama_lengkap, nama_spv, tingkatan, created_at FROM sales_accounts WHERE username = '$u_esc' OR nama_lengkap LIKE '%$u_esc%' LIMIT 1");
             if ($q_find && $q_find->num_rows > 0) {
                 $r_find = $q_find->fetch_assoc();
                 $id_sales = intval($r_find['id']);
                 $sales_nama_lengkap = $r_find['nama_lengkap'] ?? '';
+                $sales_nama_spv = $r_find['nama_spv'] ?? '';
                 $tingkatan = $r_find['tingkatan'] ?? 'Executive';
                 $created_at = $r_find['created_at'] ?? '2026-01-01';
             } else {
                 $id_sales = 1;
             }
         } else {
-            $q_sales_info = $conn->query("SELECT nama_lengkap, tingkatan, created_at FROM sales_accounts WHERE id = $id_sales");
+            $q_sales_info = $conn->query("SELECT nama_lengkap, nama_spv, tingkatan, created_at FROM sales_accounts WHERE id = $id_sales");
             if ($q_sales_info && $q_sales_info->num_rows > 0) {
                 $r_info = $q_sales_info->fetch_assoc();
                 $sales_nama_lengkap = $r_info['nama_lengkap'] ?? '';
+                $sales_nama_spv = $r_info['nama_spv'] ?? '';
                 $tingkatan = $r_info['tingkatan'] ?? 'Executive';
                 $created_at = $r_info['created_at'] ?? '2026-01-01';
             }
@@ -322,6 +328,9 @@ if ($method === 'GET') {
         if (function_exists('fetchTargetSalesSheetDataPhp')) {
             $sheetYearData = fetchTargetSalesSheetDataPhp($forceSync);
             $sRow = $sheetYearData['by_norm'][$nk] ?? null;
+            if ($sRow && !empty($sRow['spv'])) {
+                $sales_nama_spv = $sRow['spv'];
+            }
             if ($sRow && !empty($sRow['months'])) {
                 foreach ($sRow['months'] as $mIdx => $mVal) {
                     if ($mIdx >= 1 && $mIdx <= 12) {
@@ -401,6 +410,8 @@ if ($method === 'GET') {
 
     echo json_encode([
         "status" => "success",
+        "nama_spv" => $sales_nama_spv,
+        "tingkatan" => $tingkatan,
         "periode" => $periode_str,
         "evaluasi_do_label" => $evaluasi_do_label,
         "persentase_spk" => $persentase_spk,

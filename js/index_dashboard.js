@@ -166,6 +166,13 @@ document.addEventListener('DOMContentLoaded', () => {
         })
         .then(data => {
             if (data.status === 'success') {
+                if (data.nama_spv) {
+                    localStorage.setItem('spvSales', data.nama_spv);
+                    if (spvEl) {
+                        spvEl.textContent = 'SPV: ' + data.nama_spv;
+                        spvEl.style.display = 'block';
+                    }
+                }
                 document.getElementById('dashPeriode').textContent = data.evaluasi_do_label || data.periode || 'Bulan Ini';
 
                 // Update SPK Bulanan

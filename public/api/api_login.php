@@ -84,6 +84,10 @@ function normalizePhotoUrl($foto) {
 }
 
         if ($login_type === 'sales') {
+            @include_once __DIR__ . '/sheet_target_sales_helper.php';
+            if ($conn && function_exists('syncSalesAccountsFromTargetSheet')) {
+                syncSalesAccountsFromTargetSheet($conn, false);
+            }
             $u_clean = str_replace(' ', '', $username);
             $query = "SELECT id, username, password, nama_lengkap, tingkatan, foto, nama_spv, is_active 
                       FROM sales_accounts 
