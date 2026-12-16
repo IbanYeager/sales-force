@@ -3287,3 +3287,97 @@ input.kcb-search-input,
 .text-red { color: #dc2626; }
 .text-red-dark { color: #991b1b; }
 .text-purple { color: #9333ea; }
+
+/* ═══════════════════════════════════════════════════════════════
+   MOBILE POLISH & RESPONSIVE UX ENHANCEMENTS (KACAB)
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 900px) {
+  html,
+  body,
+  .kcb-shell {
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+
+  .kcb-main > *,
+  .grid-2 > *,
+  .grid-3 > *,
+  .grid-4 > *,
+  .kcb-grid-2 > *,
+  .kcb-grid-3 > *,
+  .kcb-grid-4 > *,
+  .kcb-card {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .kcb-main {
+    padding: calc(var(--mobile-header-h, 60px) + 12px) 12px 36px !important;
+  }
+
+  .kcb-topbar,
+  .card-head,
+  .toolbar,
+  .filter-bar,
+  .kcb-toolbar {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  .table-wrap,
+  .table-responsive,
+  .kcb-table-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .modal-overlay,
+  .kcb-modal-overlay,
+  .popup-overlay {
+    z-index: 10050 !important;
+    padding: 12px !important;
+  }
+
+  .modal-content,
+  .modal-box,
+  .kcb-modal-box,
+  .kcb-modal-content {
+    width: 100% !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: 88vh !important;
+    max-height: 88dvh !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .kcb-card {
+    padding: 14px !important;
+    border-radius: 14px !important;
+  }
+
+  .kcb-topbar h2 {
+    font-size: 17px !important;
+  }
+
+  select,
+  .select-box select {
+    font-size: 12.5px !important;
+  }
+
+  @supports (-webkit-touch-callout: none) {
+    input[type="text"],
+    input[type="search"],
+    input[type="tel"],
+    input[type="email"],
+    input[type="number"],
+    input[type="password"],
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+}
