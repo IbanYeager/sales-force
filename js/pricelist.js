@@ -4,6 +4,7 @@
     let allData = [];          // raw dari API
     let activeTab = 'semua';   // filter paket
     let activeOrderType = 'reguler'; // filter kategori order
+    let activeWilayah = 'JAWA BARAT'; // wilayah OTR aktif
     let searchVal = '';        // kata pencarian
     
     const modelToCategory = {
@@ -435,10 +436,20 @@
         </div>`;
 
       try {
-        const res = await fetch('../api/api_pricelist.php');
+        const res = await fetch(`../api/api_pricelist.php?wilayah=${encodeURIComponent(activeWilayah)}`);
         const json = await res.json();
 
         if (json.ok && Array.isArray(json.data)) {
+          if (json.active_wilayah) activeWilayah = json.active_wilayah;
+          const bannerTitle = document.getElementById('otrBannerTitle');
+          if (bannerTitle) bannerTitle.textContent = `OTR ${activeWilayah}`;
+
+          const wSel = document.getElementById('wilayahSelect');
+          if (wSel && Array.isArray(json.wilayah_list) && json.wilayah_list.length > 0) {
+            wSel.innerHTML = json.wilayah_list.map(w => `<option value="${w.replace(/"/g, '&quot;')}">${w}</option>`).join('');
+            wSel.value = activeWilayah;
+          }
+
           allData = json.data;
           render();
         } else {
@@ -458,6 +469,12 @@
           </div>`;
         console.error('Fetch error:', e);
       }
+    }
+
+    function changeOtrWilayah(wilayah) {
+      if (!wilayah || wilayah === activeWilayah) return;
+      activeWilayah = wilayah;
+      loadPricelist();
     }
 
     // ======================================================

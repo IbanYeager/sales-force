@@ -25,10 +25,16 @@
 
       <!-- Banner -->
       <div class="otr-banner">
-        <div class="otr-banner-row">
-          <div>
-            <h3>OTR Jawa Barat</h3>
-            <p>Harga update terbaru — semua varian & paket</p>
+        <div class="otr-banner-row" style="gap: 12px; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 180px;">
+            <h3 id="otrBannerTitle">OTR Jawa Barat</h3>
+            <p>Harga update terbaru — pilih wilayah OTR sesuai kebutuhan</p>
+            <div style="margin-top: 10px; display: flex; align-items: center; gap: 8px;">
+              <label for="wilayahSelect" style="font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.9); white-space: nowrap;">Wilayah:</label>
+              <select id="wilayahSelect" onchange="changeOtrWilayah(this.value)" style="flex: 1; max-width: 240px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.95); color: #0f172a; font-size: 12px; font-weight: 800; outline: none; cursor: pointer;">
+                <option value="JAWA BARAT">JAWA BARAT</option>
+              </select>
+            </div>
           </div>
           <div class="otr-banner-icon">
             <i class="fa-solid fa-map-location-dot"></i>

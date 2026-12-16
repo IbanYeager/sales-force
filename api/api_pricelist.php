@@ -6,9 +6,28 @@ header("Access-Control-Allow-Origin: *");
 // Panggil koneksi database
 require_once 'koneksi.php';
 
+$wilayahList = [];
+$wRes = $conn->query("SELECT DISTINCT otr_wilayah FROM pricelist_mobil WHERE otr_wilayah IS NOT NULL AND otr_wilayah != '' ORDER BY (otr_wilayah = 'JAWA BARAT') DESC, (otr_wilayah = 'JAKARTA') DESC, otr_wilayah ASC");
+if ($wRes) {
+    while ($wRow = $wRes->fetch_assoc()) {
+        $wilayahList[] = trim($wRow['otr_wilayah']);
+    }
+}
+
+$requestedWilayah = isset($_GET['wilayah']) ? trim($_GET['wilayah']) : 'JAWA BARAT';
+if ($requestedWilayah === '' || (!empty($wilayahList) && strtoupper($requestedWilayah) !== 'ALL' && !in_array($requestedWilayah, $wilayahList))) {
+    $requestedWilayah = in_array('JAWA BARAT', $wilayahList) ? 'JAWA BARAT' : ($wilayahList[0] ?? 'JAWA BARAT');
+}
+
 $dataMobil = [];
-$sql = "SELECT * FROM pricelist_mobil ORDER BY order_type ASC, model ASC, type ASC";
-$result = $conn->query($sql);
+if (strtoupper($requestedWilayah) === 'ALL') {
+    $sql = "SELECT * FROM pricelist_mobil ORDER BY order_type ASC, model ASC, type ASC";
+    $result = $conn->query($sql);
+} else {
+    $wEsc = $conn->real_escape_string($requestedWilayah);
+    $sql = "SELECT * FROM pricelist_mobil WHERE otr_wilayah = '$wEsc' ORDER BY order_type ASC, model ASC, type ASC";
+    $result = $conn->query($sql);
+}
 
 if ($result && $result->num_rows > 0) {
     // We will aggregate rows with the same order_type, model, and type
@@ -117,6 +136,8 @@ $conn->close();
 
 echo json_encode([
     "ok"   => true,
+    "active_wilayah" => $requestedWilayah,
+    "wilayah_list" => $wilayahList,
     "data" => $dataMobil
 ]);
 ?>
