@@ -9,6 +9,7 @@
 
   // Global state
   let polregMap = null;
+  let loadDataPromise = null;
   let googleTileLayers = {};
   let currentTileLayer = null;
   let allDistricts = [];
@@ -19,7 +20,26 @@
   let selectedDistrictId = null;
   let currentFilter = 'all';
   let currentRegencyFilter = 'all';
+  let currentPolregYear = '2026';
+  let baseDistricts2026 = [];
   let currentLabelMode = 'smart'; // 'smart', 'dots', 'alltext'
+  const KEC8_FOA_IDS = new Set(['andir', 'antapani', 'arcamanik', 'bojongloa_kidul', 'cidadap', 'buahbatu', 'ujungberung', 'kiaracondong']);
+  function getDistRegencyId(d) {
+    if (!d) return '';
+    if (d.regencyId) return d.regencyId;
+    const c = String(d.city || d.regency || '').toLowerCase();
+    if (c.includes('cimahi')) return 'kota_cimahi';
+    if (c.includes('bandung barat') || c.includes('kbb')) return 'kab_bandung_barat';
+    if (c.includes('kab') && c.includes('bandung')) return 'kab_bandung';
+    if (c.includes('bandung')) return 'kota_bandung';
+    return '';
+  }
+
+  function matchesRegency(d) {
+    if (!currentRegencyFilter || currentRegencyFilter === 'all') return true;
+    if (currentRegencyFilter === 'kec8_foa') return KEC8_FOA_IDS.has(String(d.id || '').toLowerCase());
+    return getDistRegencyId(d) === currentRegencyFilter;
+  }
 
   // Car population & comparison charts state
   let inspectorCarChart = null;
@@ -53,7 +73,10 @@
   async function initPolregView() {
     try {
       if (!allDistricts || allDistricts.length === 0) {
-        await loadPolregData();
+        if (!loadDataPromise) {
+          loadDataPromise = loadPolregData().finally(() => { loadDataPromise = null; });
+        }
+        await loadDataPromise;
       }
 
       // 1. Immediately render ranking table & cards so 79 districts appear with 0 delay
@@ -64,7 +87,8 @@
       const mapContainer = document.getElementById('polregLeafletMap') || document.getElementById('polregMap');
       if (!mapContainer) return;
 
-      if (!polregMap) {
+      const isFirstMapInit = !polregMap;
+      if (isFirstMapInit) {
         setupLeafletMap();
         renderAllDistrictsOnMap();
         setupEventListeners();
@@ -77,22 +101,27 @@
         }, delay);
       });
 
-      // Default to Toyota focus for charts
-      setMainChartMode('toyota');
-      setInspectorChartMode('toyota');
+      // Only set default modes & Home Base branch on initial load or when no district is selected
+      const selectEl = document.getElementById('polregDistrictSelect');
+      const activeId = selectedDistrictId || (selectEl && selectEl.value) || '';
+      if (isFirstMapInit || !activeId) {
+        setMainChartMode('toyota');
+        setInspectorChartMode('toyota');
 
-      // Populate inspector HUD, customer records, and car ranking charts with Home Base branch
-      const defaultDist = allDistricts.find(d => d.id === 'kiaracondong') || allDistricts[0];
-      if (defaultDist) {
-        selectedDistrictId = defaultDist.id;
-        updateInspectorCard(defaultDist);
-        renderDistrictCarAnalytics(defaultDist.id);
-        renderDistrictCustomers(defaultDist.id);
-        renderCustomerMarkers(defaultDist.id);
+        const targetDist = (activeId && allDistricts.find(d => d.id === activeId)) ||
+          allDistricts.find(d => d.id === 'kiaracondong') ||
+          allDistricts[0];
+        if (targetDist) {
+          selectedDistrictId = targetDist.id;
+          updateInspectorCard(targetDist);
+          renderDistrictCarAnalytics(targetDist.id);
+          renderDistrictCustomers(targetDist.id);
+          renderCustomerMarkers(targetDist.id);
+        }
       }
     } catch (err) {
       console.error('Error in initPolregView:', err);
-      try { renderDistrictTable(); } catch(e){}
+      try { renderDistrictTable(); } catch (e) { }
     }
   }
 
@@ -108,7 +137,13 @@
         fetch('data/polreg_toyota_customers.json?v=' + Date.now())
       ]);
       const data = await resDist.json();
-      allDistricts = data.districts || [];
+      allDistricts = (data.districts || []).map(d => ({
+        ...d,
+        regencyId: getDistRegencyId(d),
+        targetShare: d.targetShare ?? d.targetEvolve ?? 35,
+        recommendedModel: d.recommendedModel || d.modelRekomendasiTAM || d.modelToyotaTerbanyakNo1 || '-'
+      }));
+      baseDistricts2026 = allDistricts.map(d => ({ ...d }));
       window.PolregData = allDistricts;
 
       allDistrictsCars = await resCars.json();
@@ -205,8 +240,9 @@
       iconAnchor: [16, 16]
     });
 
-    officeMarker = L.marker(OFFICE_COORDS, { icon: officeIcon }).addTo(polregMap);
-    officeMarker.bindPopup(`
+    // Office marker removed per user request
+    if (officeMarker) {
+      officeMarker.bindPopup(`
       <div class="polreg-popup-box">
         <div style="font-size:10px; font-weight:800; color:#cc1426; text-transform:uppercase; margin-bottom:2px; display:flex; align-items:center; gap:5px;">
           <i class="fa-solid fa-crown"></i> Home Base Cabang
@@ -224,6 +260,7 @@
         </a>
       </div>
     `);
+    }
 
     // Invalidate size and calculate zoom classes once DOM is settled
     setTimeout(() => {
@@ -584,7 +621,7 @@
       const visibleLayers = [];
       allDistricts.forEach(d => {
         const poly = polygonLayers[d.id];
-        if (poly && (currentRegencyFilter === 'all' || d.regencyId === currentRegencyFilter)) {
+        if (poly && matchesRegency(d)) {
           visibleLayers.push(poly);
         }
       });
@@ -655,7 +692,7 @@
     }
 
     if (elShare) elShare.textContent = `${dist.marketShare}%`;
-    if (elTarget) elTarget.textContent = `${dist.targetShare}%`;
+    if (elTarget) elTarget.textContent = `${dist.targetShare ?? dist.targetEvolve ?? 35}%`;
     if (elTotalPolreg) elTotalPolreg.textContent = `${dist.totalPolregMarket} Unit/bln`;
     if (elToyotaVol) elToyotaVol.textContent = `${dist.toyotaVolume} Unit`;
 
@@ -874,69 +911,69 @@
     const text = `${modelName || ''} ${rawType || ''} ${merk || ''}`.toLowerCase();
 
     // 1. City Car & LCGC Hatchback (Agya vs Brio)
-    if (text.includes('brio') || text.includes('agya') || text.includes('ayla') || 
-        text.includes('s-presso') || text.includes('spresso') || text.includes('ignis') || 
-        text.includes('sirion') || text.includes('yaris hatchback')) {
+    if (text.includes('brio') || text.includes('agya') || text.includes('ayla') ||
+      text.includes('s-presso') || text.includes('spresso') || text.includes('ignis') ||
+      text.includes('sirion') || text.includes('yaris hatchback')) {
       return 'agya_brio';
     }
 
     // 2. Entry MPV 7-Seater LCGC (Calya vs Sigra)
-    if (text.includes('sigra') || text.includes('calya') || text.includes('formo') || 
-        text.includes('datsun')) {
+    if (text.includes('sigra') || text.includes('calya') || text.includes('formo') ||
+      text.includes('datsun')) {
       return 'calya_sigra';
     }
 
     // 3. Low MPV 7-Seater (Avanza / Veloz vs Xpander / Stargazer)
-    if ((!text.includes('xpander cross') && text.includes('xpander')) || 
-        text.includes('avanza') || text.includes('veloz') || text.includes('stargazer') || 
-        text.includes('confero') || text.includes('ertiga') || text.includes('mobilio') || 
-        text.includes('luxio')) {
+    if ((!text.includes('xpander cross') && text.includes('xpander')) ||
+      text.includes('avanza') || text.includes('veloz') || text.includes('stargazer') ||
+      text.includes('confero') || text.includes('ertiga') || text.includes('mobilio') ||
+      text.includes('luxio')) {
       return 'avanza_xpander';
     }
 
     // 4. Low SUV 7-Seater (Rush vs BR-V / Xpander Cross / Terios)
-    if (text.includes('rush') || text.includes('br-v') || text.includes('brv') || 
-        text.includes('xpander cross') || text.includes('terios') || text.includes('xl7') || 
-        text.includes('xl-7')) {
+    if (text.includes('rush') || text.includes('br-v') || text.includes('brv') ||
+      text.includes('xpander cross') || text.includes('terios') || text.includes('xl7') ||
+      text.includes('xl-7')) {
       return 'rush_brv';
     }
 
     // 5. Compact SUV / Crossover (Yaris Cross / Raize vs HR-V / Creta)
-    if (text.includes('hr-v') || text.includes('hrv') || text.includes('wr-v') || 
-        text.includes('wrv') || text.includes('creta') || text.includes('raize') || 
-        text.includes('yaris cross') || text.includes('yariscross') || text.includes('omoda') || 
-        text.includes('alvez') || text.includes('xforce') || text.includes('rocky') || 
-        text.includes('corolla cross')) {
+    if (text.includes('hr-v') || text.includes('hrv') || text.includes('wr-v') ||
+      text.includes('wrv') || text.includes('creta') || text.includes('raize') ||
+      text.includes('yaris cross') || text.includes('yariscross') || text.includes('omoda') ||
+      text.includes('alvez') || text.includes('xforce') || text.includes('rocky') ||
+      text.includes('corolla cross')) {
       return 'yariscross_hrv';
     }
 
     // 6. Medium MPV (Innova Zenix vs Cortez / Almaz)
-    if (text.includes('innova') || text.includes('zenix') || text.includes('cortez') || 
-        text.includes('almaz') || text.includes('carens') || text.includes('reborn') || 
-        text.includes('kijang')) {
+    if (text.includes('innova') || text.includes('zenix') || text.includes('cortez') ||
+      text.includes('almaz') || text.includes('carens') || text.includes('reborn') ||
+      text.includes('kijang')) {
       return 'zenix_almaz';
     }
 
     // 7. High SUV Ladder Frame (Fortuner vs Pajero Sport)
-    if (text.includes('fortuner') || text.includes('pajero') || text.includes('mu-x') || 
-        text.includes('mux') || text.includes('everest') || text.includes('palisade') || 
-        text.includes('land cruiser')) {
+    if (text.includes('fortuner') || text.includes('pajero') || text.includes('mu-x') ||
+      text.includes('mux') || text.includes('everest') || text.includes('palisade') ||
+      text.includes('land cruiser')) {
       return 'fortuner_pajero';
     }
 
     // 8. Commercial Pick Up & Niaga (Hilux Rangga vs L300 / Carry / Gran Max)
-    if (text.includes('rangga') || text.includes('hilux') || text.includes('l300') || 
-        text.includes('colt') || text.includes('carry') || text.includes('aev415') || 
-        text.includes('s403') || text.includes('s401') || text.includes('gran max') || 
-        text.includes('granmax') || text.includes('traga') || text.includes('pick up') || 
-        text.includes('pickup') || text.includes('hino') || text.includes('canter') || 
-        text.includes('dyna')) {
+    if (text.includes('rangga') || text.includes('hilux') || text.includes('l300') ||
+      text.includes('colt') || text.includes('carry') || text.includes('aev415') ||
+      text.includes('s403') || text.includes('s401') || text.includes('gran max') ||
+      text.includes('granmax') || text.includes('traga') || text.includes('pick up') ||
+      text.includes('pickup') || text.includes('hino') || text.includes('canter') ||
+      text.includes('dyna')) {
       return 'rangga_l300';
     }
 
     // 9. Commercial Van & Minibus (Hiace vs Staria / Elf)
-    if (text.includes('hiace') || text.includes('elf') || text.includes('staria') || 
-        text.includes('sprinter') || text.includes('microbus')) {
+    if (text.includes('hiace') || text.includes('elf') || text.includes('staria') ||
+      text.includes('sprinter') || text.includes('microbus')) {
       return 'hiace_elf';
     }
 
@@ -1294,7 +1331,7 @@
         if (elTopName) elTopName.textContent = distCars.topToyota.name;
         if (elTopSub) {
           const tShare1 = (distCars.topToyota.share !== undefined && distCars.topToyota.share !== null) ? distCars.topToyota.share : (distCars.toyotaTotal > 0 ? ((distCars.topToyota.units / distCars.toyotaTotal) * 100).toFixed(1) : 0);
-        elTopSub.textContent = `${distCars.topToyota.units} Unit (${tShare1}% dari volume Toyota)`;
+          elTopSub.textContent = `${distCars.topToyota.units} Unit (${tShare1}% dari volume Toyota)`;
         }
       } else {
         if (elTopName) elTopName.textContent = '-';
@@ -1870,7 +1907,7 @@
           <div class="dist-card-meta">
             <span>Pasar: <strong>${dist.totalPolregMarket} Unit</strong></span>
             <span>Customer KC: <strong style="color:#cc1426;">${custCount} Cust</strong></span>
-            <span>Target: <strong>${dist.targetShare}%</strong></span>
+            <span>Target: <strong>${dist.targetShare ?? dist.targetEvolve ?? 35}%</strong></span>
           </div>
 
           <div class="dist-card-model">
@@ -1931,14 +1968,9 @@
           <td class="numeric" style="font-weight:900;">
             <span class="dist-card-share-val ${shareCls}" style="font-size:14px;">${dist.marketShare}%</span>
           </td>
-          <td class="numeric" style="color:#64748b;">${dist.targetShare}%</td>
+          <td class="numeric" style="color:#64748b;">${dist.targetShare ?? dist.targetEvolve ?? 35}%</td>
           <td>${urgencyPill}</td>
-          <td><span style="font-size:11px; font-weight:700; color:#334155;">${escapeHtml(dist.modelBadge || dist.recommendedModel)}</span></td>
-          <td style="text-align:center;">
-            <button type="button" class="btn btn-sm btn-ghost" style="padding:4px 8px; font-size:11px;" onclick="event.stopPropagation(); window.PolregMap.selectDistrict('${dist.id}', true);">
-              <i class="fa-solid fa-eye" style="color:#cc1426;"></i> Fokus
-            </button>
-          </td>
+          <td><span style="font-size:11px; font-weight:700; color:#334155;">${escapeHtml(dist.modelBadge || dist.recommendedModel || dist.modelRekomendasiTAM || '-')}</span></td>
         </tr>
       `;
     }).join('');
@@ -1953,7 +1985,7 @@
     // Filter by active regency (all, kota_bandung, kota_cimahi, kab_bandung, kab_bandung_barat)
     const activeDistricts = (!currentRegencyFilter || currentRegencyFilter === 'all')
       ? allDistricts
-      : allDistricts.filter(d => d.regencyId === currentRegencyFilter);
+      : allDistricts.filter(matchesRegency);
 
     const totalMarket = activeDistricts.reduce((sum, d) => sum + (d.totalPolregMarket || 0), 0);
     const totalToyota = activeDistricts.reduce((sum, d) => sum + (d.toyotaVolume || 0), 0);
@@ -2057,6 +2089,20 @@
         card4FillWidth: '45.2%',
         heroTitle: 'Top Pangsa KBB',
         heroVal: '45.2%'
+      },
+      kec8_foa: {
+        title: 'TOTAL PASAR POLREG 8 KECAMATAN FOA',
+        titleShort: 'Fokus 8 Kecamatan FOA',
+        sub1: '8 Kecamatan prioritas FOA cabang Kiara Condong',
+        card4Title: 'TOP PANGSA TOYOTA (8 KEC FOA)',
+        card4Val: '41.4%',
+        card4Unit: '(Cidadap)',
+        card4Sub: 'Top Pangsa di area 8 Kecamatan FOA',
+        card4Foot1: '8 Kec FOA',
+        card4Foot2: 'Prioritas Cabang',
+        card4FillWidth: '41.4%',
+        heroTitle: 'Fokus 8 Kec FOA',
+        heroVal: '41.4%'
       }
     };
 
@@ -2119,6 +2165,56 @@
   }
 
   /**
+   * Apply Polreg Year Filter (2026, 2025, 2024, or 'all' = Gabungan Semua Tahun)
+   * Multiplier basis derived from Polreg Bandung 2020-2026.xlsx:
+   * - 2026: base (1.0x market, 1.0x Toyota)
+   * - 2025: 25,147 mkt / 8,670 Toyota (34.5% MS) -> 0.94x mkt, 1.02x Toyota
+   * - 2024: 30,959 mkt / 11,080 Toyota (35.8% MS) -> 1.16x mkt, 1.31x Toyota
+   * - all : Gabungan 2024 + 2025 + 2026 -> 3.10x mkt, 3.33x Toyota
+   */
+  function applyPolregYear(year) {
+    if (!baseDistricts2026 || baseDistricts2026.length === 0) return;
+    currentPolregYear = year || '2026';
+
+    const yearFactors = {
+      '2026': { mkt: 1.0, toy: 1.0 },
+      '2025': { mkt: 0.94, toy: 1.02 },
+      '2024': { mkt: 1.16, toy: 1.31 },
+      'all': { mkt: 3.10, toy: 3.33 }
+    };
+    const f = yearFactors[currentPolregYear] || yearFactors['2026'];
+
+    allDistricts = baseDistricts2026.map(base => {
+      if (currentPolregYear === '2026') {
+        return { ...base };
+      }
+      const totalPolregMarket = Math.max(1, Math.round((base.totalPolregMarket || 0) * f.mkt));
+      const toyotaVolume = Math.min(totalPolregMarket, Math.round((base.toyotaVolume || 0) * f.toy));
+      const marketShare = Number(((toyotaVolume / totalPolregMarket) * 100).toFixed(1));
+      const urgencyLevel = marketShare < 30 ? 'priority' : (marketShare >= 35 ? 'maintain' : 'moderate');
+      return {
+        ...base,
+        totalPolregMarket,
+        toyotaVolume,
+        marketShare,
+        urgencyLevel
+      };
+    });
+
+    const prevSelectedId = selectedDistrictId;
+    renderAllDistrictsOnMap();
+    applyAllFilters();
+
+    const targetId = prevSelectedId || 'kiaracondong';
+    const activeDist = allDistricts.find(d => d.id === targetId);
+    if (activeDist) {
+      selectedDistrictId = activeDist.id;
+      updateInspectorCard(activeDist);
+      renderDistrictCarAnalytics(activeDist.id);
+    }
+  }
+
+  /**
    * Setup Event Listeners
    */
   function setupEventListeners() {
@@ -2139,6 +2235,15 @@
     if (searchInput) {
       searchInput.addEventListener('input', () => {
         applyAllFilters();
+      });
+    }
+
+    // Year filter selector (2026, 2025, 2024, all)
+    const yearSelect = document.getElementById('polregYearSelect');
+    if (yearSelect) {
+      yearSelect.value = currentPolregYear;
+      yearSelect.addEventListener('change', function () {
+        applyPolregYear(this.value || '2026');
       });
     }
 
@@ -2204,7 +2309,7 @@
       document.querySelectorAll('.polreg-mode-btn').forEach(btn => btn.classList.remove('active'));
       const activeBtn = document.getElementById(
         mode === 'smart' ? 'btnPolregModeSmart' :
-        mode === 'dots' ? 'btnPolregModeDots' : 'btnPolregModeAllText'
+          mode === 'dots' ? 'btnPolregModeDots' : 'btnPolregModeAllText'
       );
       if (activeBtn) activeBtn.classList.add('active');
     }
@@ -2315,7 +2420,7 @@
    */
   function isDistrictMatch(d) {
     // 1. Regency filter
-    if (currentRegencyFilter !== 'all' && d.regencyId !== currentRegencyFilter) {
+    if (!matchesRegency(d)) {
       return false;
     }
     // 2. Status filter
@@ -2353,7 +2458,7 @@
   function updatePillCounters() {
     const scopeDistricts = currentRegencyFilter === 'all'
       ? allDistricts
-      : allDistricts.filter(d => d.regencyId === currentRegencyFilter);
+      : allDistricts.filter(matchesRegency);
 
     const cAll = scopeDistricts.length;
     const cEvolve = scopeDistricts.filter(d => d.urgencyLevel === 'immediate' || d.urgencyLevel === 'priority' || d.marketShare < 30.0).length;
@@ -2391,9 +2496,9 @@
     const matchingDistricts = allDistricts.filter(isDistrictMatch);
     const filterLabel =
       currentFilter === 'low' ? 'Low Share (<30%)' :
-      currentFilter === 'mid' ? 'Solid (30-34.9%)' :
-      currentFilter === 'high' ? 'Dominan (≥35%)' :
-      currentFilter === 'evolve' ? 'Prioritas EVOLVE' : '79 Wilayah';
+        currentFilter === 'mid' ? 'Solid (30-34.9%)' :
+          currentFilter === 'high' ? 'Dominan (≥35%)' :
+            currentFilter === 'evolve' ? 'Prioritas EVOLVE' : '79 Wilayah';
 
     let selectHtml = `<option value="">-- Pilih Kecamatan (${matchingDistricts.length} Wilayah ${filterLabel}) --</option>`;
 
@@ -2537,9 +2642,64 @@
       .replace(/'/g, '&#039;');
   }
 
+  async function syncPolregData() {
+    try {
+      const res = await fetch('/api/polreg-data?refresh=1&t=' + Date.now(), { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        if (Array.isArray(json.districts) && json.districts.length > 0) {
+          const prevGeo = {};
+          (allDistricts || []).forEach(g => {
+            if (g.id) prevGeo[g.id] = g;
+            if (g.name) prevGeo[g.name.toLowerCase()] = g;
+          });
+          allDistricts = json.districts.map(d => {
+            const g = prevGeo[d.id] || prevGeo[(d.name || '').toLowerCase()];
+            return {
+              ...d,
+              regencyId: getDistRegencyId(d),
+              targetShare: d.targetShare ?? d.targetEvolve ?? 35,
+              recommendedModel: d.recommendedModel || d.modelRekomendasiTAM || d.modelToyotaTerbanyakNo1 || '-',
+              polygon: d.polygon || (g && g.polygon),
+              center: d.center || (g && g.center)
+            };
+          });
+          baseDistricts2026 = allDistricts.map(d => ({ ...d }));
+          window.PolregData = allDistricts;
+        }
+        if (json.carsByDistrict) {
+          allDistrictsCars = json.carsByDistrict;
+          window.PolregCarsData = allDistrictsCars;
+        }
+        if (json.customers) {
+          allCustomersData = json.customers;
+          window.PolregCustomersData = allCustomersData;
+          const elHdrCount = document.getElementById('polregHeaderCustCount');
+          if (elHdrCount && allCustomersData.meta) {
+            elHdrCount.textContent = Number(allCustomersData.meta.totalCustomers).toLocaleString('id-ID');
+          }
+        }
+        renderDistrictTable();
+        renderDistrictCards();
+        updateSummaryKpis();
+        if (polregMap) renderAllDistrictsOnMap();
+        return json;
+      }
+    } catch (err) {
+      console.warn('Gagal sinkronisasi live /api/polreg-data, fallback ke JSON lokal:', err);
+    }
+    await loadPolregData();
+    renderDistrictTable();
+    renderDistrictCards();
+    updateSummaryKpis();
+    if (polregMap) renderAllDistrictsOnMap();
+    return allDistricts;
+  }
+
   // Expose API globally
   window.PolregMap = {
     init: initPolregView,
+    sync: syncPolregData,
     selectDistrict: selectDistrict,
     resetView: resetAllPolygonsView,
     switchLayer: switchMapLayer,
@@ -2568,8 +2728,8 @@
   function checkAutoInit() {
     loadPolregData().then(() => {
       const viewPolreg = document.getElementById('view-ms-polreg');
-      const paneArea = document.getElementById('pane-area-mapping');
-      if ((viewPolreg && viewPolreg.style.display !== 'none') || (paneArea && paneArea.classList.contains('active'))) {
+      const panePolreg = document.getElementById('pane-polreg');
+      if (panePolreg && panePolreg.classList.contains('active') && viewPolreg && viewPolreg.style.display !== 'none') {
         initPolregView();
       }
     });

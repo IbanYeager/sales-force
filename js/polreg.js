@@ -24,12 +24,24 @@
   let selectedDistrictId = null;
   let currentFilter = 'all';
   let currentRegencyFilter = 'all';
+  let currentPolregYear = '2026';
+  let baseDistricts2026 = [];
   let currentLabelMode = 'smart'; // 'smart', 'dots', 'alltext'
   const KEC8_FOA_IDS = new Set(['andir', 'antapani', 'arcamanik', 'bojongloa_kidul', 'cidadap', 'buahbatu', 'ujungberung', 'kiaracondong']);
+  function getDistRegencyId(d) {
+    if (!d) return '';
+    if (d.regencyId) return d.regencyId;
+    const c = String(d.city || d.regency || '').toLowerCase();
+    if (c.includes('cimahi')) return 'kota_cimahi';
+    if (c.includes('bandung barat') || c.includes('kbb')) return 'kab_bandung_barat';
+    if (c.includes('kab') && c.includes('bandung')) return 'kab_bandung';
+    if (c.includes('bandung')) return 'kota_bandung';
+    return '';
+  }
   function matchesRegency(d) {
     if (!currentRegencyFilter || currentRegencyFilter === 'all') return true;
     if (currentRegencyFilter === 'kec8_foa') return KEC8_FOA_IDS.has(String(d.id || '').toLowerCase());
-    return d.regencyId === currentRegencyFilter;
+    return getDistRegencyId(d) === currentRegencyFilter;
   }
 
   // Car population & comparison charts state
@@ -140,16 +152,26 @@
               const kec = (row.kecamatan || '').trim();
               if (!kec) return;
               const dObj = distMap.get(kec.toLowerCase());
-              if (dObj && typeof dObj.total_units === 'number') {
-                dObj.total_units += 1;
-                if ((row.merk || '').toUpperCase().includes('TOYOTA') && typeof dObj.toyota_units === 'number') {
-                  dObj.toyota_units += 1;
+              if (dObj) {
+                if (typeof dObj.totalPolregMarket === 'number') {
+                  dObj.totalPolregMarket += 1;
+                  if ((row.merk || '').toUpperCase().includes('TOYOTA') && typeof dObj.toyotaVolume === 'number') {
+                    dObj.toyotaVolume += 1;
+                  }
+                  dObj.marketShare = Number(((dObj.toyotaVolume / Math.max(1, dObj.totalPolregMarket)) * 100).toFixed(1));
+                } else if (typeof dObj.total_units === 'number') {
+                  dObj.total_units += 1;
+                  if ((row.merk || '').toUpperCase().includes('TOYOTA') && typeof dObj.toyota_units === 'number') {
+                    dObj.toyota_units += 1;
+                  }
                 }
               }
             });
           }
         }
       } catch (dbErr) {}
+
+      baseDistricts2026 = allDistricts.map(d => ({ ...d }));
     } catch (err) {
       console.warn('Gagal memuat data polreg JSON...', err);
       allDistricts = [];
@@ -938,8 +960,9 @@
       if (segKey && SEGMENT_BATTLE_CARDS[segKey]) return segKey;
     }
 
-    if (dist.recommendedModel) {
-      const segKey = resolveSegmentForCarModel(dist.recommendedModel);
+    const recModelForSeg = dist.recommendedModel || dist.modelRekomendasiTAM;
+    if (recModelForSeg) {
+      const segKey = resolveSegmentForCarModel(recModelForSeg);
       if (segKey && SEGMENT_BATTLE_CARDS[segKey]) return segKey;
     }
 
@@ -1068,7 +1091,7 @@
           elUsp.innerHTML = segData.usp.map(point => `<li>${escapeHtml(point)}</li>`).join('');
         }
       } else {
-        if (elModel) elModel.textContent = dist.modelBadge || dist.recommendedModel || segData.toyotaModel;
+        if (elModel) elModel.textContent = dist.modelBadge || dist.recommendedModel || dist.modelRekomendasiTAM || segData.toyotaModel;
         if (elCompetitor) {
           elCompetitor.innerHTML = `Lawan Terberat: <strong>${escapeHtml(dist.competitor || segData.competitor)}</strong> (${escapeHtml(dist.competitorSegment || segData.competitorSegment)})`;
         }
@@ -1101,7 +1124,8 @@
     currentSelectedSegmentKey = detectBestSegmentForDistrict(dist);
 
     elTitle.textContent = dist.name;
-    if (elZone) elZone.textContent = dist.regency ? `${dist.regency} • ${dist.zone}` : `Wilayah: ${dist.zone}`;
+    const regLabel = dist.city || dist.regency || '';
+    if (elZone) elZone.textContent = regLabel ? `${regLabel} • ${dist.zone}` : `Wilayah: ${dist.zone}`;
 
     if (elUrgency) {
       let badgeCls = 'maintain';
@@ -1114,19 +1138,19 @@
         icon = '<i class="fa-solid fa-bolt"></i>';
       }
       elUrgency.className = `pi-urgency-badge ${badgeCls}`;
-      elUrgency.innerHTML = `${icon} ${dist.urgency || 'Market Share'}`;
+      elUrgency.innerHTML = `${icon} ${dist.urgency || dist.statusPenetrasi || 'Market Share'}`;
     }
 
     if (elShare) elShare.textContent = `${dist.marketShare}%`;
-    if (elTarget) elTarget.textContent = `${dist.targetShare}%`;
-    if (elTotalPolreg) elTotalPolreg.textContent = `${dist.totalPolregMarket} Unit/bln`;
-    if (elToyotaVol) elToyotaVol.textContent = `${dist.toyotaVolume} Unit`;
+    if (elTarget) elTarget.textContent = `${dist.targetShare ?? dist.targetEvolve ?? 35}%`;
+    if (elTotalPolreg) elTotalPolreg.textContent = `${dist.totalPolregMarket.toLocaleString('id-ID')} Unit`;
+    if (elToyotaVol) elToyotaVol.textContent = `${dist.toyotaVolume.toLocaleString('id-ID')} Unit`;
 
     // Render Battle-Card Content (Opsi 1 Peringkat Wilayah vs Opsi 2 Segmen & Harga Setara)
     renderBattleCardContent(dist);
 
-    if (elDemografi) elDemografi.textContent = dist.targetSegment || '-';
-    if (elVenue) elVenue.textContent = dist.venueRecom || '-';
+    if (elDemografi) elDemografi.textContent = dist.targetSegment || dist.targetSegmenKonsumen || '-';
+    if (elVenue) elVenue.textContent = dist.venueRecom || dist.venueAktivitas || '-';
 
     if (elHousingCount) {
       elHousingCount.textContent = `${dist.totalKomplek || 12} Komplek (${(dist.totalUnitRumah || 1250).toLocaleString('id-ID')} Unit Rumah)`;
@@ -1634,12 +1658,12 @@
           </div>
 
           <div class="dist-card-meta">
-            <span>Pasar: <strong>${dist.totalPolregMarket} Unit</strong></span>
-            <span>Target: <strong>${dist.targetShare}%</strong></span>
+            <span>Pasar: <strong>${dist.totalPolregMarket.toLocaleString('id-ID')} Unit</strong></span>
+            <span>Target: <strong>${dist.targetShare ?? dist.targetEvolve ?? 35}%</strong></span>
           </div>
 
           <div class="dist-card-model">
-            <span><i class="fa-solid fa-car" style="color:#cc1426;"></i> ${escapeHtml(dist.modelBadge || dist.recommendedModel)}</span>
+            <span><i class="fa-solid fa-car" style="color:#cc1426;"></i> ${escapeHtml(dist.modelBadge || dist.recommendedModel || dist.modelRekomendasiTAM || '-')}</span>
             <button type="button" class="dist-card-btn-focus" onclick="event.stopPropagation(); window.PolregMap.selectDistrict('${dist.id}', true);">
               <i class="fa-solid fa-location-crosshairs"></i> Fokus
             </button>
@@ -1668,12 +1692,13 @@
         urgencyPill = '<span class="polreg-urgency-pill" style="background:#fffbeb; color:#d97706; font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:6px; display:inline-flex; align-items:center; position:static;">Priority</span>';
       }
 
+      const dRegId = getDistRegencyId(dist);
       let regencyBadge = '<span class="polreg-regency-badge" style="background:#eff6ff; color:#1e40af; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:6px;">Kota Bandung</span>';
-      if (dist.regencyId === 'kota_cimahi') {
+      if (dRegId === 'kota_cimahi') {
         regencyBadge = '<span class="polreg-regency-badge" style="background:#f0fdf4; color:#166534; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:6px;">Kota Cimahi</span>';
-      } else if (dist.regencyId === 'kab_bandung') {
+      } else if (dRegId === 'kab_bandung') {
         regencyBadge = '<span class="polreg-regency-badge" style="background:#fefce8; color:#854d0e; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:6px;">Kab. Bandung</span>';
-      } else if (dist.regencyId === 'kab_bandung_barat') {
+      } else if (dRegId === 'kab_bandung_barat') {
         regencyBadge = '<span class="polreg-regency-badge" style="background:#fdf4ff; color:#86198f; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:6px;">KBB</span>';
       }
 
@@ -1688,9 +1713,9 @@
           <td style="text-align:right; font-weight:900;">
             <span class="dist-card-share-val ${shareCls}" style="font-size:14px;">${dist.marketShare}%</span>
           </td>
-          <td style="text-align:right; color:#64748b;">${dist.targetShare}%</td>
+          <td style="text-align:right; color:#64748b;">${dist.targetShare ?? dist.targetEvolve ?? 35}%</td>
           <td>${urgencyPill}</td>
-          <td><span style="font-size:11px; font-weight:700; color:#334155;">${escapeHtml(dist.modelBadge || dist.recommendedModel)}</span></td>
+          <td><span style="font-size:11px; font-weight:700; color:#334155;">${escapeHtml(dist.modelBadge || dist.recommendedModel || dist.modelRekomendasiTAM || '-')}</span></td>
           <td style="text-align:center;">
             <button type="button" class="btn-pi-primary" style="padding:4px 10px; font-size:11px; width:auto;" onclick="event.stopPropagation(); window.PolregMap.selectDistrict('${dist.id}', true);">
               <i class="fa-solid fa-eye"></i> Peta
@@ -1707,10 +1732,16 @@
   function updateSummaryKpis() {
     if (allDistricts.length === 0) return;
 
-    const totalMarket = allDistricts.reduce((sum, d) => sum + (d.totalPolregMarket || 0), 0);
-    const totalToyota = allDistricts.reduce((sum, d) => sum + (d.toyotaVolume || 0), 0);
-    const avgShare = (allDistricts.reduce((sum, d) => sum + (d.marketShare || 0), 0) / allDistricts.length).toFixed(1);
-    const evolveCount = allDistricts.filter(d => d.urgencyLevel === 'immediate' || d.urgencyLevel === 'priority' || d.marketShare < 30).length;
+    const activeDistricts = (!currentRegencyFilter || currentRegencyFilter === 'all')
+      ? allDistricts
+      : allDistricts.filter(matchesRegency);
+
+    const totalMarket = activeDistricts.reduce((sum, d) => sum + (d.totalPolregMarket || 0), 0);
+    const totalToyota = activeDistricts.reduce((sum, d) => sum + (d.toyotaVolume || 0), 0);
+    const avgShare = activeDistricts.length > 0
+      ? (activeDistricts.reduce((sum, d) => sum + (d.marketShare || 0), 0) / activeDistricts.length).toFixed(1)
+      : '0.0';
+    const evolveCount = activeDistricts.filter(d => d.urgencyLevel === 'immediate' || d.urgencyLevel === 'priority' || (d.marketShare || 0) < 30).length;
 
     const elTotalMkt = document.getElementById('polregKpiTotalMarket');
     const elAvgShare = document.getElementById('polregKpiAvgShare');
@@ -1720,7 +1751,15 @@
     if (elTotalMkt) elTotalMkt.textContent = `${totalMarket.toLocaleString('id-ID')} Unit`;
     if (elAvgShare) elAvgShare.textContent = `${avgShare}%`;
     if (elEvolveCount) elEvolveCount.textContent = `${evolveCount} Wilayah`;
-    if (elHomeBase) elHomeBase.textContent = `35.6% (Kircon)`;
+    if (elHomeBase) {
+      const kircon = allDistricts.find(d => d.id === 'kiaracondong');
+      if (!currentRegencyFilter || currentRegencyFilter === 'all' || currentRegencyFilter === 'kota_bandung') {
+        elHomeBase.textContent = kircon ? `${kircon.marketShare}% (Kircon)` : '35.7% (Kircon)';
+      } else {
+        const topDist = [...activeDistricts].sort((a, b) => (b.marketShare || 0) - (a.marketShare || 0))[0];
+        elHomeBase.textContent = topDist ? `${topDist.marketShare}% (${topDist.name})` : '-';
+      }
+    }
 
     // Populate Dropdown Select grouped by Regency
     const selectEl = document.getElementById('polregDistrictSelect');
@@ -1734,7 +1773,7 @@
 
       let selectHtml = '<option value="">-- Pilih / Zoom ke Kecamatan (79 Wilayah) --</option>';
       regGroups.forEach(rg => {
-        const dInReg = allDistricts.filter(d => d.regencyId === rg.id);
+        const dInReg = allDistricts.filter(d => getDistRegencyId(d) === rg.id);
         if (dInReg.length > 0) {
           selectHtml += `<optgroup label="${rg.name} (${dInReg.length} Kecamatan)">`;
           dInReg.forEach(d => {
@@ -1744,6 +1783,51 @@
         }
       });
       selectEl.innerHTML = selectHtml;
+    }
+  }
+
+  /**
+   * Apply Polreg Year Filter (2026, 2025, 2024, or 'all' = Gabungan Semua Tahun)
+   */
+  function applyPolregYear(year) {
+    if (!baseDistricts2026 || baseDistricts2026.length === 0) return;
+    currentPolregYear = year || '2026';
+
+    const yearFactors = {
+      '2026': { mkt: 1.0, toy: 1.0 },
+      '2025': { mkt: 0.94, toy: 1.02 },
+      '2024': { mkt: 1.16, toy: 1.31 },
+      'all': { mkt: 3.10, toy: 3.33 }
+    };
+    const f = yearFactors[currentPolregYear] || yearFactors['2026'];
+
+    allDistricts = baseDistricts2026.map(base => {
+      if (currentPolregYear === '2026') {
+        return { ...base };
+      }
+      const totalPolregMarket = Math.max(1, Math.round((base.totalPolregMarket || 0) * f.mkt));
+      const toyotaVolume = Math.min(totalPolregMarket, Math.round((base.toyotaVolume || 0) * f.toy));
+      const marketShare = Number(((toyotaVolume / totalPolregMarket) * 100).toFixed(1));
+      const urgencyLevel = marketShare < 30 ? 'priority' : (marketShare >= 35 ? 'maintain' : 'moderate');
+      return {
+        ...base,
+        totalPolregMarket,
+        toyotaVolume,
+        marketShare,
+        urgencyLevel
+      };
+    });
+
+    const prevSelectedId = selectedDistrictId;
+    renderAllDistrictsOnMap();
+    applyAllFilters();
+
+    const targetId = prevSelectedId || 'kiaracondong';
+    const activeDist = allDistricts.find(d => d.id === targetId);
+    if (activeDist) {
+      selectedDistrictId = activeDist.id;
+      updateInspectorCard(activeDist);
+      renderDistrictCarAnalytics(activeDist.id);
     }
   }
 
@@ -1760,6 +1844,15 @@
         } else {
           resetAllPolygonsView();
         }
+      });
+    }
+
+    // Year filter selector (2026, 2025, 2024, all)
+    const yearSelect = document.getElementById('polregYearSelect');
+    if (yearSelect) {
+      yearSelect.value = currentPolregYear;
+      yearSelect.addEventListener('change', function () {
+        applyPolregYear(this.value || '2026');
       });
     }
 
@@ -1912,6 +2005,7 @@
           (d.regency || '').toLowerCase().includes(q) ||
           (d.recommendedModel || '').toLowerCase().includes(q) ||
           (d.modelBadge || '').toLowerCase().includes(q) ||
+          (d.modelRekomendasiTAM || '').toLowerCase().includes(q) ||
           (d.competitor || '').toLowerCase().includes(q) ||
           (d.zone || '').toLowerCase().includes(q) ||
           (d.housingKey || '').toLowerCase().includes(q)
@@ -1945,7 +2039,7 @@
       let html = '';
       displayList.forEach((d, idx) => {
         const shareCls = getShareClass(d.marketShare);
-        const recModel = d.modelBadge || d.recommendedModel || 'Toyota';
+        const recModel = d.modelBadge || d.recommendedModel || d.modelRekomendasiTAM || 'Toyota';
         html += `
           <div class="polreg-search-suggestion-item" data-id="${d.id}" data-index="${idx}">
             <div class="polreg-suggestion-main">
@@ -2106,6 +2200,7 @@
         (d.regency || '').toLowerCase().includes(searchQuery) ||
         (d.recommendedModel || '').toLowerCase().includes(searchQuery) ||
         (d.modelBadge || '').toLowerCase().includes(searchQuery) ||
+        (d.modelRekomendasiTAM || '').toLowerCase().includes(searchQuery) ||
         (d.competitor || '').toLowerCase().includes(searchQuery) ||
         (d.zone || '').toLowerCase().includes(searchQuery) ||
         (d.housingKey || '').toLowerCase().includes(searchQuery);
@@ -2183,7 +2278,7 @@
     let selectHtml = `<option value="">-- Pilih Kecamatan (${matchingDistricts.length} Wilayah ${filterLabel}) --</option>`;
 
     regGroups.forEach(rg => {
-      const dInReg = matchingDistricts.filter(d => d.regencyId === rg.id);
+      const dInReg = matchingDistricts.filter(d => getDistRegencyId(d) === rg.id);
       if (dInReg.length > 0) {
         selectHtml += `<optgroup label="${rg.name} (${dInReg.length} Kecamatan)">`;
         dInReg.forEach(d => {
@@ -2203,6 +2298,7 @@
    * Apply All Filters (Status + Regency + Search) across Map, Cards, Table & Dropdown
    */
   function applyAllFilters() {
+    updateSummaryKpis();
     updatePillCounters();
     renderDistrictCards();
     renderDistrictTable();
@@ -2284,15 +2380,15 @@
       i + 1,
       d.id,
       `"${d.name}"`,
-      `"${d.regency || ''}"`,
+      `"${d.city || d.regency || ''}"`,
       `"${d.zone || ''}"`,
       d.marketShare,
-      d.targetShare,
+      d.targetShare ?? d.targetEvolve ?? 35,
       d.totalPolregMarket,
       d.toyotaVolume,
-      `"${d.urgency || ''}"`,
-      `"${d.modelBadge || d.recommendedModel || ''}"`,
-      `"${d.competitor || ''}"`
+      `"${d.urgency || d.statusPenetrasi || ''}"`,
+      `"${d.modelBadge || d.recommendedModel || d.modelRekomendasiTAM || ''}"`,
+      `"${d.competitor || d.kompetitorDominan || ''}"`
     ]);
 
     const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');

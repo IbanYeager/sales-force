@@ -585,9 +585,10 @@ const SalesSuperpowers = {
           </span>
         </div>
         <div style="font-size:11px; color:#94a3b8; font-weight:600; margin-bottom:6px;">
-          ${escapeHtml(targetDist.regency || 'Kota Bandung')}${targetDist.zone ? ' • ' + escapeHtml(targetDist.zone) : ''}
+          ${escapeHtml(targetDist.city || targetDist.regency || 'Kota Bandung')}${targetDist.zone ? ' • ' + escapeHtml(targetDist.zone) : ''}
         </div>
         <div style="height:1px; background:rgba(255, 255, 255, 0.15); margin:6px 0;"></div>
+        ${typeof targetDist.marketShare === 'number' ? `<div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:#cbd5e1; margin-bottom:3px;"><span>Market Share Toyota:</span><b style="color:#f87171; font-size:12px;">${targetDist.marketShare}% (${(targetDist.toyotaVolume || 0).toLocaleString('id-ID')}/${(targetDist.totalPolregMarket || 0).toLocaleString('id-ID')})</b></div>` : ''}
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:#cbd5e1;">
           <span>Database Customer:</span>
           <b style="color:#ffffff; font-size:12px;">${custCount.toLocaleString('id-ID')} Customer</b>

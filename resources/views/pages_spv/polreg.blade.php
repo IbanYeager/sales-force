@@ -127,7 +127,7 @@
           <div class="polreg-kpi-card accent-red">
             <div class="polreg-kpi-info">
               <span class="lbl">Total Pasar Polreg</span>
-              <div class="val" id="polregKpiTotalMarket">17.119 Unit</div>
+              <div class="val" id="polregKpiTotalMarket">56.531 Unit</div>
               <span class="sub">79 Kecamatan Bandung Raya</span>
             </div>
             <div class="polreg-kpi-icon red">
@@ -149,7 +149,7 @@
           <div class="polreg-kpi-card accent-gold">
             <div class="polreg-kpi-info">
               <span class="lbl">Prioritas EVOLVE (Potensi 🔥)</span>
-              <div class="val" id="polregKpiEvolveCount">35 Wilayah</div>
+              <div class="val" id="polregKpiEvolveCount">26 Wilayah</div>
               <span class="sub">Pangsa Rendah &amp; Peluang Prospek</span>
             </div>
             <div class="polreg-kpi-icon gold">
@@ -160,7 +160,7 @@
           <div class="polreg-kpi-card accent-green">
             <div class="polreg-kpi-info">
               <span class="lbl">Home Base Dealer KC</span>
-              <div class="val" id="polregKpiHomeBaseShare">35.6%</div>
+              <div class="val" id="polregKpiHomeBaseShare">35.7% (Kircon)</div>
               <span class="sub">Kiaracondong &amp; Sekitarnya</span>
             </div>
             <div class="polreg-kpi-icon green">
@@ -196,6 +196,12 @@
           <div class="polreg-control-row">
             <!-- Selector & Search Group -->
             <div class="polreg-select-group">
+              <select id="polregYearSelect" class="polreg-select" style="min-width: 165px; font-weight: 700;">
+                <option value="2026" selected>Tahun 2026</option>
+                <option value="2025">Tahun 2025</option>
+                <option value="2024">Tahun 2024</option>
+                <option value="all">Gabungan Semua Tahun</option>
+              </select>
               <select id="polregDistrictSelect" class="polreg-select">
                 <option value="">-- Pilih / Zoom ke Kecamatan (79 Wilayah) --</option>
               </select>
