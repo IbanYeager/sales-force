@@ -42,7 +42,7 @@ function get_sales_list($spv = '') {
     // Try fetching from SFT sales_accounts if MySQL is active
     if ($is_mysql && $conn) {
         try {
-            $where = "1=1";
+            $where = "(is_active = 1 OR is_active IS NULL)";
             if (!empty($spv) && strtolower($spv) !== 'semua' && strtolower($spv) !== 'all' && strtolower($spv) !== 'master') {
                 $spvClean = str_replace('Pak ', '', $conn->real_escape_string($spv));
                 $where .= " AND (nama_spv = '" . $conn->real_escape_string($spv) . "' OR nama_spv LIKE '%$spvClean%')";
@@ -103,6 +103,7 @@ function get_spv_list() {
         $spvName = trim((string)($s['spv'] ?? ''));
         if ($spvName === '' || strtolower($spvName) === 'umum') continue;
         $norm = normalize_spv_name($spvName);
+        if (stripos($norm, 'riva') !== false) continue;
         if (!isset($spvMap[$norm])) {
             $spvMap[$norm] = [
                 'name' => $norm,
@@ -116,8 +117,7 @@ function get_spv_list() {
     if (empty($spvMap)) {
         $spvMap = [
             'Pak Ryan' => ['name' => 'Pak Ryan', 'sales_count' => 0, 'sales_ids' => []],
-            'Pak Alvin' => ['name' => 'Pak Alvin', 'sales_count' => 0, 'sales_ids' => []],
-            'Pak Riva' => ['name' => 'Pak Riva', 'sales_count' => 0, 'sales_ids' => []]
+            'Pak Alvin' => ['name' => 'Pak Alvin', 'sales_count' => 0, 'sales_ids' => []]
         ];
     }
     return array_values($spvMap);
