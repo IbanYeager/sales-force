@@ -1802,7 +1802,7 @@ body.modal-open {
 body.modal-open .desktop-content,
 body.modal-open .desktop-shell,
 body.modal-open .mobile-app {
-    touch-action: none !important;
+    touch-action: pan-y !important;
 }
 
 /* ═══════════════════════════════════════════════════════════════
