@@ -253,11 +253,11 @@ const SalesSuperpowers = {
       .radar-zone-chip:hover { background: #eff6ff; color: #2563eb; border-color: #93c5fd; }
       .radar-zone-chip.active { background: #d7123a !important; color: #ffffff !important; border-color: #d7123a !important; box-shadow: 0 2px 6px rgba(215, 18, 58, 0.25); }
       .radar-filter-panel { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(15,23,42,0.03); }
-      .radar-select-dropdown { padding: 8px 12px; border-radius: 9px; border: 1.5px solid #cbd5e1; font-size: 12px; font-weight: 700; color: #0f172a; outline: none; background: #ffffff; cursor: pointer; transition: all 0.18s ease; }
+      .radar-select-dropdown { padding: 7px 10px; border-radius: 9px; border: 1.5px solid #cbd5e1; font-size: 12px !important; font-weight: 700; color: #0f172a; outline: none; background: #ffffff; cursor: pointer; transition: all 0.18s ease; }
       .radar-select-dropdown:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
       .btn-reset-filters { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; background: #fff1f2; color: #d7123a; border: 1.5px solid #fecaca; font-size: 11.5px; font-weight: 800; cursor: pointer; transition: all 0.18s ease; white-space: nowrap; font-family: inherit; }
       .btn-reset-filters:hover { background: #fee2e2; border-color: #f87171; transform: translateY(-1px); }
-      .radar-map-outer { border-radius: 16px; overflow: hidden; border: 1px solid #cbd5e1; position: relative; height: 490px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05); }
+      .radar-map-outer { border-radius: 16px; overflow: hidden; border: 1px solid #cbd5e1; position: relative; height: 560px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05); }
       #radarLeafletMapContainer { cursor: default; }
       .radar-sales-beacon-icon { background: transparent !important; border: none !important; }
       .radar-sales-beacon-wrap { position: relative; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -296,7 +296,9 @@ const SalesSuperpowers = {
         .radar-quick-landmarks { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch !important; padding-bottom: 6px !important; margin-bottom: 10px !important; scrollbar-width: none !important; }
         .radar-quick-landmarks::-webkit-scrollbar { display: none !important; }
         .radar-landmark-chip { flex-shrink: 0 !important; white-space: nowrap !important; font-size: 10.5px !important; padding: 4px 8px !important; }
-        .radar-map-outer { height: 380px !important; border-radius: 14px !important; }
+        .radar-map-outer { height: 62vh !important; min-height: 450px !important; border-radius: 14px !important; }
+        .radar-map-legend-overlay { bottom: 8px !important; left: 8px !important; right: 8px !important; padding: 5px 8px !important; gap: 6px 10px !important; font-size: 9.5px !important; flex-wrap: wrap !important; border-radius: 8px !important; }
+        .radar-legend-hint-desktop { display: none !important; }
         .radar-leads-grid { grid-template-columns: 1fr !important; }
       }
       .radar-beacon-aura { position: absolute; width: 100%; height: 100%; border-radius: 50%; background: rgba(215, 18, 58, 0.35); animation: beacon-expand 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
@@ -1825,7 +1827,7 @@ const SalesSuperpowers = {
       <span class="radar-legend-item"><span class="radar-legend-dot" style="background:#8b5cf6;"></span> Tertarik</span>
       <span class="radar-legend-item"><span class="radar-legend-dot" style="background:#10b981;"></span> Selesai</span>
       <span class="radar-legend-item"><span class="radar-legend-dot" style="background:#64748b;"></span> Tidak Tertarik</span>
-      <span class="radar-legend-item" style="color:#64748b; font-size:10px; margin-left:2px;"><i class="fa-solid fa-circle-nodes" style="color:#2563eb;"></i> Klik angka cluster untuk perbesar</span>
+      <span class="radar-legend-item radar-legend-hint-desktop" style="color:#64748b; font-size:10px; margin-left:2px;"><i class="fa-solid fa-circle-nodes" style="color:#2563eb;"></i> Klik angka cluster untuk perbesar</span>
     `;
     mapEl.appendChild(legendEl);
 

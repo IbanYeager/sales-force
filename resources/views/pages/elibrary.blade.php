@@ -96,18 +96,6 @@
 
     </div>
 
-    <!-- ═══ FLOATING BOTTOM NAVIGATION (MOBILE) ═══ -->
-    <nav class="bottom-nav">
-      <a href="/index.html" class="nav-item"><i class="fa-solid fa-house"></i><span class="nav-text">Home</span></a>
-      <a href="/pages/pricelist.html" class="nav-item"><i class="fa-solid fa-clipboard-list"></i><span class="nav-text">Harga</span></a>
-      <a href="/pages/input.html" class="nav-item center-btn">
-        <div class="center-btn-inner">
-          <i class="fa-solid fa-camera"></i>
-        </div>
-      </a>
-      <a href="/pages/inventory.html" class="nav-item"><i class="fa-solid fa-warehouse"></i><span class="nav-text">Live</span></a>
-      <a href="/pages/profil.html" class="nav-item"><i class="fa-solid fa-user"></i><span class="nav-text">Profil</span></a>
-    </nav>
   </div>
 
   <style>

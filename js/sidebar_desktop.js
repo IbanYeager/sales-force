@@ -967,13 +967,16 @@
                 }
                 @media (max-width: 768px) {
                     .sft-scroll-top-btn {
-                        bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important;
-                        right: 16px !important;
-                        width: 44px !important;
-                        height: 44px !important;
-                        font-size: 16px !important;
+                        bottom: max(20px, calc(16px + env(safe-area-inset-bottom, 0px))) !important;
+                        right: 14px !important;
+                        width: 40px !important;
+                        height: 40px !important;
+                        font-size: 15px !important;
                         border-radius: 12px !important;
-                        z-index: 9989 !important;
+                        z-index: 889 !important;
+                    }
+                    body:has(.bottom-nav) .sft-scroll-top-btn {
+                        bottom: max(92px, calc(86px + env(safe-area-inset-bottom, 0px))) !important;
                     }
                     .sft-scroll-top-tooltip {
                         display: none !important;
