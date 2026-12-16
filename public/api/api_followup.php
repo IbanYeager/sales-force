@@ -90,9 +90,8 @@ function normalize_spv_name($spv) {
     $lower = strtolower($raw);
     if (in_array($lower, ['all', 'semua', 'master', 'kacab'], true)) return '';
     $clean = trim(preg_replace('/^(spv|supervisor|pak|bpk|bapak)\s+/i', '', $lower));
-    if (strpos($clean, 'ryan') !== false) return 'Pak Ryan';
+    if (strpos($clean, 'ryan') !== false || strpos($clean, 'riva') !== false) return 'Pak Ryan';
     if (strpos($clean, 'alvin') !== false) return 'Pak Alvin';
-    if (strpos($clean, 'riva') !== false) return 'Pak Riva';
     return stripos($raw, 'pak ') === 0 ? ucwords($raw) : ('Pak ' . ucwords($clean ?: $raw));
 }
 
@@ -1707,10 +1706,9 @@ if ($action === 'stats') {
         $isDoTmp = strtoupper(trim((string)($c['do_unit'] ?? 'FALSE'))) === 'TRUE' || $hasAllDoTmp || stripos($remTmp, 'DO') !== false;
         if ($isDoTmp) $doCount++;
 
-        $cSpv = normalize_spv_name($c['assigned_spv'] ?? '');
-        if ($cSpv === '' && $sid > 0 && isset($salesToSpvRef[$sid])) {
-            $cSpv = $salesToSpvRef[$sid];
-        }
+        $cSpv = ($sid > 0 && isset($salesToSpvRef[$sid]))
+            ? $salesToSpvRef[$sid]
+            : normalize_spv_name($c['assigned_spv'] ?? '');
         if ($cSpv === '' && $sid <= 0) {
             $unassignedSpv++;
         }
