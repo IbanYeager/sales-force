@@ -131,6 +131,11 @@
           <p class="loading-state"><i class="fa-solid fa-spinner fa-spin"></i> Memuat data hierarki...</p>
         </div>
       </div>
+
+      <!-- Monitoring Target & Aktual DO per SPV (Per Bulan, Per 4 Bulan, & Setahun) -->
+      <div class="kcb-card" id="kacabSpvDoSummaryCard" style="margin-top:18px;">
+        <p class="loading-state"><i class="fa-solid fa-spinner fa-spin"></i> Memuat rekap Target &amp; Aktual DO per SPV...</p>
+      </div>
     </main>
   </div>
 
@@ -188,7 +193,7 @@
 
   <script src="../custom_alert.js"></script>
   <script src="../js/kacab_global.js?v=20261216_v4"></script>
-  <script src="../js/kacab_monitoring.js?v=20261216_v4"></script>
+  <script src="../js/kacab_monitoring.js?v=20261216_spv_do_summary"></script>
 
   <script src="../js/pwa-app.js?v=20261021_v20"></script>
 </body>

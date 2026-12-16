@@ -126,6 +126,7 @@
         if (result.status === 'success') {
           boardPeriode.textContent = `Periode ${result.periode}`;
           boardBody.innerHTML = '';
+          renderSpvDoSummary(result.spv_summary, spvParam);
           renderPodiumCards(result.data || []);
 
           if (result.data.length > 0) {
@@ -400,6 +401,91 @@
 
     function closeModal() {
       document.getElementById('detailModal').classList.remove('show');
+    }
+
+    function renderSpvDoSummary(spvSummary, spvParam) {
+      const container = document.getElementById('spvDoSummaryCard');
+      if (!container || !spvSummary) return;
+
+      const spvLower = String(spvParam || '').toLowerCase();
+      let bucket = spvSummary.total_cabang;
+      if (spvLower.includes('ryan') || spvLower.includes('feryanto')) {
+        bucket = (spvSummary.teams && spvSummary.teams['Pak Ryan']) || bucket;
+      } else if (spvLower.includes('alvin')) {
+        bucket = (spvSummary.teams && spvSummary.teams['Pak Alvin']) || bucket;
+      }
+      if (!bucket) return;
+
+      const badgeStyle = (gap, pct) => {
+        const bg = pct >= 100 ? '#dcfce7' : (pct >= 80 ? '#fef3c7' : '#fee2e2');
+        const clr = pct >= 100 ? '#15803d' : (pct >= 80 ? '#b45309' : '#dc2626');
+        const gTxt = (gap >= 0 ? '+' : '') + gap;
+        return `<span style="background:${bg}; color:${clr}; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800;">${pct}% (${gTxt})</span>`;
+      };
+
+      const cards = [
+        { title: 'Target & Aktual DO Setahun (2026)', obj: bucket.annual, accent: '#f59e0b', bg: '#fffbeb', bd: '#fde68a' },
+        { title: 'Periode 1 (Jan - Apr)', obj: bucket.quads.p1, accent: '#2563eb', bg: '#eff6ff', bd: '#bfdbfe' },
+        { title: 'Periode 2 (Mei - Ags)', obj: bucket.quads.p2, accent: '#059669', bg: '#f0fdf4', bd: '#bbf7d0' },
+        { title: 'Periode 3 (Sep - Des)', obj: bucket.quads.p3, accent: '#7c3aed', bg: '#f5f3ff', bd: '#ddd6fe' }
+      ];
+
+      const monthHeaders = (bucket.monthly || []).map(m =>
+        `<th style="text-align:center; padding:7px 6px; font-size:11px; color:#475569; border-bottom:1px solid #e2e8f0;">${m.label}</th>`
+      ).join('');
+
+      const monthCells = (bucket.monthly || []).map(m => {
+        const gapClr = m.gap_do >= 0 ? '#15803d' : '#dc2626';
+        return `<td style="text-align:center; padding:7px 6px; border-bottom:1px solid #f1f5f9; white-space:nowrap;">
+          <div style="font-size:12px; font-weight:800; color:#0f172a;">${m.actual_do} <span style="color:#94a3b8; font-weight:600;">/ ${m.target_do}</span></div>
+          <div style="font-size:10px; font-weight:700; color:${gapClr};">${m.pct_do}% (${m.gap_do >= 0 ? '+' : ''}${m.gap_do})</div>
+        </td>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:16px 18px; box-shadow:0 2px 8px rgba(15,23,42,0.04);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0; font-size:14px; font-weight:800; color:#0f172a;">
+                <i class="fa-solid fa-chart-column" style="color:#eb0a1e; margin-right:6px;"></i>Rekap Target &amp; Aktual DO &mdash; ${bucket.spv_name} (${bucket.sales_count} Sales Aktif)
+              </h3>
+              <p style="margin:2px 0 0; font-size:11.5px; color:#64748b;">Sinkron langsung dari Spreadsheet Target Sales (Per Bulan, Per 4 Bulan, &amp; Setahun 2026)</p>
+            </div>
+            <div style="font-size:11.5px; font-weight:700; color:#1e293b; background:#f8fafc; border:1px solid #e2e8f0; padding:5px 10px; border-radius:8px;">
+              Desember Harian: <strong style="color:#2563eb;">${bucket.dec_daily.actual_spk}/${bucket.dec_daily.target_spk} SPK</strong> &middot; <strong style="color:#059669;">${bucket.dec_daily.actual_do}/${bucket.dec_daily.target_do} DO</strong>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-bottom:14px;">
+            ${cards.map(c => `
+              <div style="background:${c.bg}; border:1px solid ${c.bd}; border-left:4px solid ${c.accent}; border-radius:10px; padding:11px 13px;">
+                <div style="font-size:11px; font-weight:700; color:#475569; margin-bottom:4px;">${c.title}</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <div style="font-size:17px; font-weight:900; color:#0f172a;">${c.obj.actual_do} <span style="font-size:12px; font-weight:600; color:#64748b;">/ ${c.obj.target_do} DO</span></div>
+                  ${badgeStyle(c.obj.gap_do, c.obj.pct_do)}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse; font-size:12px;">
+              <thead>
+                <tr style="background:#f8fafc;">
+                  <th style="text-align:left; padding:7px 8px; font-size:11px; color:#475569; border-bottom:1px solid #e2e8f0;">Bulan</th>
+                  ${monthHeaders}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="padding:7px 8px; font-weight:800; color:#0f172a; border-bottom:1px solid #f1f5f9; white-space:nowrap;">Aktual / Target DO</td>
+                  ${monthCells}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
     }
 
     function filterSalesMonitoring() {

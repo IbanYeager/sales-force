@@ -128,16 +128,18 @@
           </div>
         </div>
 
+        <!-- ================= REKAP TARGET & AKTUAL DO TIM SPV (PER BULAN, PER 4 BULAN, SETAHUN) ================= -->
+        <div id="spvDoSummaryCard" style="margin-bottom:18px;"></div>
+
         <!-- Baris Filter & Pencarian -->
         <div class="toolbar">
           <div class="select-box">
             <i class="fa-solid fa-crown" style="color: #f59e0b;"></i>
             <span class="lbl">Tim:</span>
             <select id="selectFilterSpvTarget" onchange="loadMonitoringBoard()" style="font-weight:700;">
-              <option value="Semua">Semua Tim (Master - 59 Sales)</option>
-              <option value="Pak Ryan">Tim Pak Ryan (25 Sales)</option>
-              <option value="Pak Alvin">Tim Pak Alvin (20 Sales)</option>
-              <option value="Pak Riva">Tim Pak Riva (14 Sales)</option>
+              <option value="Semua">Semua Tim (Cabang - 29 Sales)</option>
+              <option value="Pak Ryan">Tim Pak Ryan</option>
+              <option value="Pak Alvin">Tim Pak Alvin</option>
             </select>
           </div>
           <div class="search-box">
@@ -302,7 +304,7 @@
   </div>
 
   <script src="../custom_alert.js"></script>
-  <script src="../js/spv_target.js?v=20260822_teamfixed"></script>
+  <script src="../js/spv_target.js?v=20261216_spv_do_summary"></script>
 
   <script src="../js/pwa-app.js?v=20261021_v20"></script>
   <script src="../js/spv_global.js?v=20261209_v4"></script>

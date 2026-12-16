@@ -16,6 +16,7 @@ async function loadHierarchy() {
     }
 
     applyHierFilters();
+    loadKacabSpvDoSummary();
 
     // Auto-buka group jika datang dari dashboard dengan ?spv=Nama
     const params = new URLSearchParams(location.search);
@@ -342,6 +343,134 @@ document.addEventListener('keydown', (e) => {
 document.getElementById('salesDrillModal')?.addEventListener('click', (e) => {
   if (e.target.id === 'salesDrillModal') closeSalesDrill();
 });
+
+async function loadKacabSpvDoSummary() {
+  const container = document.getElementById('kacabSpvDoSummaryCard');
+  if (!container) return;
+  try {
+    const res = await fetch('../api/api_target_all.php?bulan=12');
+    const json = await res.json();
+    if (json && json.status === 'success' && json.spv_summary) {
+      renderKacabSpvDoSummary(json.spv_summary);
+    } else {
+      container.innerHTML = '<p style="color:#dc2626; font-size:12px; margin:0;">Gagal memuat rekap Target &amp; Aktual DO per SPV.</p>';
+    }
+  } catch (e) {
+    console.error('Error loading Kacab SPV DO summary:', e);
+    container.innerHTML = '<p style="color:#dc2626; font-size:12px; margin:0;">Koneksi error saat memuat rekap DO SPV.</p>';
+  }
+}
+
+function renderKacabSpvDoSummary(spvSummary) {
+  const container = document.getElementById('kacabSpvDoSummaryCard');
+  if (!container || !spvSummary) return;
+
+  const rows = [
+    spvSummary.teams && spvSummary.teams['Pak Ryan'],
+    spvSummary.teams && spvSummary.teams['Pak Alvin'],
+    spvSummary.total_cabang
+  ].filter(Boolean);
+
+  const fmtCell = (obj, isTotal = false) => {
+    const gap = obj.gap_do || 0;
+    const pct = obj.pct_do || 0;
+    const bg = pct >= 100 ? '#dcfce7' : (pct >= 80 ? '#fef3c7' : '#fee2e2');
+    const clr = pct >= 100 ? '#15803d' : (pct >= 80 ? '#b45309' : '#dc2626');
+    const gTxt = (gap >= 0 ? '+' : '') + gap;
+    return `
+      <td style="text-align:center; padding:9px 8px; ${isTotal ? 'background:#eff6ff;' : ''} white-space:nowrap;">
+        <div style="font-size:13px; font-weight:800; color:#0f172a;">${obj.actual_do} <span style="color:#64748b; font-weight:600; font-size:11.5px;">/ ${obj.target_do}</span></div>
+        <div style="margin-top:2px;"><span style="background:${bg}; color:${clr}; padding:1px 7px; border-radius:999px; font-size:10px; font-weight:800;">${pct}% (${gTxt})</span></div>
+      </td>
+    `;
+  };
+
+  const quadRowsHtml = rows.map((r, idx) => {
+    const isTotal = idx === rows.length - 1;
+    const trStyle = isTotal ? 'background:#f8fafc; font-weight:800; border-top:2px solid #cbd5e1;' : 'border-bottom:1px solid #f1f5f9;';
+    return `
+      <tr style="${trStyle}">
+        <td style="padding:10px 12px; font-weight:800; color:#0f172a; white-space:nowrap;">${escapeHtml(r.spv_name)}</td>
+        <td style="text-align:center; padding:10px 8px; font-weight:700; color:#475569;">${r.sales_count} Sales</td>
+        <td style="text-align:center; padding:10px 8px; white-space:nowrap;">
+          <div style="font-size:12px; font-weight:800; color:#2563eb;">${r.dec_daily.actual_spk}/${r.dec_daily.target_spk} SPK</div>
+          <div style="font-size:11.5px; font-weight:800; color:#059669;">${r.dec_daily.actual_do}/${r.dec_daily.target_do} DO</div>
+        </td>
+        ${fmtCell(r.quads.p1)}
+        ${fmtCell(r.quads.p2)}
+        ${fmtCell(r.quads.p3)}
+        ${fmtCell(r.annual, true)}
+      </tr>
+    `;
+  }).join('');
+
+  const monthThs = (rows[0]?.monthly || []).map(m =>
+    `<th style="text-align:center; padding:7px 6px; font-size:11px; color:#475569; border-bottom:1px solid #e2e8f0;">${m.label}</th>`
+  ).join('');
+
+  const monthRowsHtml = rows.map((r, idx) => {
+    const isTotal = idx === rows.length - 1;
+    const trStyle = isTotal ? 'background:#f8fafc; font-weight:800; border-top:2px solid #cbd5e1;' : 'border-bottom:1px solid #f1f5f9;';
+    const mCells = (r.monthly || []).map(m => {
+      const gapClr = m.gap_do >= 0 ? '#15803d' : '#dc2626';
+      return `<td style="text-align:center; padding:7px 6px; white-space:nowrap;">
+        <div style="font-size:11.5px; font-weight:800; color:#0f172a;">${m.actual_do}<span style="color:#94a3b8; font-weight:600;">/${m.target_do}</span></div>
+        <div style="font-size:9.5px; font-weight:700; color:${gapClr};">${m.pct_do}%</div>
+      </td>`;
+    }).join('');
+    return `
+      <tr style="${trStyle}">
+        <td style="padding:8px 10px; font-weight:800; color:#0f172a; white-space:nowrap;">${escapeHtml(r.spv_name)}</td>
+        ${mCells}
+        <td style="text-align:center; padding:8px 8px; background:#eff6ff; font-weight:800; color:#1d4ed8; white-space:nowrap;">${r.annual.actual_do}/${r.annual.target_do} (${r.annual.pct_do}%)</td>
+      </tr>
+    `;
+  }).join('');
+
+  container.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+      <div>
+        <h3 style="margin:0; font-size:15px; font-weight:800; color:#0f172a;">
+          <i class="fa-solid fa-bullseye" style="color:#eb0a1e; margin-right:6px;"></i>Monitoring Target &amp; Aktual DO per SPV (2026)
+        </h3>
+        <p style="margin:2px 0 0; font-size:12px; color:#64748b;">Evaluasi Target vs Aktual DO per Tim SPV (Desember Harian, Per 4 Bulan, Setahun, &amp; Rincian Bulanan)</p>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto; margin-bottom:16px;">
+      <table style="width:100%; border-collapse:collapse; font-size:12px;">
+        <thead>
+          <tr style="background:#f8fafc; border-bottom:2px solid #e2e8f0;">
+            <th style="text-align:left; padding:9px 12px; color:#475569;">Tim SPV</th>
+            <th style="text-align:center; padding:9px 8px; color:#475569;">Sales</th>
+            <th style="text-align:center; padding:9px 8px; color:#475569;">Desember (Harian)</th>
+            <th style="text-align:center; padding:9px 8px; color:#475569;">Periode 1 (Jan&ndash;Apr)</th>
+            <th style="text-align:center; padding:9px 8px; color:#475569;">Periode 2 (Mei&ndash;Ags)</th>
+            <th style="text-align:center; padding:9px 8px; color:#475569;">Periode 3 (Sep&ndash;Des)</th>
+            <th style="text-align:center; padding:9px 8px; background:#eff6ff; color:#1d4ed8; font-weight:800;">Setahun (2026)</th>
+          </tr>
+        </thead>
+        <tbody>${quadRowsHtml}</tbody>
+      </table>
+    </div>
+
+    <div style="font-size:12.5px; font-weight:800; color:#1e293b; margin-bottom:8px;">
+      <i class="fa-solid fa-calendar-days" style="color:#2563eb; margin-right:6px;"></i>Rincian Target &amp; Aktual DO Bulanan per SPV (Jan &ndash; Des 2026)
+    </div>
+    <div style="overflow-x:auto;">
+      <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+        <thead>
+          <tr style="background:#f8fafc;">
+            <th style="text-align:left; padding:7px 10px; font-size:11px; color:#475569; border-bottom:1px solid #e2e8f0;">Tim SPV</th>
+            ${monthThs}
+            <th style="text-align:center; padding:7px 8px; font-size:11px; background:#eff6ff; color:#1d4ed8; border-bottom:1px solid #e2e8f0;">Setahun</th>
+          </tr>
+        </thead>
+        <tbody>${monthRowsHtml}</tbody>
+      </table>
+    </div>
+  `;
+}
 
 document.addEventListener('DOMContentLoaded', () => {
   guardKacab();

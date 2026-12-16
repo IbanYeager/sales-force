@@ -371,10 +371,112 @@ if ($method === 'GET') {
         }
     }
 
+    // Build SPV & Cabang DO Summary (Per Bulan, Per 4 Bulan, & Setahun) from Target Sales + Controlling Harian Dec
+    $monthShortLabels = [1=>'Jan',2=>'Feb',3=>'Mar',4=>'Apr',5=>'Mei',6=>'Jun',7=>'Jul',8=>'Ags',9=>'Sep',10=>'Okt',11=>'Nov',12=>'Des'];
+    $initBucket = function($label) use ($monthShortLabels) {
+        $monthly = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $monthly[$m] = ['bulan' => $m, 'label' => $monthShortLabels[$m], 'target_do' => 0, 'actual_do' => 0, 'gap_do' => 0, 'pct_do' => 0];
+        }
+        return [
+            'spv_name' => $label,
+            'sales_count' => 0,
+            'monthly' => $monthly,
+            'quads' => [
+                'p1' => ['label' => 'Periode 1 (Jan-Apr)', 'target_do' => 0, 'actual_do' => 0, 'gap_do' => 0, 'pct_do' => 0],
+                'p2' => ['label' => 'Periode 2 (Mei-Ags)', 'target_do' => 0, 'actual_do' => 0, 'gap_do' => 0, 'pct_do' => 0],
+                'p3' => ['label' => 'Periode 3 (Sep-Des)', 'target_do' => 0, 'actual_do' => 0, 'gap_do' => 0, 'pct_do' => 0]
+            ],
+            'annual' => ['label' => 'Setahun (2026)', 'target_do' => 0, 'actual_do' => 0, 'gap_do' => 0, 'pct_do' => 0],
+            'dec_daily' => ['target_spk' => 0, 'actual_spk' => 0, 'gap_spk' => 0, 'target_do' => 0, 'actual_do' => 0, 'gap_do' => 0]
+        ];
+    };
+
+    $spvTeamsSummary = [
+        'Pak Ryan' => $initBucket('Pak Ryan'),
+        'Pak Alvin' => $initBucket('Pak Alvin')
+    ];
+    $cabangSummary = $initBucket('Total Cabang');
+
+    if ($sheetData && !empty($sheetData['roster'])) {
+        foreach ($sheetData['roster'] as $sr) {
+            if (!empty($sr['is_resigned'])) continue;
+            $tSpv = ($sr['spv'] === 'Pak Alvin') ? 'Pak Alvin' : 'Pak Ryan';
+            $spvTeamsSummary[$tSpv]['sales_count']++;
+            $cabangSummary['sales_count']++;
+
+            $sMonths = $sr['months'] ?? [];
+            for ($m = 1; $m <= 12; $m++) {
+                $mt = isset($sMonths[$m]['target']) && $sMonths[$m]['target'] !== null ? intval($sMonths[$m]['target']) : 0;
+                $ma = intval($sMonths[$m]['actual'] ?? 0);
+                $spvTeamsSummary[$tSpv]['monthly'][$m]['target_do'] += $mt;
+                $spvTeamsSummary[$tSpv]['monthly'][$m]['actual_do'] += $ma;
+                $cabangSummary['monthly'][$m]['target_do'] += $mt;
+                $cabangSummary['monthly'][$m]['actual_do'] += $ma;
+            }
+
+            $yrT = intval($sr['target_do_year'] ?? 0);
+            $yrA = intval($sr['real_do_year'] ?? 0);
+            $spvTeamsSummary[$tSpv]['annual']['target_do'] += $yrT;
+            $spvTeamsSummary[$tSpv]['annual']['actual_do'] += $yrA;
+            $cabangSummary['annual']['target_do'] += $yrT;
+            $cabangSummary['annual']['actual_do'] += $yrA;
+
+            $nk = $sr['norm'] ?? '';
+            if ($nk === 'shovia') $nk = 'shoviasyafany';
+            if ($decDailyData && isset($decDailyData['by_norm'][$nk])) {
+                $dd = $decDailyData['by_norm'][$nk];
+                $spvTeamsSummary[$tSpv]['dec_daily']['target_spk'] += intval($dd['tgt_spk']);
+                $spvTeamsSummary[$tSpv]['dec_daily']['actual_spk'] += intval($dd['akt_spk']);
+                $spvTeamsSummary[$tSpv]['dec_daily']['target_do'] += intval($dd['tgt_do']);
+                $spvTeamsSummary[$tSpv]['dec_daily']['actual_do'] += intval($dd['akt_do']);
+                $cabangSummary['dec_daily']['target_spk'] += intval($dd['tgt_spk']);
+                $cabangSummary['dec_daily']['actual_spk'] += intval($dd['akt_spk']);
+                $cabangSummary['dec_daily']['target_do'] += intval($dd['tgt_do']);
+                $cabangSummary['dec_daily']['actual_do'] += intval($dd['akt_do']);
+            }
+        }
+    }
+
+    $finalizeBucket = function(&$b) {
+        for ($m = 1; $m <= 12; $m++) {
+            $t = $b['monthly'][$m]['target_do'];
+            $a = $b['monthly'][$m]['actual_do'];
+            $b['monthly'][$m]['gap_do'] = $a - $t;
+            $b['monthly'][$m]['pct_do'] = $t > 0 ? round(($a / $t) * 100) : 0;
+            $qKey = ($m <= 4) ? 'p1' : (($m <= 8) ? 'p2' : 'p3');
+            $b['quads'][$qKey]['target_do'] += $t;
+            $b['quads'][$qKey]['actual_do'] += $a;
+        }
+        foreach (['p1', 'p2', 'p3'] as $qk) {
+            $qt = $b['quads'][$qk]['target_do'];
+            $qa = $b['quads'][$qk]['actual_do'];
+            $b['quads'][$qk]['gap_do'] = $qa - $qt;
+            $b['quads'][$qk]['pct_do'] = $qt > 0 ? round(($qa / $qt) * 100) : 0;
+        }
+        $at = $b['annual']['target_do'];
+        $aa = $b['annual']['actual_do'];
+        $b['annual']['gap_do'] = $aa - $at;
+        $b['annual']['pct_do'] = $at > 0 ? round(($aa / $at) * 100) : 0;
+        $b['dec_daily']['gap_spk'] = $b['dec_daily']['actual_spk'] - $b['dec_daily']['target_spk'];
+        $b['dec_daily']['gap_do'] = $b['dec_daily']['actual_do'] - $b['dec_daily']['target_do'];
+        $b['monthly'] = array_values($b['monthly']);
+    };
+
+    foreach ($spvTeamsSummary as $k => &$tb) {
+        $finalizeBucket($tb);
+    }
+    unset($tb);
+    $finalizeBucket($cabangSummary);
+
     echo json_encode([
         "status" => "success",
         "periode" => $periode_str,
         "evaluasi_do_label" => "Per Evaluasi (4 Bulan)",
+        "spv_summary" => [
+            "teams" => $spvTeamsSummary,
+            "total_cabang" => $cabangSummary
+        ],
         "data" => $data
     ]);
     if ($conn) { $conn->close(); }
