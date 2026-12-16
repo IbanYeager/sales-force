@@ -1004,3 +1004,61 @@ syncDynamicSalesCount();
 document.addEventListener('DOMContentLoaded', syncDynamicSalesCount);
 window.addEventListener('pageshow', syncDynamicSalesCount);
 
+
+// =========================================================================
+// UNIVERSAL "HUBUNGI DEVELOPER / LAPOR KENDALA" BUTTON
+// =========================================================================
+(function initSupportContactWidget() {
+    if (window.__sftSupportInit) return;
+    window.__sftSupportInit = true;
+
+    async function openSupportContact() {
+        let waNum = '';
+        try {
+            const res = await fetch('/api/api_support_contact.php?t=' + Date.now(), { cache: 'no-store' });
+            const json = await res.json();
+            if (json && json.whatsapp) waNum = String(json.whatsapp).replace(/[^0-9]/g, '');
+        } catch (e) {}
+
+        if (!waNum) {
+            const input = prompt('Nomor WhatsApp Developer belum disetel.\nMasukkan nomor WhatsApp Developer (contoh: 081234567890):');
+            if (!input || !input.trim()) return;
+            waNum = input.replace(/[^0-9]/g, '');
+            if (waNum.startsWith('0')) waNum = '62' + waNum.slice(1);
+            else if (waNum.startsWith('8')) waNum = '628' + waNum.slice(1);
+            try {
+                await fetch('/api/api_support_contact.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ whatsapp: waNum })
+                });
+            } catch (e) {}
+        }
+
+        const userName = localStorage.getItem('namaSales') || localStorage.getItem('spvName') || localStorage.getItem('kacabName') || 'Kacab';
+        const msg = `Halo, saya *${userName}* mengalami kendala / butuh bantuan di Sales Force:\n• Halaman: ${window.location.href}\n• Keterangan: `;
+        window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    }
+    window.openSftSupportContact = openSupportContact;
+
+    function mountSupportButton() {
+        if (document.getElementById('sftSupportBtn')) return;
+        const btn = document.createElement('button');
+        btn.id = 'sftSupportBtn';
+        btn.type = 'button';
+        btn.title = 'Lapor Kendala / Hubungi Developer via WhatsApp';
+        btn.innerHTML = '<i class="fa-brands fa-whatsapp"></i> <span>Lapor Kendala</span>';
+        btn.style.cssText = 'position:fixed;bottom:18px;left:18px;z-index:888;display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:linear-gradient(135deg,#16a34a 0%,#15803d 100%);color:#ffffff;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(22,163,74,0.35)';
+        if (window.innerWidth <= 768) {
+            btn.style.bottom = '18px';
+            btn.style.left = '12px';
+            btn.style.padding = '8px 12px';
+            btn.style.fontSize = '11.5px';
+        }
+        btn.addEventListener('click', openSupportContact);
+        document.body.appendChild(btn);
+    }
+
+    if (document.body) mountSupportButton();
+    else document.addEventListener('DOMContentLoaded', mountSupportButton);
+})();
