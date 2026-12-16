@@ -531,7 +531,7 @@
       const wList = document.getElementById('wilayahDropdownList');
       if (wInp && wList) {
         wInp.addEventListener('focus', () => {
-          wInp.select();
+          wInp.value = '';
           renderWilayahDropdown('');
           wList.style.display = 'block';
         });
@@ -542,8 +542,8 @@
         wInp.addEventListener('blur', () => {
           setTimeout(() => {
             wList.style.display = 'none';
-            if (wInp.value.trim() === '') wInp.value = activeWilayah;
-          }, 160);
+            wInp.value = activeWilayah;
+          }, 180);
         });
       }
       if (wBtn && wList && wInp) {

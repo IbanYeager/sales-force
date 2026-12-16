@@ -24,7 +24,7 @@
     <div class="container" style="margin-top: 0;">
 
       <!-- Banner -->
-      <div class="otr-banner">
+      <div class="otr-banner" style="overflow: visible !important; position: relative; z-index: 50;">
         <div class="otr-banner-row" style="gap: 12px; flex-wrap: wrap;">
           <div style="flex: 1; min-width: 180px;">
             <h3 id="otrBannerTitle">OTR Jawa Barat</h3>
@@ -39,7 +39,7 @@
                   <i class="fa-solid fa-chevron-down"></i>
                 </button>
                 <div id="wilayahDropdownList"
-                  style="display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: 240px; overflow-y: auto; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25); z-index: 1200; padding: 4px;"></div>
+                  style="display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: 260px; overflow-y: auto; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.32); z-index: 2500; padding: 5px;"></div>
               </div>
             </div>
           </div>
