@@ -171,6 +171,47 @@
         </div>
       </div>
 
+      <!-- ================= CARD DO TAHUNAN (TARGET SALES SHEET) ================= -->
+      <div class="card target-card"
+        style="padding:18px; margin-bottom:18px; border-left: 4px solid #f59e0b;">
+        <div class="target-header"
+          style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:800; color:#b45309; font-size:13px;"><i
+              class="fa-solid fa-award" style="margin-right:6px;"></i>Total DO Tahunan (Target Sales 2026)</span>
+          <span class="target-period" style="font-size:11px; color:var(--text-muted);">Januari - Desember 2026</span>
+        </div>
+
+        <div class="target-body" style="display:flex; align-items:center; gap:16px;">
+          <div class="progress-circle" id="circleProgressDoTahunan" style="box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.15);">
+            <span id="detailPersentaseDoTahunan">0%</span>
+          </div>
+          <div class="target-text">
+            <h3 style="margin-bottom:4px; font-size:18px; font-weight:800;"><span id="detailRealisasiDoTahunan">0</span> <span
+                class="target-total" style="font-size:13px; font-weight:600; color:var(--text-muted);">/ <span
+                  id="detailTargetDoTahunan">0</span> Unit</span></h3>
+            <p id="detailSisaPesanDoTahunan" style="font-size:11px; margin:0; color:var(--text-muted);">Memuat data tahunan...
+            </p>
+          </div>
+        </div>
+
+        <div style="margin-top:12px; border-top:1px solid var(--border-color); padding-top:10px;">
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Total DO Terkumpul (2026)</span>
+              <span style="font-size:12px; color:#b45309; font-weight:800;" id="txtRealisasiDoTahunan">0 unit</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Target DO Setahun</span>
+              <span style="font-size:12px; color:var(--text-dark); font-weight:800;" id="txtTargetDoTahunan">0 unit</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Sisa Target Setahun</span>
+              <span style="font-size:12px; color:var(--primary-red); font-weight:800;" id="txtSisaDoTahunan">0 unit</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- ================= CARD PROGRESS BULANAN ================= -->
       <div class="card" style="padding:0;">
         <div style="padding:14px 18px;border-bottom:1px solid var(--border-color);">
@@ -255,7 +296,7 @@
 
 
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <script src="../js/target.js?v=20261209_spkdo"></script>
+  <script src="../js/target.js?v=20261216_sync_sheets"></script>
   <script>
     if (typeof loadTargetPageData === 'function') {
       loadTargetPageData();

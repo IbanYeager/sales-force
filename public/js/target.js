@@ -157,16 +157,40 @@ function closeInputModal() {
         }
       }
 
-      // Render Data Bulanan
+      // DO Tahunan (Januari - Desember 2026 dari Sheet Target Sales)
+      const pctDoThn = data.persentase_do_tahunan || 0;
+      const pctDoThnCapped = Math.min(pctDoThn, 100);
+      document.getElementById('detailPersentaseDoTahunan') && (document.getElementById('detailPersentaseDoTahunan').textContent = pctDoThn + '%');
+      document.getElementById('detailRealisasiDoTahunan') && (document.getElementById('detailRealisasiDoTahunan').textContent = data.realisasi_do_tahunan || 0);
+      document.getElementById('detailTargetDoTahunan') && (document.getElementById('detailTargetDoTahunan').textContent = data.target_do_tahunan || 0);
+      document.getElementById('detailSisaPesanDoTahunan') && (document.getElementById('detailSisaPesanDoTahunan').textContent =
+        (data.sisa_do_tahunan || 0) === 0 && (data.target_do_tahunan || 0) > 0
+          ? 'Target DO tahunan sudah tercapai!'
+          : `Sisa ${data.sisa_do_tahunan ?? 0} Unit lagi untuk target setahun`);
+      document.getElementById('txtRealisasiDoTahunan') && (document.getElementById('txtRealisasiDoTahunan').textContent = (data.realisasi_do_tahunan || 0) + ' unit');
+      document.getElementById('txtTargetDoTahunan') && (document.getElementById('txtTargetDoTahunan').textContent = (data.target_do_tahunan || 0) + ' unit');
+      document.getElementById('txtSisaDoTahunan') && (document.getElementById('txtSisaDoTahunan').textContent = (data.sisa_do_tahunan ?? 0) + ' unit');
+
+      const circleDoThn = document.getElementById('circleProgressDoTahunan');
+      if (circleDoThn) {
+        if (pctDoThn === 0) {
+          circleDoThn.style.background = '#f1f5f9';
+          circleDoThn.style.boxShadow = '0 0 0 4px #e2e8f0, inset 0 0 10px rgba(0, 0, 0, 0.04)';
+        } else {
+          circleDoThn.style.boxShadow = '0 0 0 4px rgba(245, 158, 11, 0.15), inset 0 0 10px rgba(0, 0, 0, 0.04)';
+          circleDoThn.style.background = `conic-gradient(#f59e0b ${pctDoThnCapped}%, #f1f5f9 0)`;
+        }
+      }
+
+      // Render Data Bulanan (Siklus 4 Bulan aktif)
       const container = document.getElementById('mingguanContainer');
       if (container) {
         container.innerHTML = '';
-        const monthsList = data.bulanan || [
-          { nama_bulan: 'Mei 2026', periode_bulan: 5, realisasi_spk: 6, target_spk: 7, realisasi_do: 4, target_do: 5 },
-          { nama_bulan: 'Juni 2026', periode_bulan: 6, realisasi_spk: 7, target_spk: 7, realisasi_do: 5, target_do: 5 },
-          { nama_bulan: 'Juli 2026', periode_bulan: 7, realisasi_spk: 5, target_spk: 7, realisasi_do: 4, target_do: 5 },
-          { nama_bulan: 'Agustus 2026', periode_bulan: 8, realisasi_spk: 0, target_spk: 7, realisasi_do: 0, target_do: 5 }
-        ];
+        const allMonths = data.bulanan || [];
+        const cycleNums = Array.isArray(data.evaluasi_cycle) && data.evaluasi_cycle.length ? data.evaluasi_cycle : [9, 10, 11, 12];
+        const monthsList = allMonths.length
+          ? allMonths.filter(m => cycleNums.includes(parseInt(m.periode_bulan, 10)))
+          : [];
 
         const currentMonth = new Date().getMonth() + 1;
         monthsList.forEach(bulan => {

@@ -14,6 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 @include_once __DIR__ . '/koneksi.php';
+@include_once __DIR__ . '/sheet_target_sales_helper.php';
 
 // Pastikan tabel target_do_bulanan ada jika koneksi DB tersedia
 if ($conn && !$conn->connect_error) {
@@ -131,23 +132,26 @@ if ($method === 'GET') {
 
     $tingkatan = 'Executive';
     $created_at = '2026-01-01';
+    $sales_nama_lengkap = '';
 
     if ($conn && !$conn->connect_error) {
         if ($id_sales <= 0 || !is_numeric($id_raw)) {
             $u_esc = $conn->real_escape_string($id_raw);
-            $q_find = $conn->query("SELECT id, tingkatan, created_at FROM sales_accounts WHERE username = '$u_esc' OR nama_lengkap LIKE '%$u_esc%' LIMIT 1");
+            $q_find = $conn->query("SELECT id, nama_lengkap, tingkatan, created_at FROM sales_accounts WHERE username = '$u_esc' OR nama_lengkap LIKE '%$u_esc%' LIMIT 1");
             if ($q_find && $q_find->num_rows > 0) {
                 $r_find = $q_find->fetch_assoc();
                 $id_sales = intval($r_find['id']);
+                $sales_nama_lengkap = $r_find['nama_lengkap'] ?? '';
                 $tingkatan = $r_find['tingkatan'] ?? 'Executive';
                 $created_at = $r_find['created_at'] ?? '2026-01-01';
             } else {
                 $id_sales = 1;
             }
         } else {
-            $q_sales_info = $conn->query("SELECT tingkatan, created_at FROM sales_accounts WHERE id = $id_sales");
+            $q_sales_info = $conn->query("SELECT nama_lengkap, tingkatan, created_at FROM sales_accounts WHERE id = $id_sales");
             if ($q_sales_info && $q_sales_info->num_rows > 0) {
                 $r_info = $q_sales_info->fetch_assoc();
+                $sales_nama_lengkap = $r_info['nama_lengkap'] ?? '';
                 $tingkatan = $r_info['tingkatan'] ?? 'Executive';
                 $created_at = $r_info['created_at'] ?? '2026-01-01';
             }
@@ -305,6 +309,61 @@ if ($method === 'GET') {
         }
     }
 
+    $target_do_tahunan = 0;
+    $realisasi_do_tahunan = 0;
+    $rating_bulan_ini = '';
+    $review_bulan_ini = '';
+    $forceSync = isset($_GET['sync']) && $_GET['sync'] === '1';
+
+    if (isset($_GET['id_sales']) && $sales_nama_lengkap !== '' && function_exists('normSalesKey')) {
+        $nk = normSalesKey($sales_nama_lengkap);
+        if ($nk === 'shovia') $nk = 'shoviasyafany';
+
+        if (function_exists('fetchTargetSalesSheetDataPhp')) {
+            $sheetYearData = fetchTargetSalesSheetDataPhp($forceSync);
+            $sRow = $sheetYearData['by_norm'][$nk] ?? null;
+            if ($sRow && !empty($sRow['months'])) {
+                foreach ($sRow['months'] as $mIdx => $mVal) {
+                    if ($mIdx >= 1 && $mIdx <= 12) {
+                        if ($mVal['target'] !== null) {
+                            $bulanan[$mIdx]['target_do'] = intval($mVal['target']);
+                        }
+                        $bulanan[$mIdx]['realisasi_do'] = intval($mVal['actual']);
+                    }
+                }
+                $target_do_tahunan = intval($sRow['target_do_year'] ?? $sRow['target_do'] ?? 0);
+                $realisasi_do_tahunan = intval($sRow['real_do_year'] ?? $sRow['real_do'] ?? 0);
+            }
+        }
+
+        if ($current_month === 12 && function_exists('fetchDecemberDailySpkDoPhp')) {
+            $decDailyData = fetchDecemberDailySpkDoPhp($forceSync);
+            $dRow = $decDailyData['by_norm'][$nk] ?? null;
+            if ($dRow) {
+                $bulanan[12]['target_spk'] = intval($dRow['tgt_spk']);
+                $bulanan[12]['realisasi_spk'] = intval($dRow['akt_spk']);
+                $bulanan[12]['target_do'] = intval($dRow['tgt_do']);
+                $bulanan[12]['realisasi_do'] = intval($dRow['akt_do']);
+                $rating_bulan_ini = (string)($dRow['rating'] ?? '');
+                $review_bulan_ini = (string)($dRow['review'] ?? '');
+
+                // Update tahunan DO jika Desember di Target Sales masih 0 dan Controlling Harian sudah ada DO
+                $sumMonthsAct = 0;
+                $sumMonthsTgt = 0;
+                for ($mi = 1; $mi <= 12; $mi++) {
+                    $sumMonthsAct += intval($bulanan[$mi]['realisasi_do']);
+                    $sumMonthsTgt += intval($bulanan[$mi]['target_do']);
+                }
+                if ($sumMonthsAct > $realisasi_do_tahunan) {
+                    $realisasi_do_tahunan = $sumMonthsAct;
+                }
+                if ($target_do_tahunan <= 0 && $sumMonthsTgt > 0) {
+                    $target_do_tahunan = $sumMonthsTgt;
+                }
+            }
+        }
+    }
+
     $target_spk_total = ($bulanan[$current_month]['target_spk'] > 0) ? $bulanan[$current_month]['target_spk'] : $perm_target_spk;
     $realisasi_spk_total = $bulanan[$current_month]['realisasi_spk'];
     $persentase_spk = ($target_spk_total > 0) ? round(($realisasi_spk_total / $target_spk_total) * 100) : 0;
@@ -324,6 +383,15 @@ if ($method === 'GET') {
     if ($target_do_total <= 0) $target_do_total = $perm_target_do_eval;
     $persentase_do = ($target_do_total > 0) ? round(($realisasi_do_total / $target_do_total) * 100) : 0;
     $sisa_do = max(0, $target_do_total - $realisasi_do_total);
+
+    if ($target_do_tahunan <= 0) {
+        for ($mi = 1; $mi <= 12; $mi++) {
+            $target_do_tahunan += intval($bulanan[$mi]['target_do']);
+            $realisasi_do_tahunan += intval($bulanan[$mi]['realisasi_do']);
+        }
+    }
+    $persentase_do_tahunan = ($target_do_tahunan > 0) ? round(($realisasi_do_tahunan / $target_do_tahunan) * 100) : 0;
+    $sisa_do_tahunan = max(0, $target_do_tahunan - $realisasi_do_tahunan);
 
     $prospek_target = intval($bulanan[$current_month]['prospek_target'] ?? 7);
     $prospek_actual = intval($bulanan[$current_month]['prospek_actual'] ?? 0);
@@ -347,6 +415,13 @@ if ($method === 'GET') {
         "realisasi_do_total" => $realisasi_do_total,
         "target_do_total" => $target_do_total,
         "sisa_do" => $sisa_do,
+        "target_do_tahunan" => $target_do_tahunan,
+        "realisasi_do_tahunan" => $realisasi_do_tahunan,
+        "persentase_do_tahunan" => $persentase_do_tahunan,
+        "sisa_do_tahunan" => $sisa_do_tahunan,
+        "rating_bulan_ini" => $rating_bulan_ini,
+        "review_bulan_ini" => $review_bulan_ini,
+        "evaluasi_cycle" => $active_cycle,
         "prospek_target" => $prospek_target,
         "prospek_actual" => $prospek_actual,
         "hot_prospek_target" => $hot_prospek_target,

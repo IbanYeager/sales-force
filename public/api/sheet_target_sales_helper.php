@@ -115,6 +115,23 @@ if (!function_exists('fetchTargetSalesSheetDataPhp')) {
         $catIdx = $isShifted ? 2 : -1;
         $janTgtIdx = $isShifted ? 3 : 1;
 
+        $isEvalLayout = false;
+        for ($hi = 0; $hi < $startIdx; $hi++) {
+            $pctCount = 0;
+            foreach ($rows[$hi] as $hc) {
+                $hcs = trim((string)$hc);
+                if (preg_match('/^QTR\s*1$/i', $hcs)) {
+                    $isEvalLayout = true;
+                    break 2;
+                }
+                if ($hcs === '%') $pctCount++;
+            }
+            if ($pctCount >= 4) {
+                $isEvalLayout = true;
+                break;
+            }
+        }
+
         $monthLabelsId = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         $roster = [];
         $byNorm = [];
@@ -135,8 +152,11 @@ if (!function_exists('fetchTargetSalesSheetDataPhp')) {
             $months = [];
 
             for ($mi = 0; $mi < 12; $mi++) {
-                $rawT = trim((string)($r[$janTgtIdx + $mi * 2] ?? ''));
-                $rawA = trim((string)($r[$janTgtIdx + 1 + $mi * 2] ?? ''));
+                $offset = $isEvalLayout
+                    ? ($mi * 4 + ($mi >= 8 ? 4 : ($mi >= 4 ? 2 : 0)))
+                    : ($mi * 2);
+                $rawT = trim((string)($r[$janTgtIdx + $offset] ?? ''));
+                $rawA = trim((string)($r[$janTgtIdx + $offset + 1] ?? ''));
                 $tVal = ($rawT === '') ? null : intval(preg_replace('/[^\d-]/', '', $rawT));
                 $aVal = ($rawA === '') ? 0 : intval(preg_replace('/[^\d-]/', '', $rawA));
                 if ($tVal !== null) {
@@ -150,9 +170,10 @@ if (!function_exists('fetchTargetSalesSheetDataPhp')) {
             }
 
             $joinMonthIdx = ($firstTgtIdx !== -1) ? $firstTgtIdx : (($firstActIdx !== -1) ? $firstActIdx : 0);
-            $colTtlAct = preg_replace('/[^\d-]/', '', (string)($r[$janTgtIdx + 25] ?? ''));
-            $colTgtJanNov = preg_replace('/[^\d-]/', '', (string)($r[$janTgtIdx + 26] ?? ''));
-            $colActJanNov = preg_replace('/[^\d-]/', '', (string)($r[$janTgtIdx + 27] ?? ''));
+            $colTtlTgt = preg_replace('/[^\d-]/', '', (string)($r[$janTgtIdx + ($isEvalLayout ? 54 : 24)] ?? ''));
+            $colTtlAct = preg_replace('/[^\d-]/', '', (string)($r[$janTgtIdx + ($isEvalLayout ? 55 : 25)] ?? ''));
+            $colTgtJanNov = preg_replace('/[^\d-]/', '', (string)($r[$janTgtIdx + ($isEvalLayout ? 56 : 26)] ?? ''));
+            $colActJanNov = preg_replace('/[^\d-]/', '', (string)($r[$janTgtIdx + ($isEvalLayout ? 57 : 27)] ?? ''));
 
             $item = [
                 'nama' => strtoupper($nama),
@@ -162,6 +183,8 @@ if (!function_exists('fetchTargetSalesSheetDataPhp')) {
                 'is_resigned' => (bool)preg_match('/resign|keluar|nonaktif|alumni/i', $category),
                 'join_month_idx' => $joinMonthIdx,
                 'join_month_label' => $joinMonthIdx > 0 ? $monthLabelsId[$joinMonthIdx] : '',
+                'target_do_year' => ($colTtlTgt !== '') ? intval($colTtlTgt) : $ttlTgt,
+                'real_do_year' => ($colTtlAct !== '') ? intval($colTtlAct) : $ttlAct,
                 'target_do' => ($colTgtJanNov !== '') ? intval($colTgtJanNov) : ($ytdTgtJanNov > 0 ? $ytdTgtJanNov : $ttlTgt),
                 'real_do' => ($colActJanNov !== '') ? intval($colActJanNov) : (($colTtlAct !== '') ? intval($colTtlAct) : $ttlAct),
                 'months' => $months
