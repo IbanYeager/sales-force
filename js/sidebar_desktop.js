@@ -294,11 +294,15 @@
                 </div>
             </div>
 
-            <div class="sidebar-bottom">
+            <div class="sidebar-bottom" style="display:flex; flex-direction:column; gap:6px;">
                 <a href="${prefix}pages/profil.html" class="sidebar-notif-btn">
                     <i class="fa-solid fa-user"></i>
                     Profil Saya
                 </a>
+                <button type="button" onclick="if(window.openSftSupportContact)openSftSupportContact()" class="sidebar-notif-btn" style="width:100%; border:1px solid rgba(74,222,128,0.3); background:rgba(22,163,74,0.16); color:#4ade80; cursor:pointer; text-align:left; font-family:inherit;">
+                    <i class="fa-brands fa-whatsapp"></i>
+                    Lapor Kendala
+                </button>
             </div>
         `;
         return nav;
@@ -1109,6 +1113,8 @@
     window.openSftSupportContact = openSupportContact;
 
     function mountSupportButton() {
+        // Desktop uses the inline button inside .sidebar-bottom so it never covers Profil Saya
+        if (window.innerWidth > 768) return;
         if (document.getElementById('sftSupportBtn')) return;
         const btn = document.createElement('button');
         btn.id = 'sftSupportBtn';
@@ -1117,28 +1123,22 @@
         btn.innerHTML = '<i class="fa-brands fa-whatsapp"></i> <span>Lapor Kendala</span>';
         btn.style.cssText = [
             'position:fixed',
-            'bottom:18px',
-            'left:18px',
+            `bottom:${document.querySelector('.bottom-nav') ? '92px' : '18px'}`,
+            'left:12px',
             'z-index:888',
             'display:inline-flex',
             'align-items:center',
-            'gap:7px',
-            'padding:9px 14px',
+            'gap:6px',
+            'padding:8px 12px',
             'border-radius:999px',
             'border:1px solid rgba(255,255,255,0.25)',
             'background:linear-gradient(135deg,#16a34a 0%,#15803d 100%)',
             'color:#ffffff',
-            'font-size:12px',
+            'font-size:11.5px',
             'font-weight:800',
             'cursor:pointer',
             'box-shadow:0 8px 22px rgba(22,163,74,0.35)'
         ].join(';');
-        if (window.innerWidth <= 768) {
-            btn.style.bottom = document.querySelector('.bottom-nav') ? '92px' : '18px';
-            btn.style.left = '12px';
-            btn.style.padding = '8px 12px';
-            btn.style.fontSize = '11.5px';
-        }
         btn.addEventListener('click', openSupportContact);
         document.body.appendChild(btn);
     }

@@ -1042,19 +1042,23 @@ window.addEventListener('pageshow', syncDynamicSalesCount);
     window.openSftSupportContact = openSupportContact;
 
     function mountSupportButton() {
+        const nav = document.querySelector('.kcb-nav');
+        if (nav && !document.getElementById('sftSupportSidebarLink')) {
+            const a = document.createElement('a');
+            a.id = 'sftSupportSidebarLink';
+            a.href = 'javascript:void(0)';
+            a.innerHTML = '<i class="fa-brands fa-whatsapp" style="color:#4ade80;"></i> <span>Lapor Kendala</span>';
+            a.addEventListener('click', openSupportContact);
+            nav.appendChild(a);
+        }
+        if (window.innerWidth > 768) return;
         if (document.getElementById('sftSupportBtn')) return;
         const btn = document.createElement('button');
         btn.id = 'sftSupportBtn';
         btn.type = 'button';
         btn.title = 'Lapor Kendala / Hubungi Developer via WhatsApp';
         btn.innerHTML = '<i class="fa-brands fa-whatsapp"></i> <span>Lapor Kendala</span>';
-        btn.style.cssText = 'position:fixed;bottom:18px;left:18px;z-index:888;display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:linear-gradient(135deg,#16a34a 0%,#15803d 100%);color:#ffffff;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(22,163,74,0.35)';
-        if (window.innerWidth <= 768) {
-            btn.style.bottom = '18px';
-            btn.style.left = '12px';
-            btn.style.padding = '8px 12px';
-            btn.style.fontSize = '11.5px';
-        }
+        btn.style.cssText = 'position:fixed;bottom:18px;left:12px;z-index:888;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.25);background:linear-gradient(135deg,#16a34a 0%,#15803d 100%);color:#ffffff;font-size:11.5px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(22,163,74,0.35)';
         btn.addEventListener('click', openSupportContact);
         document.body.appendChild(btn);
     }
