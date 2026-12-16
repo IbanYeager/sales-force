@@ -321,6 +321,12 @@ if ($method === 'GET') {
     $review_bulan_ini = '';
     $forceSync = isset($_GET['sync']) && $_GET['sync'] === '1';
 
+    $dec_spk_tgt = null;
+    $dec_spk_act = null;
+    $dec_do_tgt = null;
+    $dec_do_act = null;
+    $has_sheet_year = false;
+
     if (isset($_GET['id_sales']) && $sales_nama_lengkap !== '' && function_exists('normSalesKey')) {
         $nk = normSalesKey($sales_nama_lengkap);
         if ($nk === 'shovia') $nk = 'shoviasyafany';
@@ -332,11 +338,10 @@ if ($method === 'GET') {
                 $sales_nama_spv = $sRow['spv'];
             }
             if ($sRow && !empty($sRow['months'])) {
+                $has_sheet_year = true;
                 foreach ($sRow['months'] as $mIdx => $mVal) {
                     if ($mIdx >= 1 && $mIdx <= 12) {
-                        if ($mVal['target'] !== null) {
-                            $bulanan[$mIdx]['target_do'] = intval($mVal['target']);
-                        }
+                        $bulanan[$mIdx]['target_do'] = ($mVal['target'] !== null) ? intval($mVal['target']) : 0;
                         $bulanan[$mIdx]['realisasi_do'] = intval($mVal['actual']);
                     }
                 }
@@ -349,47 +354,39 @@ if ($method === 'GET') {
             $decDailyData = fetchDecemberDailySpkDoPhp($forceSync);
             $dRow = $decDailyData['by_norm'][$nk] ?? null;
             if ($dRow) {
-                $bulanan[12]['target_spk'] = intval($dRow['tgt_spk']);
-                $bulanan[12]['realisasi_spk'] = intval($dRow['akt_spk']);
-                $bulanan[12]['target_do'] = intval($dRow['tgt_do']);
-                $bulanan[12]['realisasi_do'] = intval($dRow['akt_do']);
+                $dec_spk_tgt = intval($dRow['tgt_spk']);
+                $dec_spk_act = intval($dRow['akt_spk']);
+                $dec_do_tgt = intval($dRow['tgt_do']);
+                $dec_do_act = intval($dRow['akt_do']);
+                $bulanan[12]['target_spk'] = $dec_spk_tgt;
+                $bulanan[12]['realisasi_spk'] = $dec_spk_act;
                 $rating_bulan_ini = (string)($dRow['rating'] ?? '');
                 $review_bulan_ini = (string)($dRow['review'] ?? '');
-
-                // Update tahunan DO jika Desember di Target Sales masih 0 dan Controlling Harian sudah ada DO
-                $sumMonthsAct = 0;
-                $sumMonthsTgt = 0;
-                for ($mi = 1; $mi <= 12; $mi++) {
-                    $sumMonthsAct += intval($bulanan[$mi]['realisasi_do']);
-                    $sumMonthsTgt += intval($bulanan[$mi]['target_do']);
-                }
-                if ($sumMonthsAct > $realisasi_do_tahunan) {
-                    $realisasi_do_tahunan = $sumMonthsAct;
-                }
-                if ($target_do_tahunan <= 0 && $sumMonthsTgt > 0) {
-                    $target_do_tahunan = $sumMonthsTgt;
-                }
             }
         }
     }
 
-    $target_spk_total = ($bulanan[$current_month]['target_spk'] > 0) ? $bulanan[$current_month]['target_spk'] : $perm_target_spk;
-    $realisasi_spk_total = $bulanan[$current_month]['realisasi_spk'];
+    $target_spk_total = ($dec_spk_tgt !== null) ? $dec_spk_tgt : (($bulanan[$current_month]['target_spk'] > 0) ? $bulanan[$current_month]['target_spk'] : $perm_target_spk);
+    $realisasi_spk_total = ($dec_spk_act !== null) ? $dec_spk_act : $bulanan[$current_month]['realisasi_spk'];
     $persentase_spk = ($target_spk_total > 0) ? round(($realisasi_spk_total / $target_spk_total) * 100) : 0;
     $sisa_spk = max(0, $target_spk_total - $realisasi_spk_total);
 
-    $target_do_bulan_ini = ($bulanan[$current_month]['target_do'] > 0) ? $bulanan[$current_month]['target_do'] : $perm_target_do_arr[0];
-    $realisasi_do_bulan_ini = $bulanan[$current_month]['realisasi_do'];
+    $target_do_bulan_ini = ($dec_do_tgt !== null) ? $dec_do_tgt : (($bulanan[$current_month]['target_do'] > 0) ? $bulanan[$current_month]['target_do'] : $perm_target_do_arr[0]);
+    $realisasi_do_bulan_ini = ($dec_do_act !== null) ? $dec_do_act : $bulanan[$current_month]['realisasi_do'];
     $persentase_do_bulan_ini = ($target_do_bulan_ini > 0) ? round(($realisasi_do_bulan_ini / $target_do_bulan_ini) * 100) : 0;
     $sisa_do_bulan_ini = max(0, $target_do_bulan_ini - $realisasi_do_bulan_ini);
 
     $target_do_total = 0;
     $realisasi_do_total = 0;
     foreach ($active_cycle as $m) {
-        $target_do_total += ($bulanan[$m]['target_do'] > 0) ? $bulanan[$m]['target_do'] : $perm_target_do_arr[0];
-        $realisasi_do_total += $bulanan[$m]['realisasi_do'];
+        if ($has_sheet_year) {
+            $target_do_total += intval($bulanan[$m]['target_do']);
+        } else {
+            $target_do_total += ($bulanan[$m]['target_do'] > 0) ? $bulanan[$m]['target_do'] : $perm_target_do_arr[0];
+        }
+        $realisasi_do_total += intval($bulanan[$m]['realisasi_do']);
     }
-    if ($target_do_total <= 0) $target_do_total = $perm_target_do_eval;
+    if (!$has_sheet_year && $target_do_total <= 0) $target_do_total = $perm_target_do_eval;
     $persentase_do = ($target_do_total > 0) ? round(($realisasi_do_total / $target_do_total) * 100) : 0;
     $sisa_do = max(0, $target_do_total - $realisasi_do_total);
 
