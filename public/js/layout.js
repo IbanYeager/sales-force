@@ -110,22 +110,21 @@
     return footer;
   }
 
-  // ── Bottom-nav: pastikan selalu ada item aktif ──
+  // ── Bottom-nav: pastikan selalu sinkron dengan URL aktif ──
   function initBottomNav() {
     const nav = document.querySelector('.bottom-nav');
     if (!nav) return;
 
-    if (!nav.querySelector('.nav-item.active')) {
-      const page = currentPage();
-      const target = PAGE_PARENT[page] || page;
-      const link = nav.querySelector(`.nav-item[href="${target}"]`);
-      if (link) link.classList.add('active');
-    }
+    const path = (window.location.pathname || '/').toLowerCase();
+    let activeHref = '/index.html';
+    if (path.includes('/pricelist')) activeHref = '/pages/pricelist.html';
+    else if (path.includes('/input')) activeHref = '/pages/input.html';
+    else if (path.includes('/inventory')) activeHref = '/pages/inventory.html';
+    else if (path.includes('/profil')) activeHref = '/pages/profil.html';
 
     nav.querySelectorAll('.nav-item').forEach(item => {
-      item.addEventListener('click', () => {
-        nav.querySelectorAll('.nav-item').forEach(i => i.classList.toggle('active', i === item));
-      });
+      const href = (item.getAttribute('href') || '').toLowerCase();
+      item.classList.toggle('active', href === activeHref);
     });
   }
 

@@ -860,7 +860,24 @@
             });
         })();
 
-        // Class active untuk bottom-nav sudah diatur langsung dari masing-masing file HTML.
+        // Sinkronkan class active pada .bottom-nav berdasarkan URL halaman aktif (termasuk saat Back/bfcache)
+        function syncBottomNavActive() {
+            const nav = document.querySelector('.bottom-nav');
+            if (!nav) return;
+            const path = (window.location.pathname || '/').toLowerCase();
+            let activeHref = '/index.html';
+            if (path.includes('/pricelist')) activeHref = '/pages/pricelist.html';
+            else if (path.includes('/input')) activeHref = '/pages/input.html';
+            else if (path.includes('/inventory')) activeHref = '/pages/inventory.html';
+            else if (path.includes('/profil')) activeHref = '/pages/profil.html';
+
+            nav.querySelectorAll('.nav-item').forEach(item => {
+                const href = (item.getAttribute('href') || '').toLowerCase();
+                item.classList.toggle('active', href === activeHref);
+            });
+        }
+        syncBottomNavActive();
+        window.addEventListener('pageshow', syncBottomNavActive);
     }
 
     // ── Run ────────────────────────────────────────────────
