@@ -1905,6 +1905,11 @@ body.modal-open .mobile-app {
 }
 
 /* ── Snug High-Clarity PDF Viewer Modal (Fits Brochure Proportions) ── */
+#photoViewerModal,
+#photoViewerModal.modal-overlay {
+    z-index: 10080 !important;
+}
+
 #pdfModal {
     align-items: center !important;
     justify-content: center !important;

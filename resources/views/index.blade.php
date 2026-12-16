@@ -562,7 +562,7 @@
                 </div>
 
                 <!-- ═══ MODAL: VIEWER FOTO ═══ -->
-                <div class="modal-overlay photo-viewer" id="photoViewerModal">
+                <div class="modal-overlay photo-viewer" id="photoViewerModal" style="z-index: 10080 !important;">
                     <div class="modal-content photo-viewer-content">
                         <button class="btn-close-modal-white pv-close" onclick="closeModal('photoViewerModal')"><i
                                 class="fa-solid fa-xmark"></i></button>
