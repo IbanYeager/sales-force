@@ -182,18 +182,47 @@ function initFollowupTabs() {
           </div>
         </div>
 
-        <!-- 1.5 SUB-NAVIGATION: DATABASE FOLLOW-UP vs RADAR GPS -->
+        <!-- 1.5 SUB-NAVIGATION: DATABASE SPV vs DATABASE SAYA vs RADAR GPS -->
         <div class="sub-nav-fu-wrapper" id="fuSubNavWrapper">
           <button type="button" class="sub-nav-fu-btn active" id="subBtnMyTasks" onclick="switchFollowupSubTab('my_tasks')">
             <i class="fa-solid fa-list-check" style="color:#2563eb;"></i>
-            <span>Database</span>
+            <span>Database SPV</span>
             <span id="badgeMyTasksCount" style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:9999px; background:#eff6ff; color:#1d4ed8;">0</span>
+          </button>
+          <button type="button" class="sub-nav-fu-btn" id="subBtnPersonalDb" onclick="switchFollowupSubTab('personal_db')">
+            <i class="fa-solid fa-folder-plus" style="color:#059669;"></i>
+            <span>Database Saya</span>
+            <span id="badgePersonalDbCount" style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:9999px; background:#ecfdf5; color:#047857;">0</span>
           </button>
           <button type="button" class="sub-nav-fu-btn radar-tab" id="subBtnRadar" onclick="switchFollowupSubTab('radar')">
             <i class="fa-solid fa-map-location-dot" style="color:#dc2626;"></i>
             <span>Radar GPS</span>
             <span style="font-size:10px; font-weight:800; padding:2px 6px; border-radius:9999px; background:rgba(215,18,58,0.12); color:#dc2626; border:1px solid rgba(215,18,58,0.25);">Live</span>
           </button>
+        </div>
+
+        <!-- 1.6 PERSONAL DATABASE UPLOAD TOOLBAR (Khusus tab Database Saya) -->
+        <div class="card" id="personalDbToolbar" style="display:none; padding:14px 16px; margin-bottom:14px; border-radius:16px; background:linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); border:1.5px solid #a7f3d0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div>
+              <div style="font-size:13.5px; font-weight:800; color:#065f46; display:flex; align-items:center; gap:7px;">
+                <i class="fa-solid fa-user-shield"></i> Database Pribadi Anda
+              </div>
+              <div style="font-size:11.5px; color:#047857; margin-top:2px;">Data yang Anda upload di sini hanya tampil untuk akun Anda &amp; terpisah dari database pembagian SPV.</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <input type="file" id="personalDbFileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handlePersonalDbFileUpload(event)">
+              <button type="button" class="btn-fu" onclick="document.getElementById('personalDbFileInput').click()" style="background:linear-gradient(135deg, #059669 0%, #10b981 100%) !important; color:#ffffff !important; border:none !important; padding:8px 14px !important; font-size:12px !important; font-weight:800 !important; border-radius:10px !important; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                <i class="fa-solid fa-file-arrow-up"></i> Upload Excel / CSV
+              </button>
+              <button type="button" class="btn-fu" onclick="openAddPersonalCustomerModal()" style="background:#0f172a !important; color:#ffffff !important; border:none !important; padding:8px 13px !important; font-size:12px !important; font-weight:700 !important; border-radius:10px !important; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                <i class="fa-solid fa-plus"></i> Tambah 1 Data
+              </button>
+              <button type="button" class="btn-fu" onclick="downloadPersonalDbTemplate()" style="background:#ffffff !important; color:#065f46 !important; border:1px solid #6ee7b7 !important; padding:8px 12px !important; font-size:11.5px !important; font-weight:700 !important; border-radius:10px !important; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                <i class="fa-solid fa-download"></i> Template
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- 2. SEARCH & COMPACT FILTER TOOLBAR (SIMPLIFIED & UNIFIED) -->
@@ -705,8 +734,24 @@ async function claimOrphanLead(customerId, customerName) {
   }
 }
 
+function getScopedCustomersForActiveTab() {
+  const all = followupState.customers || [];
+  if (followupState.subTab === 'personal_db') {
+    return all.filter(c => Boolean(c.is_personal_upload) || c.sync_source === 'sales_personal_upload');
+  }
+  return all.filter(c => !c.is_personal_upload && c.sync_source !== 'sales_personal_upload');
+}
+
 function updateHeroStats() {
-  const list = followupState.customers;
+  const all = followupState.customers || [];
+  const spvList = all.filter(c => !c.is_personal_upload && c.sync_source !== 'sales_personal_upload');
+  const personalList = all.filter(c => Boolean(c.is_personal_upload) || c.sync_source === 'sales_personal_upload');
+  const badgeMyTasks = document.getElementById('badgeMyTasksCount');
+  const badgePersonal = document.getElementById('badgePersonalDbCount');
+  if (badgeMyTasks) badgeMyTasks.textContent = spvList.length;
+  if (badgePersonal) badgePersonal.textContent = personalList.length;
+
+  const list = getScopedCustomersForActiveTab();
   const total = list.length;
   const pending = list.filter(c => !c.followup_status || c.followup_status === 'Belum Dihubungi').length;
   const followedUp = total - pending;
@@ -721,7 +766,6 @@ function updateHeroStats() {
   const elFollowed = document.getElementById('heroFollowedCount');
   const elInterested = document.getElementById('heroInterestedCount');
   const elSpk = document.getElementById('heroSpkCount');
-  const badgeMyTasks = document.getElementById('badgeMyTasksCount');
 
   if (elTotal) elTotal.textContent = total;
   if (elPending) elPending.textContent = pending;
@@ -729,7 +773,6 @@ function updateHeroStats() {
   if (elFollowed) elFollowed.textContent = followedUp;
   if (elInterested) elInterested.textContent = interested;
   if (elSpk) elSpk.textContent = deal;
-  if (badgeMyTasks) badgeMyTasks.textContent = total;
 
   // Filter Tab Badges
   const bAll = document.getElementById('countBadgeAll');
@@ -753,11 +796,12 @@ function renderCategoryPills() {
   const select = document.getElementById('followupCategorySelect');
   if (!select) return;
 
-  const categories = Array.from(new Set(followupState.customers.map(c => c.followup_category).filter(Boolean)));
-  let html = `<option value="all">Semua Kategori Mobil (${followupState.customers.length})</option>`;
+  const scoped = getScopedCustomersForActiveTab();
+  const categories = Array.from(new Set(scoped.map(c => c.followup_category).filter(Boolean)));
+  let html = `<option value="all">Semua Kategori Mobil (${scoped.length})</option>`;
 
   categories.forEach(cat => {
-    const count = followupState.customers.filter(c => c.followup_category === cat).length;
+    const count = scoped.filter(c => c.followup_category === cat).length;
     html += `<option value="${escapeHtml(cat)}">${escapeHtml(cat)} (${count})</option>`;
   });
 
@@ -770,7 +814,7 @@ function renderDistrictFilter() {
   if (!select) return;
 
   const districtCounts = {};
-  followupState.customers.forEach(c => {
+  getScopedCustomersForActiveTab().forEach(c => {
     let d = (c.district || '').trim();
     if (!d || d.toLowerCase() === 'bandung area') return;
     districtCounts[d] = (districtCounts[d] || 0) + 1;
@@ -836,7 +880,7 @@ function handleStatusFilter(status, btn) {
 }
 
 function renderCustomerCards(preserveRenderLimit = false) {
-  let list = followupState.customers;
+  let list = getScopedCustomersForActiveTab();
 
   // Filter Search
   if (followupState.searchQuery) {
@@ -2830,16 +2874,20 @@ function switchFollowupSubTab(tab) {
   followupState.subTab = tab;
 
   const btnMyTasks = document.getElementById('subBtnMyTasks');
+  const btnPersonalDb = document.getElementById('subBtnPersonalDb');
   const btnRadar = document.getElementById('subBtnRadar');
+  const personalToolbar = document.getElementById('personalDbToolbar');
   const heroBanner = document.querySelector('.followup-hero-banner');
   const filterCard = document.getElementById('fuFilterCard');
   const dataContainer = document.getElementById('followupDataContainer');
   const radarContainer = document.getElementById('followupRadarContainer');
 
   if (btnMyTasks) btnMyTasks.classList.toggle('active', tab === 'my_tasks');
+  if (btnPersonalDb) btnPersonalDb.classList.toggle('active', tab === 'personal_db');
   if (btnRadar) btnRadar.classList.toggle('active', tab === 'radar');
 
   if (tab === 'radar') {
+    if (personalToolbar) personalToolbar.style.display = 'none';
     if (heroBanner) heroBanner.style.display = 'none';
     if (filterCard) filterCard.style.display = 'none';
     if (dataContainer) dataContainer.style.display = 'none';
@@ -2850,11 +2898,143 @@ function switchFollowupSubTab(tab) {
       }
     }
   } else {
+    if (personalToolbar) personalToolbar.style.display = (tab === 'personal_db') ? 'block' : 'none';
     if (heroBanner) heroBanner.style.display = 'block';
     if (filterCard) filterCard.style.display = 'block';
     if (dataContainer) dataContainer.style.display = 'block';
     if (radarContainer) radarContainer.style.display = 'none';
+    updateHeroStats();
+    renderCategoryPills();
+    renderDistrictFilter();
     renderCustomerCards();
+  }
+}
+
+function downloadPersonalDbTemplate() {
+  if (typeof XLSX === 'undefined') {
+    Swal.fire('Info', 'Library Excel belum siap, coba muat ulang halaman.', 'info');
+    return;
+  }
+  const rows = [
+    ['Nama', 'No HP', 'Model Mobil', 'Plat Nomor', 'Kecamatan', 'Alamat / Catatan'],
+    ['Budi Santoso', '081234567890', 'AVANZA 1.5 G CVT', 'D 1234 ABC', 'Buahbatu', 'Jl. Soekarno Hatta No. 10']
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Template_Database');
+  XLSX.writeFile(wb, 'Template_Database_Pribadi_Sales.xlsx');
+}
+
+async function handlePersonalDbFileUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+
+  if (typeof XLSX === 'undefined') {
+    Swal.fire('Error', 'Library Excel (SheetJS) belum termuat.', 'error');
+    return;
+  }
+
+  try {
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array' });
+    const firstSheet = wb.SheetNames[0];
+    const jsonRows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: '' });
+
+    const normalized = jsonRows.map(r => {
+      const getCol = (keys) => {
+        for (const k of Object.keys(r)) {
+          const lk = k.toLowerCase().trim();
+          if (keys.some(m => lk.includes(m))) return String(r[k] || '').trim();
+        }
+        return '';
+      };
+      return {
+        name: getCol(['nama', 'name', 'customer', 'pelanggan']),
+        phone: getCol(['hp', 'wa', 'telp', 'phone', 'kontak']),
+        car_model: getCol(['model', 'mobil', 'unit', 'kendaraan']),
+        plate_number: getCol(['plat', 'nopol', 'plate']),
+        district: getCol(['kecamatan', 'kec', 'district', 'wilayah']),
+        notes: getCol(['alamat', 'catatan', 'note', 'keterangan'])
+      };
+    }).filter(r => r.name || r.phone);
+
+    if (normalized.length === 0) {
+      Swal.fire('Data Kosong', 'Tidak ditemukan kolom Nama / No HP yang valid pada file tersebut.', 'warning');
+      return;
+    }
+
+    loadSalesProfile();
+    const salesId = (followupState.salesInfo && followupState.salesInfo.id) ? followupState.salesInfo.id : 1;
+    const salesName = (followupState.salesInfo && followupState.salesInfo.name) ? followupState.salesInfo.name : '';
+
+    Swal.fire({ title: `Mengunggah ${normalized.length} data...`, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    const res = await fetch('../api/api_followup.php?action=upload_personal_db', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sales_id: salesId, sales_name: salesName, rows: normalized })
+    });
+    const out = await res.json();
+    if (out.success) {
+      Swal.fire('Berhasil!', `${out.inserted} data customer berhasil ditambahkan ke Database Saya.`, 'success');
+      await fetchFollowupCustomers();
+      switchFollowupSubTab('personal_db');
+    } else {
+      Swal.fire('Gagal', out.message || 'Gagal menyimpan database.', 'error');
+    }
+  } catch (err) {
+    Swal.fire('Error', 'Gagal membaca file Excel/CSV: ' + err.message, 'error');
+  }
+}
+
+async function openAddPersonalCustomerModal() {
+  const { value: formValues } = await Swal.fire({
+    title: 'Tambah Data ke Database Saya',
+    html: `
+      <input id="privCustName" class="swal2-input" placeholder="Nama Customer *" style="margin:6px auto; width:90%;">
+      <input id="privCustPhone" class="swal2-input" placeholder="No. HP / WhatsApp *" style="margin:6px auto; width:90%;">
+      <input id="privCustModel" class="swal2-input" placeholder="Model Mobil (mis: AVANZA)" style="margin:6px auto; width:90%;">
+      <input id="privCustDist" class="swal2-input" placeholder="Kecamatan (mis: Buahbatu)" style="margin:6px auto; width:90%;">
+      <input id="privCustNotes" class="swal2-input" placeholder="Alamat / Catatan" style="margin:6px auto; width:90%;">
+    `,
+    focusConfirm: false,
+    showCancelButton: true,
+    confirmButtonText: 'Simpan',
+    cancelButtonText: 'Batal',
+    preConfirm: () => {
+      const name = document.getElementById('privCustName').value.trim();
+      const phone = document.getElementById('privCustPhone').value.trim();
+      if (!name || !phone) {
+        Swal.showValidationMessage('Nama dan No. HP/WA wajib diisi!');
+        return false;
+      }
+      return {
+        name,
+        phone,
+        car_model: document.getElementById('privCustModel').value.trim() || 'TOYOTA',
+        district: document.getElementById('privCustDist').value.trim(),
+        notes: document.getElementById('privCustNotes').value.trim()
+      };
+    }
+  });
+
+  if (!formValues) return;
+  loadSalesProfile();
+  const salesId = (followupState.salesInfo && followupState.salesInfo.id) ? followupState.salesInfo.id : 1;
+  const salesName = (followupState.salesInfo && followupState.salesInfo.name) ? followupState.salesInfo.name : '';
+
+  const res = await fetch('../api/api_followup.php?action=upload_personal_db', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sales_id: salesId, sales_name: salesName, rows: [formValues] })
+  });
+  const out = await res.json();
+  if (out.success) {
+    Swal.fire('Tersimpan!', 'Customer berhasil ditambahkan ke Database Saya.', 'success');
+    await fetchFollowupCustomers();
+    switchFollowupSubTab('personal_db');
+  } else {
+    Swal.fire('Gagal', out.message || 'Gagal menyimpan.', 'error');
   }
 }
 

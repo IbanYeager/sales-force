@@ -634,9 +634,11 @@ if ($action === 'customers') {
         $c['effective_spv'] = $c['assigned_spv'] !== '' ? $c['assigned_spv'] : ($c['sales_spv'] !== '' ? normalize_spv_name($c['sales_spv']) : '');
         $src = $c['sync_source'] ?? '';
         $cat = $c['followup_category'] ?? '';
+        $isPersonal = ($src === 'sales_personal_upload');
         $isRadar = ($src === 'pkb_excel_radar' || strpos($src, 'radar') !== false || strpos(strtolower($cat), 'radar') !== false);
-        $c['db_source'] = $isRadar ? 'radar' : 'sales';
-        $c['db_source_label'] = $isRadar ? 'Radar GPS' : 'Khusus Sales';
+        $c['is_personal_upload'] = $isPersonal;
+        $c['db_source'] = $isPersonal ? 'personal' : ($isRadar ? 'radar' : 'sales');
+        $c['db_source_label'] = $isPersonal ? 'Upload Pribadi' : ($isRadar ? 'Radar GPS' : 'Khusus Sales');
     }
 
     echo json_encode([
@@ -644,6 +646,74 @@ if ($action === 'customers') {
         'count' => count($customers),
         'data' => $customers
     ]);
+    exit;
+}
+
+// -------------------------------------------------------------
+// ROUTE: POST /api_followup.php?action=upload_personal_db
+// Sales upload personal customer database (isolated per sales_id)
+// -------------------------------------------------------------
+if ($action === 'upload_personal_db') {
+    $input = get_json_input();
+    $salesId = (int)($input['sales_id'] ?? 0);
+    $salesName = trim((string)($input['sales_name'] ?? ''));
+    $rows = isset($input['rows']) && is_array($input['rows']) ? $input['rows'] : [];
+
+    if ($salesId <= 0 || empty($rows)) {
+        echo json_encode(['success' => false, 'message' => 'Data sales atau daftar customer kosong.']);
+        exit;
+    }
+
+    if ($salesName === '') {
+        $sRow = followup_query("SELECT nama_lengkap FROM sales_accounts WHERE id = ? LIMIT 1", [$salesId]);
+        if (!empty($sRow[0]['nama_lengkap'])) $salesName = $sRow[0]['nama_lengkap'];
+    }
+
+    $inserted = 0;
+    foreach ($rows as $r) {
+        $name = trim((string)($r['name'] ?? $r['nama'] ?? ''));
+        $phone = clean_phone_number($r['phone'] ?? $r['no_hp'] ?? $r['wa'] ?? '');
+        if ($name === '' && $phone === '') continue;
+        if ($name === '') $name = 'Customer ' . $phone;
+
+        $carModel = trim((string)($r['car_model'] ?? $r['model'] ?? 'TOYOTA'));
+        $plate = trim((string)($r['plate_number'] ?? $r['plat'] ?? ''));
+        $district = trim((string)($r['district'] ?? $r['kecamatan'] ?? ''));
+        $notes = trim((string)($r['notes'] ?? $r['alamat'] ?? ''));
+        $code = 'PRIV-' . $salesId . '-' . substr(md5(uniqid((string)$inserted, true)), 0, 8);
+
+        $ok = followup_execute(
+            "INSERT INTO followup_customers (customer_code, name, phone, car_model, plate_number, district, notes, followup_category, cust_type, followup_status, assigned_sales_id, sales_fu, sync_source, is_orphan) VALUES (?, ?, ?, ?, ?, ?, ?, 'Database Pribadi', 'RETAIL', 'Belum Dihubungi', ?, ?, 'sales_personal_upload', 0)",
+            [$code, $name, $phone, $carModel, $plate, $district, $notes, $salesId, $salesName]
+        );
+        if ($ok) $inserted++;
+    }
+
+    echo json_encode([
+        'success' => true,
+        'inserted' => $inserted,
+        'message' => "$inserted data customer pribadi berhasil disimpan."
+    ]);
+    exit;
+}
+
+// -------------------------------------------------------------
+// ROUTE: POST /api_followup.php?action=delete_personal_db
+// Sales delete their own uploaded personal customer record
+// -------------------------------------------------------------
+if ($action === 'delete_personal_db') {
+    $input = get_json_input();
+    $salesId = (int)($input['sales_id'] ?? 0);
+    $custId = (int)($input['id'] ?? 0);
+    if ($salesId <= 0 || $custId <= 0) {
+        echo json_encode(['success' => false, 'message' => 'Parameter tidak valid.']);
+        exit;
+    }
+    $ok = followup_execute(
+        "DELETE FROM followup_customers WHERE id = ? AND assigned_sales_id = ? AND sync_source = 'sales_personal_upload'",
+        [$custId, $salesId]
+    );
+    echo json_encode(['success' => (bool)$ok]);
     exit;
 }
 
