@@ -240,9 +240,7 @@ async function fetchTargetSalesSheetRoster(forceFresh = false) {
       const category = catIdx >= 0 ? String(r[catIdx] || '').trim() : '';
       if (/resign|keluar|nonaktif|alumni/i.test(category)) continue;
 
-      let ttlTgt = 0;
-      let ttlAct = 0;
-      let ytdTgtJanNov = 0;
+      const months = [];
       let firstTgtIdx = -1;
       let firstActIdx = -1;
 
@@ -251,19 +249,14 @@ async function fetchTargetSalesSheetRoster(forceFresh = false) {
         const rawA = String(r[janTgtIdx + 1 + mi * 2] ?? '').trim();
         const tVal = rawT === '' ? null : (parseInt(rawT.replace(/[^\d-]/g, ''), 10) || 0);
         const aVal = rawA === '' ? 0 : (parseInt(rawA.replace(/[^\d-]/g, ''), 10) || 0);
-        if (tVal !== null) {
-          ttlTgt += tVal;
-          if (mi < 11) ytdTgtJanNov += tVal;
-          if (firstTgtIdx === -1) firstTgtIdx = mi;
-        }
+        if (tVal !== null && firstTgtIdx === -1) firstTgtIdx = mi;
         if (aVal > 0 && firstActIdx === -1) firstActIdx = mi;
-        ttlAct += aVal;
+        months.push({ target: tVal ?? 0, actual: aVal });
       }
 
       const joinMonthIdx = firstTgtIdx !== -1 ? firstTgtIdx : (firstActIdx !== -1 ? firstActIdx : 0);
-      const colTtlActual = parseInt(String(r[janTgtIdx + 25] ?? '').replace(/[^\d-]/g, ''), 10);
-      const colTgtJanNov = parseInt(String(r[janTgtIdx + 26] ?? '').replace(/[^\d-]/g, ''), 10);
-      const colActJanNov = parseInt(String(r[janTgtIdx + 27] ?? '').replace(/[^\d-]/g, ''), 10);
+      const curMonthIdx = new Date().getMonth();
+      const curMonthData = months[curMonthIdx] || { target: 0, actual: 0 };
 
       out.push({
         nama: nama.toUpperCase(),
@@ -271,8 +264,9 @@ async function fetchTargetSalesSheetRoster(forceFresh = false) {
         category,
         join_month_idx: joinMonthIdx,
         join_month_label: joinMonthIdx > 0 ? SHEET_MONTH_NAMES_ID[joinMonthIdx] : '',
-        target_do: !isNaN(colTgtJanNov) ? colTgtJanNov : (ytdTgtJanNov || ttlTgt),
-        real_do: !isNaN(colActJanNov) ? colActJanNov : (!isNaN(colTtlActual) ? colTtlActual : ttlAct)
+        months,
+        target_do: curMonthData.target,
+        real_do: curMonthData.actual
       });
     }
     return out;
@@ -286,8 +280,8 @@ async function fetchTargetSalesSheetRoster(forceFresh = false) {
 // Sumber utama roster & DO: Google Sheet Target Sales (gid=1262824378),
 // diperkaya dengan status online/SPK dari api_wiraniaga.php & api_target_all.php.
 async function fetchBranchHierarchy(forceFresh = false) {
-  const cacheKey = 'kacab_hierarchy_cache_v3';
-  const cacheTimeKey = 'kacab_hierarchy_cache_v3_time';
+  const cacheKey = 'kacab_hierarchy_cache_v4';
+  const cacheTimeKey = 'kacab_hierarchy_cache_v4_time';
 
   if (!forceFresh) {
     try {
@@ -385,7 +379,7 @@ async function fetchBranchHierarchy(forceFresh = false) {
         real_spk: (t.realisasi_spk_bulan !== undefined) ? Number(t.realisasi_spk_bulan) : Number(t.realisasi_spk || 0),
         target_do: Number(sr.target_do || 0),
         real_do: Number(sr.real_do || 0),
-        evaluasi_do_label: 'Spreadsheet Target Sales (YTD)'
+        evaluasi_do_label: 'Bulan Berjalan (' + ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][new Date().getMonth()] + ' 2026)'
       });
     });
   } else {
@@ -491,7 +485,7 @@ async function fetchBranchHierarchy(forceFresh = false) {
   const result = { 
     hierarchy, 
     periode: tgtJson.periode || '', 
-    evaluasi_do_label: (Array.isArray(sheetRoster) && sheetRoster.length > 0) ? 'Spreadsheet Target Sales (YTD)' : (tgtJson.evaluasi_do_label || ''),
+    evaluasi_do_label: (Array.isArray(sheetRoster) && sheetRoster.length > 0) ? ('Bulan Berjalan (' + ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][new Date().getMonth()] + ' 2026)') : (tgtJson.evaluasi_do_label || ''),
     spv_total: spvNames.length,
     spv_online: totalSpvOnline,
     spv_offline: totalSpvOffline,

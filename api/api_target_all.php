@@ -336,12 +336,15 @@ if ($method === 'GET') {
                 $nk = normSalesKey($row['nama_sales'] ?? '');
                 if (isset($sheetData['by_norm'][$nk])) {
                     $sh = $sheetData['by_norm'][$nk];
-                    $row['target_do_bulan'] = $sh['target_do'];
-                    $row['realisasi_do_bulan'] = $sh['real_do'];
-                    $row['target_do_eval'] = $sh['target_do'];
-                    $row['realisasi_do_eval'] = $sh['real_do'];
-                    $row['target_do'] = $sh['target_do'];
-                    $row['realisasi_do'] = $sh['real_do'];
+                    $shMonth = $sh['months'][$current_month] ?? ['target' => 0, 'actual' => 0];
+                    $mTgt = intval($shMonth['target'] ?? 0);
+                    $mAct = intval($shMonth['actual'] ?? 0);
+                    $row['target_do_bulan'] = $mTgt;
+                    $row['realisasi_do_bulan'] = $mAct;
+                    $row['target_do_eval'] = $mTgt;
+                    $row['realisasi_do_eval'] = $mAct;
+                    $row['target_do'] = $mTgt;
+                    $row['realisasi_do'] = $mAct;
                     $row['join_month_idx'] = $sh['join_month_idx'];
                     $row['join_month_label'] = $sh['join_month_label'];
                 }
