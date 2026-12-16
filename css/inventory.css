@@ -1821,3 +1821,137 @@
     }
 }
 
+
+/* ── Color Sub-Grouping inside Model Accordion (Ringkas View) ── */
+.inv-color-pills-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 6px;
+}
+.inv-color-preview-chip {
+    font-size: 10px;
+    font-weight: 600;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    padding: 2px 7px;
+    border-radius: 6px;
+    line-height: 1.3;
+}
+.inv-color-preview-chip strong {
+    color: #0f172a;
+}
+.inv-color-group-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    margin-bottom: 8px;
+    overflow: hidden;
+}
+.inv-color-group-card:last-child {
+    margin-bottom: 0;
+}
+.inv-color-group-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+}
+.inv-color-group-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.inv-color-dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: #fff1f2;
+    color: #d7123a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+}
+.inv-color-name {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.25;
+}
+.inv-color-sub {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 2px;
+}
+.inv-color-group-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+.inv-color-unit-pill {
+    font-size: 11px;
+    font-weight: 800;
+    color: #1e3a8a;
+    background: #dbeafe;
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+.inv-color-chevron {
+    font-size: 11px;
+    color: #64748b;
+    transition: transform 0.2s ease;
+}
+.inv-color-group-card.expanded .inv-color-chevron {
+    transform: rotate(180deg);
+}
+.inv-color-unit-list {
+    display: none;
+    padding: 8px 10px;
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    flex-direction: column;
+    gap: 8px;
+}
+.inv-color-group-card.expanded .inv-color-unit-list {
+    display: flex;
+}
+.inv-unit-mini-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 11px;
+    background: #f8fafc;
+}
+.inv-unit-mini-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+.inv-unit-mini-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.inv-unit-mini-loc {
+    font-size: 10.5px;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+}

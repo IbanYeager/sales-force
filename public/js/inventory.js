@@ -4,9 +4,10 @@
  */
 
 let inventoryData = [];
-let currentViewMode = localStorage.getItem('sft_inventory_view') || 'table';
+let currentViewMode = localStorage.getItem('sft_inventory_view_v2') || 'accordion';
 let activeCategoryChip = '';
 let expandedGroups = new Set();
+let expandedColorGroups = new Set();
 
 // ── 1. Fetch Data from API ─────────────────────────────────
 async function loadInventory() {
@@ -342,7 +343,7 @@ function selectCategoryChip(chipVal) {
 // ── 5. View Mode Switcher ──────────────────────────────────
 function switchViewMode(mode) {
     currentViewMode = mode;
-    localStorage.setItem('sft_inventory_view', mode);
+    localStorage.setItem('sft_inventory_view_v2', mode);
     updateViewModeButtons();
     filterData();
 }
@@ -646,29 +647,42 @@ function renderTableView(data, container) {
     `;
 }
 
-// ── 8. View Mode: Grouped Accordion View ───────────────────
+function toggleColorGroup(colorKey) {
+    const card = document.getElementById(`color-grp-${colorKey}`);
+    if (!card) return;
+    const isExpanded = card.classList.toggle('expanded');
+    if (isExpanded) {
+        expandedColorGroups.add(colorKey);
+    } else {
+        expandedColorGroups.delete(colorKey);
+    }
+}
+
+// ── 8. View Mode: Grouped Accordion View (Model -> Tipe -> Warna) ──
 function renderAccordionView(data, container) {
     const isKacab = isKacabUser();
     const groups = {};
-    
+
     data.forEach(item => {
         const kat = getCategory(item.product_description);
         if (!groups[kat]) groups[kat] = {};
-        
+
         const modelVarian = item.product_description || 'Unknown Model';
         if (!groups[kat][modelVarian]) groups[kat][modelVarian] = [];
-        
+
         groups[kat][modelVarian].push(item);
     });
 
     let finalHtml = '';
     let groupIndex = 0;
+    let colorIndex = 0;
 
     Object.keys(groups).sort().forEach(kat => {
+        const katUnitTotal = Object.values(groups[kat]).reduce((s, arr) => s + arr.length, 0);
         finalHtml += `
             <div class="category-section-block">
                 <div class="category-badge-heading">
-                    <i class="fa-solid fa-layer-group"></i> ${kat}
+                    <i class="fa-solid fa-layer-group"></i> ${kat} <span style="opacity:0.75; font-weight:700; margin-left:4px;">(${katUnitTotal} Unit)</span>
                 </div>
         `;
 
@@ -678,107 +692,137 @@ function renderAccordionView(data, container) {
             const groupKey = `grp-${groupIndex}`;
             const isExpanded = expandedGroups.has(groupKey);
 
-            const totalInGroup = groupUnits.length;
-            const readyInGroup = groupUnits.filter(u => {
-                const s = (u.availability_status || '').toLowerCase();
-                const stk = parseInt(u.stok !== undefined ? u.stok : 1, 10);
-                return (s.includes('available') || s === 'tersedia') && stk > 0;
-            }).length;
+            const isUnitReady = (u) => {
+                const s = (u.availability_status || '').toLowerCase().trim();
+                const stk = parseInt(u.stok !== undefined ? u.stok : (u.stock !== undefined ? u.stock : 1), 10);
+                return (s.includes('available') || s === 'tersedia') && stk > 0 && !u.is_held;
+            };
 
+            const totalInGroup = groupUnits.length;
+            const readyInGroup = groupUnits.filter(isUnitReady).length;
             const sampleImg = getCarImage(modelVarian, groupUnits[0].color_description);
 
-            let tableRowsHtml = '';
-            groupUnits.forEach(item => {
-                const stokVal = parseInt(item.stok !== undefined ? item.stok : (item.stock !== undefined ? item.stock : 1), 10);
-                const statusLower = (item.availability_status || '').toLowerCase().trim();
-                const isAvailable = (statusLower.includes('available') || statusLower === 'tersedia') && stokVal > 0 && !item.is_held;
-                
-                let statusBadgeClass = 'status-ready';
-                let statusText = 'Ready Stock';
-                let actionBtnHtml = '';
+            // Group units inside this Model/Varian by Color
+            const colorMap = {};
+            groupUnits.forEach(u => {
+                const clr = (u.color_description || 'STANDARD').trim().toUpperCase();
+                if (!colorMap[clr]) colorMap[clr] = [];
+                colorMap[clr].push(u);
+            });
 
-                if (item.is_held) {
-                    statusBadgeClass = 'status-locked';
-                    const rem = item.hold_info ? item.hold_info.remaining_seconds : 0;
-                    const holderName = item.hold_info ? (item.hold_info.sales_name + ' (' + item.hold_info.customer_name + ')') : 'Sales';
-                    statusText = `<i class="fa-solid fa-lock"></i> LOCKED<br><span class="hold-timer-pill" data-seconds="${rem}"><i class="fa-solid fa-stopwatch"></i> ${formatRemainingSeconds(rem)}</span>`;
-                    actionBtnHtml = `
-                        <div style="display:flex; flex-direction:column; gap:4px; align-items:center;">
-                            <button class="btn-table-ambil" style="background:#10b981; color:white; font-size:10.5px; padding:3px 8px;" onclick="convertHoldToSpk('${(item.chassis_no || '').replace(/'/g, "\\'")}')" title="Lanjut ke Form SPK untuk Unit Hold Ini">
-                                <i class="fa-solid fa-file-signature"></i> Jadi SPK
-                            </button>
-                            <button class="btn-table-release" onclick="releaseUnitHold('${(item.chassis_no || '').replace(/'/g, "\\'")}')" title="Lepas Kunci Hold">
-                                <i class="fa-solid fa-lock-open"></i> Release
-                            </button>
-                            <span style="font-size:9.5px; color:#b45309; font-weight:700;" title="${holderName}">Hold: ${holderName}</span>
+            const sortedColors = Object.keys(colorMap).sort((a, b) => {
+                const rDiff = colorMap[b].filter(isUnitReady).length - colorMap[a].filter(isUnitReady).length;
+                return rDiff !== 0 ? rDiff : colorMap[b].length - colorMap[a].length;
+            });
+
+            // Quick color preview chips on collapsed header
+            const colorPreviewHtml = sortedColors.slice(0, 4).map(clr => {
+                const clrUnits = colorMap[clr];
+                const clrReady = clrUnits.filter(isUnitReady).length;
+                return `<span class="inv-color-preview-chip">${clr}: <strong>${clrReady > 0 ? clrReady + ' Ready' : clrUnits.length + ' Unit'}</strong></span>`;
+            }).join('') + (sortedColors.length > 4 ? `<span class="inv-color-preview-chip">+${sortedColors.length - 4} warna</span>` : '');
+
+            let colorGroupsHtml = '';
+            sortedColors.forEach(clr => {
+                colorIndex++;
+                const clrUnits = colorMap[clr];
+                const clrKey = `${groupKey}-c${colorIndex}`;
+                const isClrExpanded = expandedColorGroups.has(clrKey);
+                const clrReady = clrUnits.filter(isUnitReady).length;
+                const clrNonReady = clrUnits.length - clrReady;
+
+                let unitCardsHtml = '';
+                clrUnits.forEach(item => {
+                    const stokVal = parseInt(item.stok !== undefined ? item.stok : (item.stock !== undefined ? item.stock : 1), 10);
+                    const statusLower = (item.availability_status || '').toLowerCase().trim();
+                    const isAvailable = (statusLower.includes('available') || statusLower === 'tersedia') && stokVal > 0 && !item.is_held;
+
+                    let statusBadgeClass = 'status-ready';
+                    let statusText = '<i class="fa-solid fa-circle-check"></i> Ready';
+                    let actionBtnHtml = '';
+
+                    if (item.is_held) {
+                        statusBadgeClass = 'status-locked';
+                        const rem = item.hold_info ? item.hold_info.remaining_seconds : 0;
+                        const holderName = item.hold_info ? (item.hold_info.sales_name + ' (' + item.hold_info.customer_name + ')') : 'Sales';
+                        statusText = `<i class="fa-solid fa-lock"></i> LOCKED (${formatRemainingSeconds(rem)})`;
+                        actionBtnHtml = `
+                            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                                <button class="btn-table-ambil" style="background:#10b981; color:white; font-size:11px; padding:4px 10px;" onclick="convertHoldToSpk('${(item.chassis_no || '').replace(/'/g, "\\'")}')">
+                                    <i class="fa-solid fa-file-signature"></i> Jadi SPK
+                                </button>
+                                <button class="btn-table-release" style="font-size:11px; padding:4px 10px;" onclick="releaseUnitHold('${(item.chassis_no || '').replace(/'/g, "\\'")}')">
+                                    <i class="fa-solid fa-lock-open"></i> Release
+                                </button>
+                                <span style="font-size:10px; color:#b45309; font-weight:700;">${holderName}</span>
+                            </div>
+                        `;
+                    } else if (isAvailable) {
+                        actionBtnHtml = `
+                            <div style="display:flex; gap:6px;">
+                                <button class="btn-table-ambil" onclick="openSpkModal('${(item.chassis_no || '').replace(/'/g, "\\'")}', 'spk')">
+                                    <i class="fa-solid fa-check"></i> SPK
+                                </button>
+                                <button class="btn-table-hold" onclick="openSpkModal('${(item.chassis_no || '').replace(/'/g, "\\'")}', 'hold')">
+                                    <i class="fa-solid fa-lock"></i> Hold
+                                </button>
+                            </div>
+                        `;
+                    } else if (statusLower === 'matched') {
+                        statusBadgeClass = 'status-matched';
+                        statusText = '<i class="fa-solid fa-lock"></i> Matched';
+                    } else if (statusLower === 'reserved') {
+                        statusBadgeClass = 'status-reserved';
+                        statusText = '<i class="fa-solid fa-bookmark"></i> Reserved';
+                    } else {
+                        statusBadgeClass = 'status-inden';
+                        statusText = '<i class="fa-solid fa-clock"></i> Inden';
+                    }
+
+                    unitCardsHtml += `
+                        <div class="inv-unit-mini-card">
+                            <div class="inv-unit-mini-top">
+                                <div>
+                                    <div class="mono-rrn">RRN: ${item.rrn || item.product_code || '-'}</div>
+                                    <div class="mono-chassis">${item.chassis_no || '-'} ${item.vin_code ? `<span style="font-size:10px; color:#64748b; font-weight:600;">• VIN ${item.vin_code}</span>` : ''}</div>
+                                </div>
+                                <span class="badge-status-pill ${statusBadgeClass}">${statusText}</span>
+                            </div>
+                            <div class="inv-unit-mini-bottom">
+                                <div class="inv-unit-mini-loc">
+                                    <i class="fa-solid fa-building"></i> ${item.site || item.short_name_bu || 'Tunas'}
+                                    <span style="color:#cbd5e1;">|</span>
+                                    <i class="fa-solid fa-warehouse"></i> ${item.warehouse || 'Main Stock'}
+                                </div>
+                                ${!isKacab && actionBtnHtml ? `<div>${actionBtnHtml}</div>` : ''}
+                            </div>
                         </div>
                     `;
-                } else if (isAvailable) {
-                    statusBadgeClass = 'status-ready';
-                    statusText = '<i class="fa-solid fa-circle-check"></i> Ready';
-                    actionBtnHtml = `
-                        <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
-                            <button class="btn-table-ambil" onclick="openSpkModal('${(item.chassis_no || '').replace(/'/g, "\\'")}', 'spk')" title="Ambil Unit (SPK)">
-                                <i class="fa-solid fa-check"></i> SPK
-                            </button>
-                            <button class="btn-table-hold" onclick="openSpkModal('${(item.chassis_no || '').replace(/'/g, "\\'")}', 'hold')" title="Kunci / Hold Unit 2 Jam">
-                                <i class="fa-solid fa-lock"></i> Hold
-                            </button>
-                        </div>
-                    `;
-                } else if (statusLower === 'matched') {
-                    statusBadgeClass = 'status-matched';
-                    statusText = '<i class="fa-solid fa-lock"></i> Matched';
-                    actionBtnHtml = `
-                        <button class="btn-table-disabled" onclick="showCustomAlert('Info Unit', 'Unit telah dialokasikan.', 'info')">
-                            <i class="fa-solid fa-lock"></i> Matched
-                        </button>
-                    `;
-                } else if (statusLower === 'reserved') {
-                    statusBadgeClass = 'status-reserved';
-                    statusText = '<i class="fa-solid fa-bookmark"></i> Reserved';
-                    actionBtnHtml = `
-                        <button class="btn-table-disabled" onclick="showCustomAlert('Info Unit', 'Unit sedang di-hold.', 'info')">
-                            <i class="fa-solid fa-bookmark"></i> Hold
-                        </button>
-                    `;
-                } else {
-                    statusBadgeClass = 'status-inden';
-                    statusText = '<i class="fa-solid fa-clock"></i> Inden';
-                    actionBtnHtml = `
-                        <button class="btn-table-disabled" onclick="showCustomAlert('Perhatian', 'Unit inden.', 'warning')">
-                            <i class="fa-solid fa-clock"></i> Inden
-                        </button>
-                    `;
-                }
+                });
 
-                tableRowsHtml += `
-                    <tr>
-                        <td>
-                            <div class="table-mono-box">
-                                <span class="mono-rrn">RRN: ${item.rrn || item.product_code || '-'}</span>
-                                <span class="mono-chassis">${item.chassis_no || '-'}</span>
-                                ${item.vin_code ? `<span style="font-size: 9.5px; color: #64748b;">VIN: ${item.vin_code}</span>` : ''}
+                colorGroupsHtml += `
+                    <div class="inv-color-group-card ${isClrExpanded ? 'expanded' : ''}" id="color-grp-${clrKey}">
+                        <button type="button" class="inv-color-group-header" onclick="toggleColorGroup('${clrKey}')">
+                            <div class="inv-color-group-left">
+                                <span class="inv-color-dot"><i class="fa-solid fa-palette"></i></span>
+                                <div>
+                                    <div class="inv-color-name">${clr}</div>
+                                    <div class="inv-color-sub">
+                                        <span style="color:#15803d; font-weight:800;">${clrReady} Ready</span>
+                                        ${clrNonReady > 0 ? `<span> • ${clrNonReady} Matched/Hold</span>` : ''}
+                                        <span> • Total ${clrUnits.length} Unit</span>
+                                    </div>
+                                </div>
                             </div>
-                        </td>
-                        <td>
-                            <div class="table-color-pill">
-                                <i class="fa-solid fa-palette" style="color: #d7123a; font-size: 11px;"></i>
-                                <span>${item.color_description || 'Standard'}</span>
+                            <div class="inv-color-group-right">
+                                <span class="inv-color-unit-pill">${clrUnits.length} Unit</span>
+                                <i class="fa-solid fa-chevron-down inv-color-chevron"></i>
                             </div>
-                        </td>
-                        <td>
-                            <div class="table-location-meta">
-                                <span class="loc-site"><i class="fa-solid fa-building"></i> ${item.site || item.short_name_bu || 'Tunas'}</span>
-                                <span class="loc-wh"><i class="fa-solid fa-warehouse"></i> ${item.warehouse || 'Main Stock'}</span>
-                                ${item.location ? `<span style="font-size: 10px; color: #64748b;"><i class="fa-solid fa-location-dot" style="font-size: 8px; color: #c8102e;"></i> ${item.location}</span>` : ''}
-                            </div>
-                        </td>
-                        <td>
-                            <span class="badge-status-pill ${statusBadgeClass}">${statusText}</span>
-                        </td>
-                        ${!isKacab ? `<td style="text-align:center;">${actionBtnHtml}</td>` : ''}
-                    </tr>
+                        </button>
+                        <div class="inv-color-unit-list">
+                            ${unitCardsHtml}
+                        </div>
+                    </div>
                 `;
             });
 
@@ -793,29 +837,16 @@ function renderAccordionView(data, container) {
                                 <div class="accordion-model-name">${modelVarian}</div>
                                 <div class="accordion-model-badge-row">
                                     <span class="pill-count-ready"><i class="fa-solid fa-circle-check"></i> ${readyInGroup} Ready</span>
-                                    <span class="pill-count-total">${totalInGroup} Unit</span>
+                                    <span class="pill-count-total">${totalInGroup} Total</span>
+                                    <span class="pill-count-total" style="background:#eff6ff; color:#1d4ed8;">${sortedColors.length} Warna</span>
                                 </div>
+                                <div class="inv-color-pills-preview">${colorPreviewHtml}</div>
                             </div>
                         </div>
                         <i class="fa-solid fa-chevron-down accordion-chevron"></i>
                     </button>
-                    <div class="accordion-body-content">
-                        <div class="inv-table-responsive">
-                            <table class="inv-table">
-                                <thead>
-                                    <tr>
-                                        <th>RRN / No Rangka</th>
-                                        <th>Warna</th>
-                                        <th>Lokasi & Cabang</th>
-                                        <th>Status</th>
-                                        ${!isKacab ? '<th style="text-align:center;">Aksi</th>' : ''}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    ${tableRowsHtml}
-                                </tbody>
-                            </table>
-                        </div>
+                    <div class="accordion-body-content" style="padding: 10px 12px;">
+                        ${colorGroupsHtml}
                     </div>
                 </div>
             `;

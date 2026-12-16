@@ -107,11 +107,11 @@
                 <div class="inv-toolbar-right">
                     <span class="view-mode-label"><i class="fa-solid fa-eye"></i> Tampilan:</span>
                     <div class="view-mode-switcher">
-                        <button class="view-btn active" id="viewBtnTable" onclick="switchViewMode('table')" title="Tampilan Tabel Ringkas (Padat & Rapi)">
-                            <i class="fa-solid fa-table-list"></i> <span class="view-btn-text">Tabel</span>
+                        <button class="view-btn active" id="viewBtnAccordion" onclick="switchViewMode('accordion')" title="Ringkasan per Model, Tipe & Warna">
+                            <i class="fa-solid fa-layer-group"></i> <span class="view-btn-text">Ringkas</span>
                         </button>
-                        <button class="view-btn" id="viewBtnAccordion" onclick="switchViewMode('accordion')" title="Tampilan Grup Model (Bisa Dilipat)">
-                            <i class="fa-solid fa-folder-tree"></i> <span class="view-btn-text">Grup Model</span>
+                        <button class="view-btn" id="viewBtnTable" onclick="switchViewMode('table')" title="Tampilan Tabel Detail">
+                            <i class="fa-solid fa-table-list"></i> <span class="view-btn-text">Tabel</span>
                         </button>
                         <button class="view-btn" id="viewBtnGrid" onclick="switchViewMode('grid')" title="Tampilan Grid Kartu Kompak">
                             <i class="fa-solid fa-grip"></i> <span class="view-btn-text">Kartu</span>
@@ -121,7 +121,7 @@
             </div>
 
             <!-- Main Inventory Content Area -->
-            <div id="inventoryList" class="inventory-render-wrapper view-table">
+            <div id="inventoryList" class="inventory-render-wrapper view-accordion">
                 <div style="text-align: center; padding: 50px 0; color: var(--text-muted); font-size: 14px;">
                     <i class="fa-solid fa-circle-notch fa-spin" style="font-size:24px; color:var(--primary-red); margin-bottom:10px; display:block;"></i> Memuat data inventori real-time...
                 </div>
@@ -263,6 +263,6 @@
 
     <script src="../custom_alert.js"></script>
     <script src="../js/elibrary_data.js"></script>
-    <script src="../js/inventory.js?v=20261209_ro"></script>
+    <script src="../js/inventory.js?v={{ time() }}"></script>
 </body>
 </html>
