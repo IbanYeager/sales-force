@@ -140,7 +140,7 @@
             <span>Google Sheet Sinkronisasi:</span>
             <span id="googleSheetSyncStatus" style="font-weight:800; color:#14532d;">Memuat status sinkronisasi...</span>
           </div>
-          <a href="https://docs.google.com/spreadsheets/d/1rAht0x-DgMRIM379r2qwoWjhfVAq6xIm846ZwvHujQs/edit?usp=sharing" target="_blank" style="font-size:11.5px; color:#0f9d58; text-decoration:none; font-weight:800; display:inline-flex; align-items:center; gap:4px;">
+          <a href="https://docs.google.com/spreadsheets/d/1mYMEPVXSJidgDAf7no-k5Nm-yMwhDtLwiWCgKIk88UA/edit?gid=827320635#gid=827320635" target="_blank" style="font-size:11.5px; color:#0f9d58; text-decoration:none; font-weight:800; display:inline-flex; align-items:center; gap:4px;">
             <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Google Spreadsheet
           </a>
         </div>

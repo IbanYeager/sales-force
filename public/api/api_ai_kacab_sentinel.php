@@ -21,6 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once __DIR__ . '/koneksi.php';
+require_once __DIR__ . '/sheet_target_sales_helper.php';
 
 // Helper: Tentukan Periode Slice 5-harian & Minimal Target SPK
 function calculate5DayMilestone($day) {
@@ -99,6 +100,15 @@ $nama_bulan_list = [
 $periode_str = $current_day . " " . $nama_bulan_list[$current_month] . " " . $current_year;
 
 // 2. Ambil Data Sales yang AKTIF dari Google Spreadsheet / DB
+$forceSync = isset($_GET['sync']) && $_GET['sync'] === '1';
+if (function_exists('syncSalesAccountsFromTargetSheet')) {
+    syncSalesAccountsFromTargetSheet($conn, $forceSync);
+}
+$decDailyData = ($current_month === 12 && function_exists('fetchDecemberDailySpkDoPhp'))
+    ? fetchDecemberDailySpkDoPhp($forceSync)
+    : ['by_norm' => []];
+$decByNorm = $decDailyData['by_norm'] ?? [];
+
 $q_sales = $conn->query("SELECT id, username, nama_lengkap, tingkatan, nama_spv FROM sales_accounts WHERE is_active = 1 ORDER BY nama_spv ASC, nama_lengkap ASC");
 
 // BATCH PRE-FETCH TARGET & DYNAMIC DATA
@@ -154,6 +164,25 @@ if ($q_sales && $q_sales->num_rows > 0) {
             }
         }
 
+        $gap_spk = $real_spk - $tgt_spk;
+        $gap_do = $real_do - $tgt_do;
+        $rating = '';
+        $review = '';
+        if ($current_month === 12 && function_exists('normalizeSheetSalesName')) {
+            $nk = normalizeSheetSalesName($sales_name);
+            $dRow = $decByNorm[$nk] ?? null;
+            if ($dRow) {
+                $tgt_spk = intval($dRow['tgt_spk']);
+                $real_spk = intval($dRow['akt_spk']);
+                $gap_spk = isset($dRow['gap_spk']) ? intval($dRow['gap_spk']) : ($real_spk - $tgt_spk);
+                $tgt_do = intval($dRow['tgt_do']);
+                $real_do = intval($dRow['akt_do']);
+                $gap_do = isset($dRow['gap_do']) ? intval($dRow['gap_do']) : ($real_do - $tgt_do);
+                $rating = (string)($dRow['rating'] ?? '');
+                $review = (string)($dRow['review'] ?? '');
+            }
+        }
+
         $total_spk_cabang += $real_spk;
         $total_do_cabang += $real_do;
 
@@ -201,6 +230,10 @@ if ($q_sales && $q_sales->num_rows > 0) {
             'realisasi_do' => $real_do,
             'target_spk' => $tgt_spk,
             'target_do' => $tgt_do,
+            'gap_spk' => $gap_spk,
+            'gap_do' => $gap_do,
+            'rating' => $rating,
+            'review' => $review,
             'min_required' => $sales_min_required,
             'deficit' => $deficit,
             'status' => $is_passed ? 'On Track' : 'Perlu Review',

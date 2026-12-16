@@ -84,7 +84,7 @@ function populateSentinelDayOptions(selectedDay) {
   selectEl.value = String(activeDay);
 }
 
-async function loadAiSentinelKacab(customDay = null, forceFresh = false, session = null) {
+async function loadAiSentinelKacab(customDay = null, forceFresh = false, session = null, forceSheetSync = false) {
   const selectEl = document.getElementById('selectSimulasiHari');
   const today = new Date().getDate();
   const dayParam = (customDay !== null && customDay !== undefined && customDay !== '') ? parseInt(customDay, 10) : today;
@@ -144,7 +144,7 @@ async function loadAiSentinelKacab(customDay = null, forceFresh = false, session
   }
 
   try {
-    const res = await fetch(`../api/api_ai_kacab_sentinel.php?hari=${dayParam}&bulan=${monthParam}&session=${sessParam}${forceFresh ? '&t=' + Date.now() : ''}`);
+    const res = await fetch(`../api/api_ai_kacab_sentinel.php?hari=${dayParam}&bulan=${monthParam}&session=${sessParam}${forceSheetSync ? '&sync=1' : ''}${forceFresh ? '&t=' + Date.now() : ''}`);
     const json = await res.json();
 
     if (json.status === 'success') {
@@ -177,6 +177,22 @@ function renderAiSentinelUI(data) {
   const under = (isSpv && spvKey && !sentinelShowAllTeams)
     ? allUnder.filter(u => (u.nama_spv || '').toLowerCase().includes(spvKey))
     : allUnder;
+
+  const allSalesList = [...allUnder, ...(data.on_track_sales || [])];
+  const scopedSalesList = (isSpv && spvKey && !sentinelShowAllTeams)
+    ? allSalesList.filter(u => (u.nama_spv || '').toLowerCase().includes(spvKey))
+    : allSalesList;
+  const dispSales = scopedSalesList.length || (s ? s.total_sales : 0);
+  const dispSpk = scopedSalesList.reduce((acc, x) => acc + (Number(x.realisasi_spk) || 0), 0);
+  const dispDo = scopedSalesList.reduce((acc, x) => acc + (Number(x.realisasi_do) || 0), 0);
+
+  const syncStatusEl = document.getElementById('googleSheetSyncStatus');
+  if (syncStatusEl) {
+    const scopeLabel = (isSpv && spvKey && !sentinelShowAllTeams)
+      ? `Tim ${spvKey.charAt(0).toUpperCase() + spvKey.slice(1)}`
+      : 'Gabungan 2 SPV';
+    syncStatusEl.innerHTML = `Tersinkron (${dispSpk} SPK | ${dispDo} DO) &middot; ${dispSales} Wiraniaga (${scopeLabel})`;
+  }
 
   const sessLabel = (data.session === 'pagi' ? '🌅 Pagi' : (data.session === 'siang' ? '☀️ Siang' : '🌆 Sore'));
 
@@ -224,6 +240,24 @@ function renderAiSentinelUI(data) {
     <div style="display:flex; flex-direction:column; gap:10px; max-height:560px; overflow-y:auto; padding-right:6px;">
       ${under.map((u, i) => {
         const cleanSpv = (u.nama_spv || '').replace(/^Pak\s+/i, '').trim();
+        const gapSpk = (u.gap_spk !== undefined && u.gap_spk !== null) ? Number(u.gap_spk) : ((Number(u.realisasi_spk) || 0) - (Number(u.target_spk) || 0));
+        const gapDo = (u.gap_do !== undefined && u.gap_do !== null) ? Number(u.gap_do) : ((Number(u.realisasi_do) || 0) - (Number(u.target_do) || 0));
+        const ratingUpper = String(u.rating || '').toUpperCase().trim();
+        const ratingStyle = ratingUpper === 'BAIK'
+          ? 'background:#dcfce7; color:#166534; border:1px solid #86efac;'
+          : (ratingUpper === 'KURANG'
+            ? 'background:#fef3c7; color:#92400e; border:1px solid #fde68a;'
+            : (ratingUpper === 'BURUK'
+              ? 'background:#fee2e2; color:#b91c1c; border:1px solid #fecaca;'
+              : 'background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;'));
+        const ratingBadge = ratingUpper
+          ? `<span style="${ratingStyle} font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px;">${sentinelEscapeHtml(ratingUpper)}</span>`
+          : '';
+        const reviewHtml = u.review
+          ? `<div style="font-size:11.5px; color:#1e293b; background:#fffbeb; border:1px solid #fde68a; padding:5px 10px; border-radius:8px; margin-top:4px; display:block;">
+              <i class="fa-solid fa-clipboard-check" style="color:#d97706; margin-right:4px;"></i> <strong>Hasil Review:</strong> ${sentinelEscapeHtml(u.review)}
+            </div>`
+          : '';
         return `
         <div style="background:#ffffff; border:1px solid #e2e8f0; border-left:4px solid #ef4444; border-radius:12px; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; gap:14px; box-shadow:0 2px 8px rgba(15,23,42,0.03);">
           <div style="flex:1; min-width:0;">
@@ -231,10 +265,12 @@ function renderAiSentinelUI(data) {
               <span style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; font-size:10.5px; font-weight:800; padding:2px 8px; border-radius:999px;">Defisit -${u.deficit} SPK</span>
               <strong style="font-size:13.5px; color:#0f172a;">${i + 1}. ${sentinelEscapeHtml(u.nama_sales)}</strong>
               <span style="font-size:11px; font-weight:700; color:#475569; background:#f1f5f9; padding:2px 8px; border-radius:6px;">SPV ${sentinelEscapeHtml(cleanSpv)}</span>
+              ${ratingBadge}
             </div>
             <div style="font-size:12px; color:#475569; margin:6px 0 4px;">
-              Target: <strong style="color:#0f172a;">${u.target_spk} SPK / ${u.target_do} DO</strong> &middot; Aktual: <strong style="color:#dc2626;">${u.realisasi_spk} SPK / ${u.realisasi_do} DO</strong> <span style="color:#94a3b8;">(Min. Hari Ini: ${u.min_required} SPK)</span>
+              Target: <strong style="color:#0f172a;">${u.target_spk} SPK / ${u.target_do} DO</strong> &middot; Aktual: <strong style="color:#dc2626;">${u.realisasi_spk} SPK / ${u.realisasi_do} DO</strong> &middot; GAP: <strong style="color:${gapSpk < 0 ? '#dc2626' : '#16a34a'};">${gapSpk > 0 ? '+' + gapSpk : gapSpk} SPK</strong> / <strong style="color:${gapDo < 0 ? '#dc2626' : '#16a34a'};">${gapDo > 0 ? '+' + gapDo : gapDo} DO</strong> <span style="color:#94a3b8;">(Min. Hari Ini: ${u.min_required} SPK)</span>
             </div>
+            ${reviewHtml}
             <div style="font-size:11.5px; color:#5b21b6; background:#f5f3ff; border:1px solid #ede9fe; padding:5px 10px; border-radius:8px; margin-top:4px; display:inline-block;">
               <i class="fa-solid fa-robot" style="margin-right:4px;"></i> <em>${sentinelEscapeHtml((u.ai_advice || '').replace(/\bPak\s+/gi, ''))}</em>
             </div>
@@ -439,22 +475,18 @@ async function syncGoogleSheetNow() {
   }
 
   try {
-    const res = await fetch('../api/api_sheets_sync.php?action=pull');
-    const data = await res.json();
-    if (data.status === 'success') {
-      if (statusEl) {
-        statusEl.innerHTML = `Tersinkron (${data.totals.total_actual_spk} SPK | ${data.totals.total_actual_do} DO) &middot; ${data.synced_count} Wiraniaga`;
+    sessionStorage.removeItem('kacab_hierarchy_cache');
+    sessionStorage.removeItem('kacab_hierarchy_cache_time');
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith('kacab_sentinel_cache')) {
+        sessionStorage.removeItem(k);
       }
-      sessionStorage.removeItem('kacab_hierarchy_cache');
-      sessionStorage.removeItem('kacab_hierarchy_cache_time');
-      for (let i = 1; i <= 31; i++) {
-        sessionStorage.removeItem(`kacab_sentinel_cache_${i}_${new Date().getMonth() + 1}`);
-      }
-      alert(`✅ ${data.message}\nTotal SPK: ${data.totals.total_actual_spk} | Total DO: ${data.totals.total_actual_do}\nJumlah Wiraniaga Aktif: ${data.synced_count} Orang`);
-      await loadAiSentinelKacab(null, true);
-      await loadGoogleSheetSyncStatus();
-    } else {
-      alert('Gagal sinkron: ' + (data.message || 'Error'));
+    }
+    await loadAiSentinelKacab(null, true, currentSentinelSession, true);
+    if (aiSentinelData && aiSentinelData.summary) {
+      const sum = aiSentinelData.summary;
+      alert(`✅ Sinkronisasi Controlling Harian & Mingguan Berhasil!\nTotal SPK: ${sum.total_spk_cabang} | Total DO: ${sum.total_do_cabang}\nJumlah Wiraniaga Aktif: ${sum.total_sales} Orang`);
     }
   } catch (err) {
     console.error('Error syncing Google Sheets:', err);
@@ -493,7 +525,6 @@ async function loadGoogleSheetSyncStatus() {
 
 document.addEventListener('DOMContentLoaded', () => {
   loadSentinelSettingsIntoForm();
-  loadGoogleSheetSyncStatus();
   loadAiSentinelKacab();
 });
 

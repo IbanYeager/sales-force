@@ -350,12 +350,27 @@ if (!function_exists('fetchDecemberDailySpkDoPhp')) {
                 if ($no === '' || !ctype_digit($no) || $nama === '') continue;
                 $norm = normSalesKey($nama);
                 if ($norm === 'shovia') $norm = 'shoviasyafany';
+                $tgtSpk = intval(preg_replace('/[^\d-]/', '', (string)($r[3] ?? '0')));
+                $aktSpk = intval(preg_replace('/[^\d-]/', '', (string)($r[4] ?? '0')));
+                $gapSpkRaw = trim((string)($r[5] ?? ''));
+                $gapSpk = $gapSpkRaw !== '' ? intval(preg_replace('/[^\d-]/', '', $gapSpkRaw)) : ($aktSpk - $tgtSpk);
+                $tgtDo = intval(preg_replace('/[^\d-]/', '', (string)($r[6] ?? '0')));
+                $aktDo = intval(preg_replace('/[^\d-]/', '', (string)($r[7] ?? '0')));
+                $gapDoRaw = trim((string)($r[8] ?? ''));
+                $gapDo = $gapDoRaw !== '' ? intval(preg_replace('/[^\d-]/', '', $gapDoRaw)) : ($aktDo - $tgtDo);
+                $rating = strtoupper(trim((string)($r[9] ?? '')));
+                $review = trim((string)($r[10] ?? ''));
+
                 $byNorm[$norm] = [
                     'nama' => strtoupper($nama),
-                    'tgt_spk' => intval(preg_replace('/[^\d-]/', '', (string)($r[3] ?? '0'))),
-                    'akt_spk' => intval(preg_replace('/[^\d-]/', '', (string)($r[4] ?? '0'))),
-                    'tgt_do' => intval(preg_replace('/[^\d-]/', '', (string)($r[6] ?? '0'))),
-                    'akt_do' => intval(preg_replace('/[^\d-]/', '', (string)($r[7] ?? '0')))
+                    'tgt_spk' => $tgtSpk,
+                    'akt_spk' => $aktSpk,
+                    'gap_spk' => $gapSpk,
+                    'tgt_do' => $tgtDo,
+                    'akt_do' => $aktDo,
+                    'gap_do' => $gapDo,
+                    'rating' => $rating,
+                    'review' => $review
                 ];
             }
         }
