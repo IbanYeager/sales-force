@@ -299,8 +299,12 @@ async function fetchDecemberDailySpkDo(forceFresh = false) {
         map[norm] = {
           tgt_spk: parseInt(String(r[3] || '0').replace(/[^\d-]/g, ''), 10) || 0,
           akt_spk: parseInt(String(r[4] || '0').replace(/[^\d-]/g, ''), 10) || 0,
+          gap_spk: parseInt(String(r[5] || '0').replace(/[^\d-]/g, ''), 10) || 0,
           tgt_do: parseInt(String(r[6] || '0').replace(/[^\d-]/g, ''), 10) || 0,
-          akt_do: parseInt(String(r[7] || '0').replace(/[^\d-]/g, ''), 10) || 0
+          akt_do: parseInt(String(r[7] || '0').replace(/[^\d-]/g, ''), 10) || 0,
+          gap_do: parseInt(String(r[8] || '0').replace(/[^\d-]/g, ''), 10) || 0,
+          rating: String(r[9] || '').trim().toUpperCase(),
+          review: String(r[10] || '').trim()
         };
       });
     }));
@@ -415,8 +419,12 @@ async function fetchBranchHierarchy(forceFresh = false) {
         nama_spv: spv,
         target_spk: dd ? dd.tgt_spk : ((t.target_spk_bulan !== undefined) ? Number(t.target_spk_bulan) : Number(t.target_spk || 0)),
         real_spk: dd ? dd.akt_spk : ((t.realisasi_spk_bulan !== undefined) ? Number(t.realisasi_spk_bulan) : Number(t.realisasi_spk || 0)),
+        gap_spk: dd ? dd.gap_spk : null,
         target_do: dd ? dd.tgt_do : Number(sr.target_do || 0),
         real_do: dd ? dd.akt_do : Number(sr.real_do || 0),
+        gap_do: dd ? dd.gap_do : null,
+        rating: dd ? dd.rating : '',
+        review: dd ? dd.review : '',
         evaluasi_do_label: dd ? 'Harian Desember 2026' : ('Bulan Berjalan (' + ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][new Date().getMonth()] + ' 2026)')
       });
     });

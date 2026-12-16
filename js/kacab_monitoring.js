@@ -74,6 +74,15 @@ function applyHierFilters() {
         ? 'background:#10b981; box-shadow:0 0 6px #10b981;'
         : 'background:#94a3b8;';
 
+      const gapSpk = (s.gap_spk !== null && s.gap_spk !== undefined) ? s.gap_spk : (s.real_spk - s.target_spk);
+      const gapDo = (s.gap_do !== null && s.gap_do !== undefined) ? s.gap_do : (s.real_do - s.target_do);
+      const gapSpkColor = gapSpk >= 0 ? '#15803d' : '#dc2626';
+      const gapDoColor = gapDo >= 0 ? '#15803d' : '#dc2626';
+      const rating = (s.rating || '').toUpperCase();
+      const ratingBadge = rating
+        ? `<span style="font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:4px; background:${rating === 'BAIK' ? '#dcfce7' : (rating === 'KURANG' ? '#fef3c7' : '#fee2e2')}; color:${rating === 'BAIK' ? '#15803d' : (rating === 'KURANG' ? '#b45309' : '#b91c1c')};">${escapeHtml(rating)}</span>`
+        : '';
+
       return `
         <div class="hier-sale" onclick="openSalesDrill(${s.id})" role="button" tabindex="0"
           onkeydown="if(event.key==='Enter')openSalesDrill(${s.id})"
@@ -81,23 +90,25 @@ function applyHierFilters() {
           <div class="sale-ident">
             <img class="sale-avatar" src="${salesAvatarUrl(s)}" alt="${escapeHtml(s.nama)}" loading="lazy" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(s.nama)}&background=f2f4f8&color=64748d';">
             <div class="info">
-              <div class="nm" style="display:flex; align-items:center; gap:6px;">
+              <div class="nm" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 <span class="status-dot" style="${salesDotStyle} width:8px; height:8px;" title="${isSalesOnline ? 'Sales Online Sekarang' : 'Offline'}"></span>
                 <span>${escapeHtml(s.nama)}</span>
                 ${isSalesOnline ? '<span style="font-size:9.5px; font-weight:800; background:#dcfce7; color:#15803d; padding:1px 5px; border-radius:4px;">Online</span>' : ''}
+                ${ratingBadge}
               </div>
               <div class="sd" style="display:flex; align-items:center; gap:6px;">
                 <span>${escapeHtml(s.tingkatan)}</span>
                 <span style="color:#94a3b8; font-size:10px;">&middot; ${s.last_active_formatted || 'Offline'}</span>
               </div>
+              ${s.review ? `<div style="font-size:10.5px; color:#475569; margin-top:3px; line-height:1.3;"><i class="fa-regular fa-comment-dots" style="color:#64748b; margin-right:4px;"></i>${escapeHtml(s.review)}</div>` : ''}
             </div>
           </div>
           <div class="mini-meter">
-            <div class="mm-head"><span>SPK</span><b>${s.real_spk}/${s.target_spk}</b></div>
+            <div class="mm-head"><span>SPK <small style="color:${gapSpkColor}; font-weight:800;">(${gapSpk >= 0 ? '+' : ''}${gapSpk})</small></span><b>${s.real_spk}/${s.target_spk}</b></div>
             <div class="track"><div class="fill blue" style="width:${Math.min(pSpk, 100)}%"></div></div>
           </div>
           <div class="mini-meter">
-            <div class="mm-head"><span>DO</span><b>${s.real_do}/${s.target_do}</b></div>
+            <div class="mm-head"><span>DO <small style="color:${gapDoColor}; font-weight:800;">(${gapDo >= 0 ? '+' : ''}${gapDo})</small></span><b>${s.real_do}/${s.target_do}</b></div>
             <div class="track"><div class="fill red" style="width:${Math.min(pDo, 100)}%"></div></div>
           </div>
           <span class="ach-chip ${pctClass(pDo)}">${pDo}%</span>
