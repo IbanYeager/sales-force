@@ -369,7 +369,7 @@ document.addEventListener('DOMContentLoaded', () => {
             body.modal-open .desktop-content,
             body.modal-open .desktop-shell,
             body.modal-open .mobile-app {
-                touch-action: none !important;
+                touch-action: pan-y !important;
             }
             .modal-overlay,
             .popup-overlay,
@@ -540,7 +540,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const overlay = target.closest('.modal-overlay, .popup-overlay, .kircon-modal-overlay, .olx-modal-overlay, .arcade-modal-overlay, .flyer-modal-overlay, .lightbox-modal');
         if (!overlay) return;
 
-        const scrollable = target.closest('.modal-content, .modal-sheet, .modal-box, .modal-body, .feature-modal-grid, .popup-card, .kircon-modal-box, .olx-modal-box');
+        const scrollable = target.closest('.modal-content, .modal-sheet, .modal-box, .modal-body, .modal-sheet-body, #adm-sheet, .adm-body, .feature-modal-grid, .popup-card, .popup-content, .kircon-modal-box, .olx-modal-box, .spv-modal-box, .spv-modal-content, .kcb-modal-box, .kcb-modal-content, .swal2-popup');
         if (!scrollable) {
             if (e.cancelable) e.preventDefault();
         }
@@ -554,7 +554,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const overlay = target.closest('.modal-overlay, .popup-overlay, .kircon-modal-overlay, .olx-modal-overlay, .arcade-modal-overlay, .flyer-modal-overlay, .lightbox-modal');
         if (!overlay) return;
 
-        const scrollable = target.closest('.modal-content, .modal-sheet, .modal-box, .modal-body, .feature-modal-grid, .popup-card, .kircon-modal-box, .olx-modal-box');
+        const scrollable = target.closest('.modal-content, .modal-sheet, .modal-box, .modal-body, .modal-sheet-body, #adm-sheet, .adm-body, .feature-modal-grid, .popup-card, .popup-content, .kircon-modal-box, .olx-modal-box, .spv-modal-box, .spv-modal-content, .kcb-modal-box, .kcb-modal-content, .swal2-popup');
         if (!scrollable) {
             if (e.cancelable) e.preventDefault();
         }
