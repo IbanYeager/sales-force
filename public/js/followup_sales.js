@@ -179,6 +179,10 @@ function initFollowupTabs() {
               <div class="num" style="color:#34d399;" id="heroSpkCount">0</div>
               <div class="lbl">SPK</div>
             </div>
+            <div class="hero-kpi-chip" id="kpiChipDo" style="background:rgba(245,158,11,0.16); border-color:rgba(245,158,11,0.38); cursor:pointer;" onclick="handleStatusFilter('do')" title="Klik untuk melihat customer yang sudah DO">
+              <div class="num" style="color:#fbbf24;" id="heroDoCount">0</div>
+              <div class="lbl">Sudah DO</div>
+            </div>
           </div>
         </div>
 
@@ -253,6 +257,8 @@ function initFollowupTabs() {
                 <option value="Menunggu Respon">🟡 Menunggu Respon</option>
                 <option value="Tertarik / Jadwal Servis">🟣 Tertarik / Servis</option>
                 <option value="Deal / Selesai">🟢 Deal / Selesai</option>
+                <option value="spk">📝 SPK</option>
+                <option value="do">🚚 Sudah DO</option>
                 <option value="Tidak Tertarik">⚪ Tidak Tertarik</option>
                 <option value="sudah_fu">Sudah Di-Follow Up (Semua)</option>
               </select>
@@ -758,6 +764,7 @@ function updateHeroStats() {
   const waiting = list.filter(c => c.followup_status === 'Menunggu Respon').length;
   const interested = list.filter(c => c.followup_status === 'Tertarik / Jadwal Servis').length;
   const deal = list.filter(c => String(c.spk).toUpperCase() === 'TRUE' || c.followup_status === 'Deal / Selesai' || (c.remarks && (c.remarks.toLowerCase().includes('spk') || c.remarks.toLowerCase().includes('sudah do')))).length;
+  const doCount = list.filter(isCustomerDo).length;
   const rejected = list.filter(c => c.followup_status === 'Tidak Tertarik' || c.remarks === 'Customer menolak').length;
 
   const elTotal = document.getElementById('heroTotalCount');
@@ -766,6 +773,7 @@ function updateHeroStats() {
   const elFollowed = document.getElementById('heroFollowedCount');
   const elInterested = document.getElementById('heroInterestedCount');
   const elSpk = document.getElementById('heroSpkCount');
+  const elDo = document.getElementById('heroDoCount');
 
   if (elTotal) elTotal.textContent = total;
   if (elPending) elPending.textContent = pending;
@@ -773,6 +781,7 @@ function updateHeroStats() {
   if (elFollowed) elFollowed.textContent = followedUp;
   if (elInterested) elInterested.textContent = interested;
   if (elSpk) elSpk.textContent = deal;
+  if (elDo) elDo.textContent = doCount;
 
   // Filter Tab Badges
   const bAll = document.getElementById('countBadgeAll');
@@ -858,6 +867,15 @@ function handleCategoryFilter(cat, btn) {
   renderCustomerCards();
 }
 
+function isCustomerDo(c) {
+  if (!c) return false;
+  const doUnit = String(c.do_unit || '').trim().toUpperCase();
+  const allDo = String(c.all_do || '').trim();
+  const rem = String(c.remarks || '').toLowerCase();
+  const hasAllDo = allDo !== '' && allDo !== '-' && allDo !== '0' && allDo.toUpperCase().includes('DO');
+  return doUnit === 'TRUE' || doUnit === 'IYA' || hasAllDo || rem.includes('sudah do') || /\bdo\b/i.test(rem);
+}
+
 function handleStatusFilter(status, btn) {
   followupState.activeStatus = status;
 
@@ -867,6 +885,7 @@ function handleStatusFilter(status, btn) {
   else if (status === 'belum_fu' || status === 'Belum Dihubungi') document.getElementById('kpiChipBelum')?.classList.add('active-kpi');
   else if (status === 'sudah_fu') document.getElementById('kpiChipSudah')?.classList.add('active-kpi');
   else if (status === 'spk' || status === 'Deal / Selesai') document.getElementById('kpiChipSpk')?.classList.add('active-kpi');
+  else if (status === 'do') document.getElementById('kpiChipDo')?.classList.add('active-kpi');
   else if (status === 'Menunggu Respon') document.getElementById('kpiChipWaiting')?.classList.add('active-kpi');
   else if (status === 'Tertarik / Jadwal Servis') document.getElementById('kpiChipInterested')?.classList.add('active-kpi');
 
@@ -921,6 +940,8 @@ function renderCustomerCards(preserveRenderLimit = false) {
       list = list.filter(c => c.followup_status && c.followup_status !== 'Belum Dihubungi' && c.followup_status !== 'belum_fu');
     } else if (followupState.activeStatus === 'spk') {
       list = list.filter(c => String(c.spk).toUpperCase() === 'TRUE' || c.followup_status === 'Deal / Selesai' || (c.remarks && (c.remarks.toLowerCase().includes('spk') || c.remarks.toLowerCase().includes('sudah do'))));
+    } else if (followupState.activeStatus === 'do') {
+      list = list.filter(isCustomerDo);
     } else if (followupState.activeStatus === 'Tidak Tertarik') {
       list = list.filter(c => c.followup_status === 'Tidak Tertarik' || c.remarks === 'Customer menolak');
     } else {
