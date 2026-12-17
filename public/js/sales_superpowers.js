@@ -1678,7 +1678,7 @@ const SalesSuperpowers = {
         return;
       }
 
-      this.radarData = result.data;
+      this.radarData = this.deduplicateRadarLeads(result.data);
       this.renderRadarLeafletMap(this.radarData, lat, lng);
       this.renderRadarLeadCards(this.radarData);
       if (this.districtsList && this.districtsList.length > 0) {
@@ -1689,6 +1689,60 @@ const SalesSuperpowers = {
       console.error(e);
       listContainer.innerHTML = `<div class="alert-box-error">Gagal memuat data radar: ${e.message}</div>`;
     }
+  },
+
+  /**
+   * Deduplikasi data customer agar 1 customer tampil 1x (prioritas tertinggi: SPK/Deal/Closing).
+   */
+  deduplicateRadarLeads(leads) {
+    if (!Array.isArray(leads) || leads.length === 0) return [];
+
+    const getStatusRank = (c) => {
+      const st = `${c.status || ''} ${c.sales_fu_status || ''}`.toLowerCase();
+      if (/spk|deal|selesai|closing|\bdo\b/.test(st)) return 4;
+      if (/tertarik|servis|prospek/.test(st)) return 3;
+      if (/menunggu/.test(st)) return 2;
+      if (this.isLeadFollowedUp(c)) return 1;
+      return 0;
+    };
+
+    const getLeadKey = (c, idx) => {
+      const name = String(c.customer_name || c.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const phone = String(c.phone || c.no_hp || c.hp || '').replace(/\D/g, '');
+      const plate = String(c.plate || c.no_polisi || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (name && plate) return `np:${name}|${plate}`;
+      if (name && phone.length >= 6) return `nh:${name}|${phone}`;
+      if (phone.length >= 6) return `p:${phone}`;
+      if (plate) return `pl:${plate}`;
+      if (name) return `n:${name}`;
+      return `id:${c.id || idx}`;
+    };
+
+    const bestByKey = new Map();
+    leads.forEach((c, idx) => {
+      const key = getLeadKey(c, idx);
+      const existing = bestByKey.get(key);
+      if (!existing) {
+        bestByKey.set(key, c);
+        return;
+      }
+
+      const rankNew = getStatusRank(c);
+      const rankOld = getStatusRank(existing);
+      if (rankNew > rankOld) {
+        bestByKey.set(key, c);
+        return;
+      }
+      if (rankNew === rankOld) {
+        const dateNew = Date.parse(c.followup_date || c.updated_at || '') || 0;
+        const dateOld = Date.parse(existing.followup_date || existing.updated_at || '') || 0;
+        if (dateNew > dateOld || (dateNew === dateOld && Number(c.id || 0) > Number(existing.id || 0))) {
+          bestByKey.set(key, c);
+        }
+      }
+    });
+
+    return Array.from(bestByKey.values());
   },
 
   updateRadarRadiusCircle(lat, lng, radiusKm) {
