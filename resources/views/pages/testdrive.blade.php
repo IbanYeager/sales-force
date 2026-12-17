@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/style.css?v=20261021_mobile_fix_v10" />
-    <link rel="stylesheet" href="../css/testdrive.css?v=20260908_v11">
+    <link rel="stylesheet" href="../css/testdrive.css?v={{ time() }}">
     <script src="../js/sidebar_desktop.js?v={{ time() }}"></script>
 
     <link rel="manifest" href="../manifest.json">
@@ -29,7 +29,7 @@
             </span>
         </header>
 
-        <div class="container" style="margin-top: 15px;">
+        <div class="container" style="margin-top: 0; padding: 14px 16px 24px; position: relative; z-index: 1;">
 
             <!-- ═══ TOP TAB NAVIGATION ═══ -->
             <div class="td-tabs-nav">

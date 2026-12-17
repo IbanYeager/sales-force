@@ -288,10 +288,6 @@
                                 <div class="category-icon"><i class="fa-solid fa-users"></i></div>
                                 <span class="category-text">Database</span>
                             </a>
-                            <a href="pages/testdrive.html" class="category-item">
-                                <div class="category-icon"><i class="fa-solid fa-car-side"></i></div>
-                                <span class="category-text">Test Drive</span>
-                            </a>
                         </div>
                     </div>
 
