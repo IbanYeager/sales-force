@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/css/style_kacab.css?v={{ time() }}">
   <link rel="stylesheet" href="/css/followup.css?v=20260922_searchable_filter">
   <link rel="stylesheet" href="/css/radar.css?v=20261202_radar">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 
@@ -793,7 +795,7 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="/custom_alert.js?v=26"></script>
   <script src="/js/kacab_global.js?v=20261209_v4"></script>
-  <script src="/js/sales_superpowers.js?v=20261202_monitoring_v3"></script>
+  <script src="/js/sales_superpowers.js?v=20261217_kacab_map_v4"></script>
   <script src="/js/followup_master.js?v=20261209_charts_v2"></script>
   <script src="/js/pwa-app.js?v=20261021_v20"></script>
 </body>

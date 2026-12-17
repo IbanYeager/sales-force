@@ -11,6 +11,21 @@
  * 7. Live Stock Quick Checker
  */
 
+if (typeof window !== 'undefined' && typeof window.escapeHtml !== 'function') {
+  window.escapeHtml = function (str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  };
+}
+const escapeHtml = (typeof window !== 'undefined' && window.escapeHtml)
+  ? window.escapeHtml
+  : (s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
+
 const SalesSuperpowers = {
   recognition: null,
   isRecording: false,
@@ -922,16 +937,14 @@ const SalesSuperpowers = {
 
     const isSupervisorView = (this.radarRole === 'kacab' || this.radarRole === 'spv');
 
-    this.radarMode = isSupervisorView ? 'radius' : (localStorage.getItem('savedRadarMode') || 'radius');
+    this.radarMode = isSupervisorView ? 'polreg' : (localStorage.getItem('savedRadarMode') || 'radius');
     this.currentRadius = isSupervisorView ? 999 : (parseFloat(radiusKm) || 1);
     this.currentDistrict = district && district !== 'all' ? district : ((!isSupervisorView && this.radarMode === 'polreg') ? 'buahbatu' : 'all');
 
-    // Pre-load Polreg polygon districts data early if needed in Sales mode
-    if (!isSupervisorView) {
-      try {
-        await this.loadPolregDistrictsData();
-      } catch (e) {}
-    }
+    // Pre-load Polreg polygon districts data
+    try {
+      await this.loadPolregDistrictsData();
+    } catch (e) {}
 
     // Ensure CSS styles are injected
     this.ensureRadarStyles();
@@ -1048,8 +1061,8 @@ const SalesSuperpowers = {
             </div>
           </div>
 
-          <!-- Controls Row: Kecamatan / Polreg Polygon (Opsi 2) -->
-          <div id="radarPolregControlStrip" class="radar-controls-strip" style="margin-bottom: 14px; display:${this.radarMode === 'polreg' ? 'flex' : 'none'}; flex-direction:column; gap:10px;">
+          <!-- Controls Row: Kecamatan / Polreg Polygon (Opsi 2 / Supervisor Map) -->
+          <div id="radarPolregControlStrip" class="radar-controls-strip" style="margin-bottom: 14px; display:${(isSupervisorView || this.radarMode === 'polreg') ? 'flex' : 'none'}; flex-direction:column; gap:10px;">
             <div class="radar-zone-container" style="width: 100%; display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#f8fafc; padding:10px 14px; border-radius:12px; border:1.5px solid #e2e8f0;">
               <span style="font-size:12px; font-weight:800; color:#0f172a; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
                 <i class="fa-solid fa-draw-polygon" style="color:#d7123a;"></i> Filter Kecamatan &amp; Polygon:
@@ -1057,7 +1070,8 @@ const SalesSuperpowers = {
 
               <!-- Quick District Chips Scroll (8 Kecamatan FOA) -->
               <div class="radar-zone-chips-scroll" style="display:flex; align-items:center; gap:6px; overflow-x:auto; flex:1; min-width:240px; padding:2px 0;">
-                <button type="button" class="radar-zone-chip ${(!this.currentDistrict || this.currentDistrict === 'buahbatu' || this.currentDistrict === 'all') ? 'active' : ''}" data-zone="buahbatu" onclick="SalesSuperpowers.handleZoneChange('buahbatu', '${containerId}')" title="8 Kecamatan FOA: Buahbatu">
+                ${isSupervisorView ? `<button type="button" class="radar-zone-chip ${(!this.currentDistrict || this.currentDistrict === 'all') ? 'active' : ''}" data-zone="all" onclick="SalesSuperpowers.handleZoneChange('all', '${containerId}')">🌍 Semua Kecamatan</button>` : ''}
+                <button type="button" class="radar-zone-chip ${(!isSupervisorView && (!this.currentDistrict || this.currentDistrict === 'buahbatu' || this.currentDistrict === 'all')) || this.currentDistrict === 'buahbatu' ? 'active' : ''}" data-zone="buahbatu" onclick="SalesSuperpowers.handleZoneChange('buahbatu', '${containerId}')" title="8 Kecamatan FOA: Buahbatu">
                   ⭐ Buahbatu
                 </button>
                 <button type="button" class="radar-zone-chip ${this.currentDistrict === 'kircon' || this.currentDistrict === 'kiaracondong' ? 'active' : ''}" data-zone="kircon" onclick="SalesSuperpowers.handleZoneChange('kircon', '${containerId}')" title="8 Kecamatan FOA: Kiaracondong">
@@ -1094,7 +1108,32 @@ const SalesSuperpowers = {
               </div>
             </div>
           </div>
-        ` : ''}
+        ` : `
+          <!-- Supervisor Polreg Kecamatan Filter Strip -->
+          <div id="radarPolregControlStrip" class="radar-controls-strip" style="margin-bottom: 14px; display:flex; flex-direction:column; gap:10px;">
+            <div class="radar-zone-container" style="width: 100%; display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#f8fafc; padding:10px 14px; border-radius:12px; border:1.5px solid #e2e8f0;">
+              <span style="font-size:12px; font-weight:800; color:#0f172a; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+                <i class="fa-solid fa-draw-polygon" style="color:#d7123a;"></i> Peta Per Kecamatan:
+              </span>
+              <div class="radar-zone-chips-scroll" style="display:flex; align-items:center; gap:6px; overflow-x:auto; flex:1; min-width:240px; padding:2px 0;">
+                <button type="button" class="radar-zone-chip ${(!this.currentDistrict || this.currentDistrict === 'all') ? 'active' : ''}" data-zone="all" onclick="SalesSuperpowers.handleZoneChange('all', '${containerId}')">🌍 Semua Kecamatan</button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'buahbatu' ? 'active' : ''}" data-zone="buahbatu" onclick="SalesSuperpowers.handleZoneChange('buahbatu', '${containerId}')">⭐ Buahbatu</button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'kircon' || this.currentDistrict === 'kiaracondong' ? 'active' : ''}" data-zone="kircon" onclick="SalesSuperpowers.handleZoneChange('kircon', '${containerId}')">⭐ Kiaracondong</button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'antapani' ? 'active' : ''}" data-zone="antapani" onclick="SalesSuperpowers.handleZoneChange('antapani', '${containerId}')">⭐ Antapani</button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'arcamanik' ? 'active' : ''}" data-zone="arcamanik" onclick="SalesSuperpowers.handleZoneChange('arcamanik', '${containerId}')">⭐ Arcamanik</button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'andir' ? 'active' : ''}" data-zone="andir" onclick="SalesSuperpowers.handleZoneChange('andir', '${containerId}')">⭐ Andir</button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'bojongloa_kidul' || this.currentDistrict === 'bojongloa kidul' ? 'active' : ''}" data-zone="bojongloa_kidul" onclick="SalesSuperpowers.handleZoneChange('bojongloa_kidul', '${containerId}')">⭐ Bojongloa Kidul</button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'cidadap' ? 'active' : ''}" data-zone="cidadap" onclick="SalesSuperpowers.handleZoneChange('cidadap', '${containerId}')">⭐ Cidadap</button>
+                <button type="button" class="radar-zone-chip ${this.currentDistrict === 'ujungberung' ? 'active' : ''}" data-zone="ujungberung" onclick="SalesSuperpowers.handleZoneChange('ujungberung', '${containerId}')">⭐ Ujungberung</button>
+              </div>
+              <div style="display:inline-flex; align-items:center;">
+                <select id="radarTopDistrictSelect" class="radar-district-select" onchange="SalesSuperpowers.handleZoneChange(this.value, '${containerId}')" style="font-size:11.5px; font-weight:700; padding:5px 10px; border-radius:8px; border:1.5px solid #cbd5e1; background:#ffffff; color:#0f172a; cursor:pointer;">
+                  <option value="all">Semua Kecamatan Terdaftar...</option>
+                  <optgroup id="radarTopOptgroupAllDistricts" label="Semua Kecamatan Terdaftar"></optgroup>
+                </select>
+              </div>
+            </div>
+          </div>`}
 
         <!-- Interactive Map Filter Bar (Applies directly to Map Markers & Cards) -->
         <div id="radarMapFilterContainer" style="margin-bottom: 12px;"></div>
@@ -2616,7 +2655,42 @@ const SalesSuperpowers = {
       }
     }
 
+    const countSpkDeal = segmentLeads.filter(c => {
+      const s = String(c.status || '').toLowerCase();
+      return s.includes('spk') || s.includes('deal') || s.includes('selesai') || s.includes('closing');
+    }).length;
+    const fuPct = countAll > 0 ? Math.round((countSudahFu / countAll) * 100) : 0;
+    const zoneTitle = (this.currentDistrict && this.currentDistrict !== 'all')
+      ? `Kecamatan ${String(this.currentDistrict).replace(/_/g, ' ').toUpperCase()}`
+      : 'Semua Wilayah (Cabang)';
+
+    const supervisorSummaryHtml = isSupervisorView ? `
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:12px;">
+        <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:12px; padding:10px 14px;">
+          <div style="font-size:10.5px; font-weight:800; color:#64748b; text-transform:uppercase;">Database (${escapeHtml(zoneTitle)})</div>
+          <div style="font-size:20px; font-weight:900; color:#0f172a; margin-top:2px;">${countAll.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#64748b;">Data</span></div>
+        </div>
+        <div style="background:#f0f9ff; border:1.5px solid #bae6fd; border-radius:12px; padding:10px 14px;">
+          <div style="font-size:10.5px; font-weight:800; color:#0369a1; text-transform:uppercase;">Sudah Ter-Follow Up</div>
+          <div style="font-size:20px; font-weight:900; color:#0284c7; margin-top:2px;">${countSudahFu.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:800; color:#0369a1;">(${fuPct}%)</span></div>
+        </div>
+        <div style="background:#fffbeb; border:1.5px solid #fde68a; border-radius:12px; padding:10px 14px;">
+          <div style="font-size:10.5px; font-weight:800; color:#b45309; text-transform:uppercase;">Prospek / Menunggu</div>
+          <div style="font-size:20px; font-weight:900; color:#d97706; margin-top:2px;">${(countMenunggu + countTertarik).toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#b45309;">Data</span></div>
+        </div>
+        <div style="background:#ecfdf5; border:1.5px solid #a7f3d0; border-radius:12px; padding:10px 14px;">
+          <div style="font-size:10.5px; font-weight:800; color:#047857; text-transform:uppercase;">SPK / Deal / Closing</div>
+          <div style="font-size:20px; font-weight:900; color:#059669; margin-top:2px;">${countSpkDeal.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#047857;">Unit</span></div>
+        </div>
+        <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:12px; padding:10px 14px;">
+          <div style="font-size:10.5px; font-weight:800; color:#475569; text-transform:uppercase;">Belum Follow Up</div>
+          <div style="font-size:20px; font-weight:900; color:#334155; margin-top:2px;">${countBelum.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#64748b;">Data</span></div>
+        </div>
+      </div>
+    ` : '';
+
     filterContainer.innerHTML = `
+      ${supervisorSummaryHtml}
       <div class="radar-filter-panel" style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:12px 14px;">
         <div style="display:flex; flex-direction:column; gap:10px;">
           <!-- Row 1: Search & Reset Filter -->
