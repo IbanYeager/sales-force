@@ -1730,43 +1730,58 @@ const SalesSuperpowers = {
       return 0;
     };
 
-    const getLeadKey = (c, idx) => {
-      const name = String(c.customer_name || c.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
-      const phone = String(c.phone || c.no_hp || c.hp || '').replace(/\D/g, '');
-      const plate = String(c.plate || c.no_polisi || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (name && plate) return `np:${name}|${plate}`;
-      if (name && phone.length >= 6) return `nh:${name}|${phone}`;
-      if (phone.length >= 6) return `p:${phone}`;
-      if (plate) return `pl:${plate}`;
-      if (name) return `n:${name}`;
-      return `id:${c.id || idx}`;
+    const isBetterLead = (candidate, current) => {
+      const rankNew = getStatusRank(candidate);
+      const rankOld = getStatusRank(current);
+      if (rankNew !== rankOld) return rankNew > rankOld;
+      const dateNew = Date.parse(candidate.followup_date || candidate.updated_at || '') || 0;
+      const dateOld = Date.parse(current.followup_date || current.updated_at || '') || 0;
+      if (dateNew !== dateOld) return dateNew > dateOld;
+      return Number(candidate.id || 0) > Number(current.id || 0);
     };
 
-    const bestByKey = new Map();
+    const winners = [];
+    const keyToWinnerIdx = new Map();
+
     leads.forEach((c, idx) => {
-      const key = getLeadKey(c, idx);
-      const existing = bestByKey.get(key);
-      if (!existing) {
-        bestByKey.set(key, c);
-        return;
+      const name = String(c.customer_name || c.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      let phone = String(c.phone || c.no_hp || c.hp || '').replace(/\D/g, '');
+      if (phone.startsWith('62') && phone.length > 9) phone = '0' + phone.slice(2);
+      const addr = String(c.address || c.geo_address || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+      const plate = String(c.plate_number || c.plate || c.no_polisi || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const dist = String(c.district || '').trim().toLowerCase();
+
+      const keys = [];
+      if (phone.length >= 6) keys.push(`p:${phone}`);
+      if (name && addr.length >= 8) keys.push(`na:${name}|${addr}`);
+      if (keys.length === 0) {
+        if (name && plate) keys.push(`np:${name}|${plate}`);
+        else if (plate) keys.push(`pl:${plate}`);
+        else if (name) keys.push(`n:${name}|${dist}`);
+        else keys.push(`id:${c.id || idx}`);
       }
 
-      const rankNew = getStatusRank(c);
-      const rankOld = getStatusRank(existing);
-      if (rankNew > rankOld) {
-        bestByKey.set(key, c);
-        return;
-      }
-      if (rankNew === rankOld) {
-        const dateNew = Date.parse(c.followup_date || c.updated_at || '') || 0;
-        const dateOld = Date.parse(existing.followup_date || existing.updated_at || '') || 0;
-        if (dateNew > dateOld || (dateNew === dateOld && Number(c.id || 0) > Number(existing.id || 0))) {
-          bestByKey.set(key, c);
+      let winnerIdx = -1;
+      for (const k of keys) {
+        if (keyToWinnerIdx.has(k)) {
+          winnerIdx = keyToWinnerIdx.get(k);
+          break;
         }
+      }
+
+      if (winnerIdx === -1) {
+        winnerIdx = winners.length;
+        winners.push(c);
+      } else if (isBetterLead(c, winners[winnerIdx])) {
+        winners[winnerIdx] = c;
+      }
+
+      for (const k of keys) {
+        keyToWinnerIdx.set(k, winnerIdx);
       }
     });
 
-    return Array.from(bestByKey.values());
+    return winners;
   },
 
   updateRadarRadiusCircle(lat, lng, radiusKm) {
