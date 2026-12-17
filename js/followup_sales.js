@@ -949,6 +949,11 @@ function renderCustomerCards(preserveRenderLimit = false) {
     }
   }
 
+  if (followupState.activeStatus === 'all') {
+    const isFuDone = (c) => Boolean(c.followup_status && c.followup_status !== 'Belum Dihubungi' && c.followup_status !== 'belum_fu');
+    list.sort((a, b) => (isFuDone(a) ? 1 : 0) - (isFuDone(b) ? 1 : 0));
+  }
+
   followupState.filteredList = list;
 
   const lastActiveId = sessionStorage.getItem('last_active_fu_customer_id');
@@ -1050,16 +1055,23 @@ function renderSingleCustomerCardHtml(c, num) {
 
   const dateInfo = formatWibDate(c.followup_date);
 
-  let statusBadgeHtml = '';
-  if (c.followup_status === 'Deal / Selesai') {
-    statusBadgeHtml = `<span class="badge-status-pill deal" style="background:#dcfce7; color:#15803d; border:1px solid #86efac; font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:9999px;"><i class="fa-solid fa-trophy"></i> Deal</span>`;
-  } else if (c.followup_status === 'Tertarik / Jadwal Servis') {
-    statusBadgeHtml = `<span class="badge-status-pill interested" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:9999px;"><i class="fa-solid fa-thumbs-up"></i> Tertarik</span>`;
-  } else if (c.followup_status === 'Menunggu Respon') {
-    statusBadgeHtml = `<span class="badge-status-pill waiting" style="background:#fef3c7; color:#b45309; border:1px solid #fde68a; font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:9999px;"><i class="fa-solid fa-clock"></i> Respon</span>`;
-  }
+  const isFollowedUp = (c.followup_status && c.followup_status !== 'Belum Dihubungi' && c.followup_status !== 'belum_fu') || Boolean(c.followup_date);
 
-  const isFollowedUp = (c.followup_status && c.followup_status !== 'Belum Dihubungi') || Boolean(c.followup_date);
+  let statusBadgeHtml = '';
+  if (isFollowedUp) {
+    statusBadgeHtml += `<span class="badge-status-pill followed" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:9999px; display:inline-flex; align-items:center; gap:3px;"><i class="fa-solid fa-circle-check"></i> Sudah Follow-Up</span>`;
+  }
+  if (isCustomerDo(c)) {
+    statusBadgeHtml += `<span class="badge-status-pill do-done" style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d; font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:9999px; display:inline-flex; align-items:center; gap:3px;"><i class="fa-solid fa-truck"></i> Sudah DO</span>`;
+  } else if (c.followup_status === 'Deal / Selesai') {
+    statusBadgeHtml += `<span class="badge-status-pill deal" style="background:#dcfce7; color:#15803d; border:1px solid #86efac; font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:9999px;"><i class="fa-solid fa-trophy"></i> Deal</span>`;
+  } else if (c.followup_status === 'Tertarik / Jadwal Servis') {
+    statusBadgeHtml += `<span class="badge-status-pill interested" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:9999px;"><i class="fa-solid fa-thumbs-up"></i> Tertarik</span>`;
+  } else if (c.followup_status === 'Menunggu Respon') {
+    statusBadgeHtml += `<span class="badge-status-pill waiting" style="background:#fef3c7; color:#b45309; border:1px solid #fde68a; font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:9999px;"><i class="fa-solid fa-clock"></i> Respon</span>`;
+  } else if (c.followup_status === 'Tidak Tertarik') {
+    statusBadgeHtml += `<span class="badge-status-pill rejected" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:9999px;"><i class="fa-solid fa-ban"></i> Tidak Tertarik</span>`;
+  }
 
   const isConnYes = isFollowedUp && (c.connected === 'TRUE' || c.connected === 'IYA');
   const isConnNo = isFollowedUp && (c.connected === 'FALSE' || c.connected === 'TIDAK');
@@ -1074,7 +1086,7 @@ function renderSingleCustomerCardHtml(c, num) {
   const isSpkNo = isFollowedUp && (c.spk === 'FALSE' || c.spk === 'TIDAK');
 
   return `
-    <div class="followup-card ${statusClass}" id="customerCard_${c.id}" style="display:flex; flex-direction:column; height:100%; padding:16px; border-radius:14px; border:1px solid #e2e8f0; box-shadow:0 2px 8px rgba(15,23,42,0.04);">
+    <div class="followup-card ${statusClass}" id="customerCard_${c.id}" style="display:flex; flex-direction:column; height:100%; padding:16px; border-radius:14px; border:1px solid ${isFollowedUp ? '#a7f3d0' : '#e2e8f0'}; ${isFollowedUp ? 'border-left:4px solid #10b981;' : ''} box-shadow:0 2px 8px rgba(15,23,42,0.04);">
       <div style="flex:1; display:flex; flex-direction:column;">
         <!-- Header Row -->
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; min-height:46px;">
@@ -1102,7 +1114,7 @@ function renderSingleCustomerCardHtml(c, num) {
             <span class="badge-cluster-pill" style="background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; font-size:10px; font-weight:800; white-space:nowrap;">
               ${c.followup_category || 'Trade-in / Repurchase'}
             </span>
-            <div id="custCardStatusPill_${c.id}">${statusBadgeHtml}</div>
+            <div id="custCardStatusPill_${c.id}" style="display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px;">${statusBadgeHtml}</div>
           </div>
         </div>
 
@@ -1516,6 +1528,7 @@ function renderCustomerTableView(list) {
             <div class="cust-avatar-circle" style="width:36px; height:36px; font-size:12.5px; flex-shrink:0;">${initials}</div>
             <div>
               <div style="font-weight:800; color:#0f172a; font-size:13.5px; line-height:1.2;">${c.name}</div>
+              ${isFollowedUp ? `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:3px;"><span style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:9999px;"><i class="fa-solid fa-circle-check"></i> Sudah Follow-Up</span>${isCustomerDo(c) ? `<span style="background:#fef3c7; color:#b45309; border:1px solid #fcd34d; font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:9999px;"><i class="fa-solid fa-truck"></i> Sudah DO</span>` : ''}</div>` : ''}
               ${c.district ? `<div style="font-size:10.5px; color:#64748b; margin-top:2px;"><i class="fa-solid fa-location-dot" style="font-size:9.5px;"></i> Kec. ${c.district}</div>` : ''}
             </div>
           </div>
