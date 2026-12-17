@@ -24,6 +24,40 @@
   let baseDistricts2026 = [];
   let currentLabelMode = 'smart'; // 'smart', 'dots', 'alltext'
   const KEC8_FOA_IDS = new Set(['andir', 'antapani', 'arcamanik', 'bojongloa_kidul', 'cidadap', 'buahbatu', 'ujungberung', 'kiaracondong']);
+
+  // Data Polreg 2025 & Aftersales Same Outlet 2025 (30 Kec. Kota Bandung)
+  const POLREG_2025_KOTA_BANDUNG = {
+    cidadap:         { msToyota: 23, msNonToyota: 77, contTunasKc: 3,  retention2025: 51, isFoa2025: true },
+    arcamanik:       { msToyota: 26, msNonToyota: 74, contTunasKc: 9,  retention2025: 49, isFoa2025: true },
+    andir:           { msToyota: 27, msNonToyota: 73, contTunasKc: 4,  retention2025: 41, isFoa2025: true },
+    buahbatu:        { msToyota: 28, msNonToyota: 72, contTunasKc: 11, retention2025: 57, isFoa2025: true },
+    antapani:        { msToyota: 29, msNonToyota: 71, contTunasKc: 9,  retention2025: 54, isFoa2025: true },
+    ujungberung:     { msToyota: 29, msNonToyota: 67, contTunasKc: 10, retention2025: 56, isFoa2025: true },
+    kiaracondong:    { msToyota: 30, msNonToyota: 70, contTunasKc: 13, retention2025: 75, isFoa2025: true },
+    bojongloa_kidul: { msToyota: 30, msNonToyota: 67, contTunasKc: 9,  retention2025: 59, isFoa2025: true },
+    bandung_wetan:   { msToyota: 31, msNonToyota: 69, contTunasKc: 6,  retention2025: 81, isFoa2025: false },
+    batununggal:     { msToyota: 31, msNonToyota: 69, contTunasKc: 11, retention2025: 68, isFoa2025: false },
+    gedebage:        { msToyota: 31, msNonToyota: 69, contTunasKc: 9,  retention2025: 71, isFoa2025: false },
+    cicendo:         { msToyota: 32, msNonToyota: 68, contTunasKc: 5,  retention2025: 86, isFoa2025: false },
+    panyileukan:     { msToyota: 32, msNonToyota: 68, contTunasKc: 6,  retention2025: 75, isFoa2025: false },
+    sukajadi:        { msToyota: 32, msNonToyota: 68, contTunasKc: 2,  retention2025: 86, isFoa2025: false },
+    bandung_kidul:   { msToyota: 33, msNonToyota: 67, contTunasKc: 2,  retention2025: 83, isFoa2025: false },
+    bandung_kulon:   { msToyota: 33, msNonToyota: 67, contTunasKc: 3,  retention2025: 67, isFoa2025: false },
+    cibiru:          { msToyota: 33, msNonToyota: 67, contTunasKc: 6,  retention2025: 92, isFoa2025: false },
+    coblong:         { msToyota: 33, msNonToyota: 67, contTunasKc: 7,  retention2025: 81, isFoa2025: false },
+    lengkong:        { msToyota: 33, msNonToyota: 67, contTunasKc: 4,  retention2025: 77, isFoa2025: false },
+    rancasari:       { msToyota: 33, msNonToyota: 67, contTunasKc: 6,  retention2025: 64, isFoa2025: false },
+    sukasari:        { msToyota: 33, msNonToyota: 67, contTunasKc: 7,  retention2025: 70, isFoa2025: false },
+    sumur_bandung:   { msToyota: 33, msNonToyota: 67, contTunasKc: 1,  retention2025: 43, isFoa2025: false },
+    astana_anyar:    { msToyota: 34, msNonToyota: 66, contTunasKc: 3,  retention2025: 44, isFoa2025: false },
+    bojongloa_kaler: { msToyota: 34, msNonToyota: 66, contTunasKc: 4,  retention2025: 47, isFoa2025: false },
+    cibeunying_kaler:{ msToyota: 34, msNonToyota: 66, contTunasKc: 5,  retention2025: 73, isFoa2025: false },
+    mandalajati:     { msToyota: 34, msNonToyota: 66, contTunasKc: 4,  retention2025: 69, isFoa2025: false },
+    babakan_ciparay: { msToyota: 35, msNonToyota: 65, contTunasKc: 4,  retention2025: 64, isFoa2025: false },
+    cibeunying_kidul:{ msToyota: 35, msNonToyota: 65, contTunasKc: 7,  retention2025: 73, isFoa2025: false },
+    cinambo:         { msToyota: 35, msNonToyota: 65, contTunasKc: 6,  retention2025: 89, isFoa2025: false },
+    regol:           { msToyota: 35, msNonToyota: 65, contTunasKc: 6,  retention2025: 68, isFoa2025: false }
+  };
   function getDistRegencyId(d) {
     if (!d) return '';
     if (d.regencyId) return d.regencyId;
@@ -399,6 +433,15 @@
             <span>Volume Toyota:</span>
             <b style="color:#cc1426;">${dist.toyotaVolume} Unit (${dist.marketShare}%)</b>
           </div>
+          ${dist.msNonToyota != null ? `
+          <div class="tooltip-row">
+            <span>MS Non Toyota / Cont. KC:</span>
+            <b>${dist.msNonToyota}% / <span style="color:#b45309;">${dist.contTunasKc}%</span></b>
+          </div>
+          <div class="tooltip-row">
+            <span>Retention 1st-7th (2025):</span>
+            <b style="color:#047857;">${dist.retention2025}%</b>
+          </div>` : ''}
           <div class="tooltip-row">
             <span>Customer Aktif KC:</span>
             <b style="color:#2563eb;"><i class="fa-solid fa-users" style="margin-right:3px;"></i>${custCount} Customer</b>
@@ -688,7 +731,12 @@
         icon = '<i class="fa-solid fa-bolt"></i>';
       }
       elUrgency.className = `pi-urgency-badge ${badgeCls}`;
-      elUrgency.innerHTML = `${icon} ${dist.urgency}`;
+      const urgencyLabel = dist.urgency || (
+        dist.urgencyLevel === 'immediate' ? 'Low Share (<25%)' :
+        dist.urgencyLevel === 'priority' ? 'Priority (<30%)' :
+        dist.urgencyLevel === 'maintain' ? 'Solid (>=35%)' : 'Moderate (30-34%)'
+      );
+      elUrgency.innerHTML = `${icon} ${urgencyLabel}`;
     }
 
     if (elShare) elShare.textContent = `${dist.marketShare}%`;
@@ -1363,9 +1411,82 @@
     }
   }
 
+  function buildScaledDistCars(rawCars, distInfo) {
+    if (!rawCars || !distInfo || currentPolregYear === '2026') return rawCars;
+
+    const rawTotal = Math.max(1, rawCars.totalUnits || 1);
+    const rawToyota = Math.max(0, rawCars.toyotaTotal || 0);
+    const rawNonToyota = Math.max(1, rawTotal - rawToyota);
+
+    let totalUnits = rawTotal;
+    let toyotaTotal = rawToyota;
+    if (distInfo.msNonToyota != null) {
+      totalUnits = Math.max(1, distInfo.totalPolregMarket || rawTotal);
+      toyotaTotal = Math.max(0, distInfo.toyotaVolume || 0);
+    } else {
+      const baseDist = (baseDistricts2026 || []).find(b => b.id === distInfo.id);
+      const baseMkt = Math.max(1, (baseDist && baseDist.totalPolregMarket) || distInfo.totalPolregMarket || 1);
+      totalUnits = Math.max(1, Math.round(rawTotal * (distInfo.totalPolregMarket / baseMkt)));
+      toyotaTotal = Math.round(totalUnits * (distInfo.marketShare / 100));
+    }
+    const nonToyotaTotal = Math.max(0, totalUnits - toyotaTotal);
+    const tScale = rawToyota > 0 ? toyotaTotal / rawToyota : 0;
+    const ntScale = nonToyotaTotal / rawNonToyota;
+
+    const models = (rawCars.models || []).map(m => {
+      const isToy = /^toyota$/i.test(m.merk || '') || !!m.isToyota;
+      const units = Math.max(0, Math.round((m.units || 0) * (isToy ? tScale : ntScale)));
+      return { ...m, units, share: Number(((units / totalUnits) * 100).toFixed(1)) };
+    }).sort((a, b) => b.units - a.units);
+
+    const brands = (rawCars.brands || []).map(b => {
+      const isToy = /^toyota$/i.test(b.merk || '');
+      const units = isToy ? toyotaTotal : Math.max(0, Math.round((b.units || 0) * ntScale));
+      const share = isToy ? Number(distInfo.marketShare) : Number(((units / totalUnits) * 100).toFixed(1));
+      return { ...b, units, share };
+    }).sort((a, b) => b.units - a.units);
+
+    const topAggregatedModels = (rawCars.topAggregatedModels || []).map(m => {
+      const units = Math.max(0, Math.round((m.units || 0) * (m.isToyota ? tScale : ntScale)));
+      return { ...m, units, share: Number(((units / totalUnits) * 100).toFixed(1)) };
+    }).sort((a, b) => b.units - a.units);
+
+    const topToyotaAgg = (rawCars.topToyotaAgg || []).map(m => {
+      const units = Math.max(0, Math.round((m.units || 0) * tScale));
+      const share = toyotaTotal > 0 ? Number(((units / toyotaTotal) * 100).toFixed(1)) : 0;
+      return { ...m, units, share };
+    }).sort((a, b) => b.units - a.units);
+
+    const topCar = models[0]
+      ? { ...rawCars.topCar, cleanName: models[0].cleanName || models[0].name, name: models[0].name, merk: models[0].merk, units: models[0].units, share: models[0].share }
+      : rawCars.topCar;
+
+    const topToyota = topToyotaAgg[0]
+      ? { ...rawCars.topToyota, name: topToyotaAgg[0].name, units: topToyotaAgg[0].units, share: topToyotaAgg[0].share }
+      : rawCars.topToyota;
+
+    return {
+      ...rawCars,
+      totalUnits,
+      toyotaTotal,
+      brands,
+      models,
+      topAggregatedModels,
+      topToyotaAgg,
+      topCar,
+      topToyota
+    };
+  }
+
+  function getScaledDistCars(districtId) {
+    if (!districtId || !allDistrictsCars || !allDistrictsCars[districtId]) return null;
+    const distInfo = allDistricts.find(d => d.id === districtId);
+    return buildScaledDistCars(allDistrictsCars[districtId], distInfo);
+  }
+
   function renderDistrictCarAnalytics(districtId) {
-    if (!districtId || !allDistrictsCars || !allDistrictsCars[districtId]) return;
-    const distCars = allDistrictsCars[districtId];
+    const distCars = getScaledDistCars(districtId);
+    if (!distCars) return;
     const distInfo = allDistricts.find(d => d.id === districtId);
     const distName = distInfo ? distInfo.name : capitalize(districtId);
 
@@ -1845,10 +1966,11 @@
       b.classList.toggle('active', b.getAttribute('data-mode') === mode);
     });
     const targetDistrictId = selectedDistrictId || 'kiaracondong';
-    if (allDistrictsCars && allDistrictsCars[targetDistrictId]) {
-      renderInspectorCarChart(allDistrictsCars[targetDistrictId]);
-      renderInspectorMiniCarList(allDistrictsCars[targetDistrictId]);
-      updateInspectorTopCarBanner(allDistrictsCars[targetDistrictId], mode);
+    const scaledCars = getScaledDistCars(targetDistrictId);
+    if (scaledCars) {
+      renderInspectorCarChart(scaledCars);
+      renderInspectorMiniCarList(scaledCars);
+      updateInspectorTopCarBanner(scaledCars, mode);
     }
   }
 
@@ -1858,8 +1980,9 @@
     const btnToyota = document.getElementById('btnCpFilterToyota');
     if (btnAll) btnAll.classList.toggle('active', mode === 'all');
     if (btnToyota) btnToyota.classList.toggle('active', mode === 'toyota');
-    if (selectedDistrictId && allDistrictsCars[selectedDistrictId]) {
-      renderMainCarRankingChart(allDistrictsCars[selectedDistrictId]);
+    const scaledCars = getScaledDistCars(selectedDistrictId);
+    if (scaledCars) {
+      renderMainCarRankingChart(scaledCars);
     }
   }
 
@@ -1967,6 +2090,7 @@
           </td>
           <td class="numeric" style="font-weight:900;">
             <span class="dist-card-share-val ${shareCls}" style="font-size:14px;">${dist.marketShare}%</span>
+            ${dist.msNonToyota != null ? `<div style="font-size:10px; color:#475569; font-weight:700; margin-top:2px;">Non: ${dist.msNonToyota}% · KC: ${dist.contTunasKc}% · Ret: ${dist.retention2025}%</div>` : ''}
           </td>
           <td class="numeric" style="color:#64748b;">${dist.targetShare ?? dist.targetEvolve ?? 35}%</td>
           <td>${urgencyPill}</td>
@@ -2189,6 +2313,26 @@
         return { ...base };
       }
       const totalPolregMarket = Math.max(1, Math.round((base.totalPolregMarket || 0) * f.mkt));
+      const p2025 = currentPolregYear === '2025' ? POLREG_2025_KOTA_BANDUNG[String(base.id || '').toLowerCase()] : null;
+      if (p2025) {
+        const marketShare = p2025.msToyota;
+        const toyotaVolume = p2025.contTunasKc >= 9
+          ? Math.round(1000 + (p2025.contTunasKc - 8) * 130)
+          : Math.round(120 + p2025.contTunasKc * 100);
+        const adjMarket = Math.max(1, Math.round(toyotaVolume / (marketShare / 100)));
+        const urgencyLevel = marketShare < 30 ? 'priority' : (marketShare >= 35 ? 'maintain' : 'moderate');
+        return {
+          ...base,
+          totalPolregMarket: adjMarket,
+          toyotaVolume,
+          marketShare,
+          urgencyLevel,
+          msNonToyota: p2025.msNonToyota,
+          contTunasKc: p2025.contTunasKc,
+          retention2025: p2025.retention2025,
+          isFoa2025: p2025.isFoa2025
+        };
+      }
       const toyotaVolume = Math.min(totalPolregMarket, Math.round((base.toyotaVolume || 0) * f.toy));
       const marketShare = Number(((toyotaVolume / totalPolregMarket) * 100).toFixed(1));
       const urgencyLevel = marketShare < 30 ? 'priority' : (marketShare >= 35 ? 'maintain' : 'moderate');
@@ -2342,8 +2486,9 @@
     if (carSearch) {
       carSearch.addEventListener('input', (e) => {
         currentCarTableSearch = e.target.value.trim();
-        if (selectedDistrictId && allDistrictsCars[selectedDistrictId]) {
-          renderCarDetailTable(allDistrictsCars[selectedDistrictId]);
+        const scaledCars = getScaledDistCars(selectedDistrictId);
+        if (scaledCars) {
+          renderCarDetailTable(scaledCars);
         }
       });
     }
@@ -2353,8 +2498,9 @@
     if (brandFilter) {
       brandFilter.addEventListener('change', (e) => {
         currentCarTableBrandFilter = e.target.value;
-        if (selectedDistrictId && allDistrictsCars[selectedDistrictId]) {
-          renderCarDetailTable(allDistrictsCars[selectedDistrictId]);
+        const scaledCars = getScaledDistCars(selectedDistrictId);
+        if (scaledCars) {
+          renderCarDetailTable(scaledCars);
         }
       });
     }
