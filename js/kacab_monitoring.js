@@ -368,6 +368,7 @@ function renderKacabSpvDoSummary(spvSummary) {
   const rows = [
     spvSummary.teams && spvSummary.teams['Pak Ryan'],
     spvSummary.teams && spvSummary.teams['Pak Alvin'],
+    spvSummary.teams && spvSummary.teams['Pak Riva'],
     spvSummary.total_cabang
   ].filter(Boolean);
 

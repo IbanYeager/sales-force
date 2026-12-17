@@ -463,6 +463,108 @@ if ($method === 'GET') {
         $b['monthly'] = array_values($b['monthly']);
     };
 
+    // Override SPV monthly, 4-month (quad), and annual DO targets/actuals from Dashboard Cabang source:
+    // Google Sheet "Target SPV 2026" (gid=191887309)
+    $fetchTargetSpvSheet2026 = function() {
+        $cacheFile = sys_get_temp_dir() . '/sft_target_spv_2026.csv';
+        $csvText = '';
+        if (file_exists($cacheFile) && (time() - filemtime($cacheFile)) < 300) {
+            $csvText = @file_get_contents($cacheFile);
+        }
+        if (!$csvText || strlen($csvText) < 100) {
+            $url = 'https://docs.google.com/spreadsheets/d/1fvam5FfR1AIKKmv68RGf0dKy2lNpUv-dWc7sbqAe4k4/export?format=csv&gid=191887309';
+            if (function_exists('curl_init')) {
+                $ch = curl_init($url);
+                curl_setopt_array($ch, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_FOLLOWLOCATION => true,
+                    CURLOPT_TIMEOUT => 12,
+                    CURLOPT_SSL_VERIFYPEER => false
+                ]);
+                $resp = curl_exec($ch);
+                $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+                if ($code === 200 && $resp && stripos($resp, '<!doctype') === false) {
+                    $csvText = $resp;
+                    @file_put_contents($cacheFile, $csvText);
+                }
+            }
+            if (!$csvText) {
+                $ctx = stream_context_create(['http' => ['timeout' => 12]]);
+                $resp = @file_get_contents($url, false, $ctx);
+                if ($resp && stripos($resp, '<!doctype') === false) {
+                    $csvText = $resp;
+                    @file_put_contents($cacheFile, $csvText);
+                }
+            }
+        }
+        if (!$csvText) return null;
+
+        $lines = preg_split("/\r\n|\n|\r/", $csvText);
+        $parsed = [];
+        foreach ($lines as $line) {
+            if (trim($line) === '') continue;
+            $r = str_getcsv($line);
+            $labelCol = strtoupper(trim($r[1] ?? ''));
+            if (strpos($labelCol, 'TOTAL SPV') !== 0) continue;
+            $rawSpv = strtolower(trim($r[0] ?? ''));
+            $spvName = '';
+            if (strpos($rawSpv, 'ryan') !== false || strpos($rawSpv, 'feryanto') !== false) $spvName = 'Pak Ryan';
+            elseif (strpos($rawSpv, 'alvin') !== false) $spvName = 'Pak Alvin';
+            elseif (strpos($rawSpv, 'riva') !== false) $spvName = 'Pak Riva';
+            if (!$spvName || isset($parsed[$spvName])) continue;
+
+            $months = [];
+            $sumT = 0;
+            $sumA = 0;
+            for ($m = 1; $m <= 12; $m++) {
+                $base = 2 + ($m - 1) * 4;
+                $tgt = intval(preg_replace('/[^\d-]/', '', $r[$base] ?? '0'));
+                $act = intval(preg_replace('/[^\d-]/', '', $r[$base + 1] ?? '0'));
+                $months[$m] = ['target' => $tgt, 'actual' => $act];
+                $sumT += $tgt;
+                $sumA += $act;
+            }
+            $annT = isset($r[56]) && trim($r[56]) !== '' ? intval(preg_replace('/[^\d-]/', '', $r[56])) : $sumT;
+            $annA = isset($r[57]) && trim($r[57]) !== '' ? intval(preg_replace('/[^\d-]/', '', $r[57])) : $sumA;
+            $parsed[$spvName] = [
+                'months' => $months,
+                'annual_target' => $annT,
+                'annual_actual' => $annA
+            ];
+        }
+        return !empty($parsed) ? $parsed : null;
+    };
+
+    $spvSheet2026 = $fetchTargetSpvSheet2026();
+    if ($spvSheet2026) {
+        // Reset cabang monthly/annual DO totals to sum cleanly from Target SPV 2026
+        for ($m = 1; $m <= 12; $m++) {
+            $cabangSummary['monthly'][$m]['target_do'] = 0;
+            $cabangSummary['monthly'][$m]['actual_do'] = 0;
+        }
+        $cabangSummary['annual']['target_do'] = 0;
+        $cabangSummary['annual']['actual_do'] = 0;
+
+        foreach ($spvSheet2026 as $spvName => $sData) {
+            if (!isset($spvTeamsSummary[$spvName])) {
+                $spvTeamsSummary[$spvName] = $initBucket($spvName);
+            }
+            for ($m = 1; $m <= 12; $m++) {
+                $mt = $sData['months'][$m]['target'];
+                $ma = $sData['months'][$m]['actual'];
+                $spvTeamsSummary[$spvName]['monthly'][$m]['target_do'] = $mt;
+                $spvTeamsSummary[$spvName]['monthly'][$m]['actual_do'] = $ma;
+                $cabangSummary['monthly'][$m]['target_do'] += $mt;
+                $cabangSummary['monthly'][$m]['actual_do'] += $ma;
+            }
+            $spvTeamsSummary[$spvName]['annual']['target_do'] = $sData['annual_target'];
+            $spvTeamsSummary[$spvName]['annual']['actual_do'] = $sData['annual_actual'];
+            $cabangSummary['annual']['target_do'] += $sData['annual_target'];
+            $cabangSummary['annual']['actual_do'] += $sData['annual_actual'];
+        }
+    }
+
     foreach ($spvTeamsSummary as $k => &$tb) {
         $finalizeBucket($tb);
     }
