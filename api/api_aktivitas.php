@@ -1,5 +1,6 @@
 <?php
 error_reporting(0);
+date_default_timezone_set('Asia/Jakarta');
 
 header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json; charset=UTF-8");
@@ -165,6 +166,34 @@ if (!empty($salesFilter)) {
     $where[] = $salesFilter;
 }
 
+function parseDurationSeconds($durasi) {
+    $d = strtolower(trim((string)$durasi));
+    if ($d === '') return 3600;
+    if (preg_match('/(\d+(?:[.,]\d+)?)/', $d, $m)) {
+        $num = floatval(str_replace(',', '.', $m[1]));
+        if (strpos($d, 'detik') !== false || strpos($d, 'sec') !== false) return max(60, (int)round($num));
+        if (strpos($d, 'menit') !== false || strpos($d, 'mnt') !== false || strpos($d, 'min') !== false) return max(60, (int)round($num * 60));
+        if (strpos($d, 'jam') !== false || strpos($d, 'hour') !== false || strpos($d, 'hr') !== false) return max(60, (int)round($num * 3600));
+        return $num <= 12 ? max(60, (int)round($num * 3600)) : max(60, (int)round($num * 60));
+    }
+    return 3600;
+}
+
+function autoCompleteActivityRow(&$row) {
+    if (($row['status'] ?? '') === 'Sedang Dilakukan' && !empty($row['created_at'])) {
+        $startTs = strtotime($row['created_at']);
+        if ($startTs !== false && $startTs > 0) {
+            $durSec = parseDurationSeconds($row['durasi'] ?? '');
+            if (time() >= ($startTs + $durSec)) {
+                $row['status'] = 'Selesai';
+                if (empty($row['waktu_selesai'])) {
+                    $row['waktu_selesai'] = date('Y-m-d H:i:s', $startTs + $durSec);
+                }
+            }
+        }
+    }
+}
+
 $whereSql = implode(" AND ", $where);
 
 $query = "SELECT id, sales_account_id, nama_sales, tipe_aktivitas, keterangan, lokasi, foto, status, sesi_waktu, waktu_pelaksanaan, durasi, laporan_hasil, jumlah_prospek, foto_laporan, waktu_selesai, created_at, customer_name, customer_car_model FROM ($subQuery) AS combined_aktivitas WHERE $whereSql ORDER BY created_at DESC LIMIT $limit";
@@ -174,6 +203,7 @@ $result = $conn->query($query);
 $data = [];
 if ($result) {
     while ($row = $result->fetch_assoc()) {
+        autoCompleteActivityRow($row);
         if (empty($row['sesi_waktu'])) {
             $time = strtotime($row['created_at']);
             $hour = intval(date('H', $time));

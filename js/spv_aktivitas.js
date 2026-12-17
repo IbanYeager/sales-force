@@ -70,13 +70,52 @@ function statusClass(status) {
   return 'st-selesai';
 }
 
+function extractSpvKeyword(raw) {
+  const s = String(raw || '').toLowerCase();
+  if (s.includes('ryan') || s.includes('feryanto')) return 'ryan';
+  if (s.includes('alvin')) return 'alvin';
+  if (s.includes('riva')) return 'riva';
+  return s.replace(/^pak\s+/i, '').trim();
+}
+
 async function loadActivities() {
   const container = document.getElementById('activityContainer');
   try {
-    const res = await fetch(`../api/api_aktivitas.php?limit=100`);
+    const [res, wirRes] = await Promise.all([
+      fetch(`../api/api_aktivitas.php?limit=500`),
+      fetch(`../api/api_wiraniaga.php`).catch(() => null)
+    ]);
     const json = await res.json();
+    let allowedIds = new Set();
+    let allowedNames = new Set();
+    const mySpvRaw = localStorage.getItem('namaSales') || localStorage.getItem('userName') || '';
+    const mySpvKey = extractSpvKeyword(mySpvRaw);
+
+    if (wirRes) {
+      try {
+        const wirJson = await wirRes.json();
+        if (wirJson && wirJson.status === 'success' && Array.isArray(wirJson.data)) {
+          wirJson.data.forEach(s => {
+            const spvKey = extractSpvKeyword(s.nama_spv || '');
+            if (mySpvKey && spvKey === mySpvKey) {
+              if (s.id) allowedIds.add(String(s.id));
+              if (s.nama_lengkap) allowedNames.add(String(s.nama_lengkap).trim().toLowerCase());
+            }
+          });
+        }
+      } catch (e) {}
+    }
+
     if (json.status === 'success' && json.data) {
-      activitiesList = json.data || [];
+      let rows = json.data || [];
+      if (mySpvKey && (allowedIds.size > 0 || allowedNames.size > 0)) {
+        rows = rows.filter(act => {
+          const sid = String(act.sales_account_id || '');
+          const sname = String(act.nama_sales || '').trim().toLowerCase();
+          return (sid && allowedIds.has(sid)) || (sname && allowedNames.has(sname));
+        });
+      }
+      activitiesList = rows;
       buildTipeFilter();
       applyActivityFilters();
     } else {

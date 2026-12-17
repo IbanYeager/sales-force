@@ -366,7 +366,6 @@ function applyTimelineFilters() {
               ${spvName ? `<span class="tl-chip spv"><i class="fa-solid fa-user-tie"></i> ${escapeHtml(spvName)}</span>` : ''}
               ${isPameran ? `<span class="tl-chip gallery-link" onclick="event.stopPropagation(); location.href='riwayat_foto_aktivitas.html';" title="Buka Galeri Foto"><i class="fa-solid fa-images"></i> Galeri Foto</span>` : ''}
               <span class="tl-status ${statusClass(act.status)}">${escapeHtml(act.status)}</span>
-              <button type="button" class="tl-chip-edit-btn" onclick="event.stopPropagation(); openEditAktivitas(${index});" title="Edit Informasi Aktivitas"><i class="fa-solid fa-pen-to-square"></i> Edit</button>
             </div>
             <div class="tl-desc">${escapeHtml(act.keterangan || '')}</div>
 
