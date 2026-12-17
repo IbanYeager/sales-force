@@ -470,23 +470,14 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        scrollPosition = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
-
         document.documentElement.classList.add('modal-open');
         document.body.classList.add('modal-open');
 
         if (!document.body.dataset.scrollLockPrevOverflow) {
             document.body.dataset.scrollLockPrevOverflow = document.body.style.overflow || '';
-            document.body.dataset.scrollLockPrevPosition = document.body.style.position || '';
-            document.body.dataset.scrollLockPrevTop = document.body.style.top || '';
-            document.body.dataset.scrollLockPrevWidth = document.body.style.width || '';
         }
 
         document.body.style.overflow = 'hidden';
-        document.body.style.position = 'fixed';
-        document.body.style.top = `-${scrollPosition}px`;
-        document.body.style.width = '100%';
-
         lockedCount = 1;
     }
 
@@ -503,62 +494,41 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (stillActive) return;
 
-        const anyVisible = Array.from(document.querySelectorAll('.modal-overlay.show, .modal-overlay.active, .popup-overlay.show, .popup-overlay.active, .kircon-modal-overlay.active, .olx-modal-overlay.active, .lightbox-modal.show, [id$="Modal"].show'))
+        const anyVisible = Array.from(document.querySelectorAll('.modal-overlay.show, .modal-overlay.active, .popup-overlay.show, .popup-overlay.active, .kircon-modal-overlay.active, .olx-modal-overlay.active, .lightbox-modal.show, .detail-overlay.show, [id$="Modal"].show'))
             .some(el => isElementVisible(el));
         if (anyVisible) return;
 
         activeModals.clear();
         lockedCount = 0;
 
-        const savedTop = document.body.style.top;
-        const targetScroll = savedTop ? parseInt(savedTop, 10) * -1 : scrollPosition;
-
         document.documentElement.classList.remove('modal-open');
         document.body.classList.remove('modal-open');
 
         document.body.style.overflow = document.body.dataset.scrollLockPrevOverflow || '';
-        document.body.style.position = document.body.dataset.scrollLockPrevPosition || '';
-        document.body.style.top = document.body.dataset.scrollLockPrevTop || '';
-        document.body.style.width = document.body.dataset.scrollLockPrevWidth || '';
-
         delete document.body.dataset.scrollLockPrevOverflow;
-        delete document.body.dataset.scrollLockPrevPosition;
-        delete document.body.dataset.scrollLockPrevTop;
-        delete document.body.dataset.scrollLockPrevWidth;
-
-        window.scrollTo(0, isNaN(targetScroll) ? scrollPosition : targetScroll);
     }
 
     window.lockBodyScroll = lockScroll;
     window.unlockBodyScroll = unlockScroll;
 
-    // Cegah sentuhan pada area latar belakang overlay merambat ke halaman
-    document.addEventListener('touchmove', function(e) {
-        if (lockedCount <= 0) return;
-
-        const target = e.target;
-        const overlay = target.closest('.modal-overlay, .popup-overlay, .kircon-modal-overlay, .olx-modal-overlay, .arcade-modal-overlay, .flyer-modal-overlay, .lightbox-modal');
-        if (!overlay) return;
-
-        const scrollable = target.closest('.modal-content, .modal-sheet, .modal-box, .modal-body, .modal-sheet-body, #adm-sheet, .adm-body, .feature-modal-grid, .popup-card, .popup-content, .kircon-modal-box, .olx-modal-box, .spv-modal-box, .spv-modal-content, .kcb-modal-box, .kcb-modal-content, .swal2-popup');
-        if (!scrollable) {
-            if (e.cancelable) e.preventDefault();
-        }
-    }, { passive: false });
-
-    // Cegah mouse wheel pada backdrop merambat ke halaman
-    document.addEventListener('wheel', function(e) {
-        if (lockedCount <= 0) return;
-
-        const target = e.target;
-        const overlay = target.closest('.modal-overlay, .popup-overlay, .kircon-modal-overlay, .olx-modal-overlay, .arcade-modal-overlay, .flyer-modal-overlay, .lightbox-modal');
-        if (!overlay) return;
-
-        const scrollable = target.closest('.modal-content, .modal-sheet, .modal-box, .modal-body, .modal-sheet-body, #adm-sheet, .adm-body, .feature-modal-grid, .popup-card, .popup-content, .kircon-modal-box, .olx-modal-box, .spv-modal-box, .spv-modal-content, .kcb-modal-box, .kcb-modal-content, .swal2-popup');
-        if (!scrollable) {
-            if (e.cancelable) e.preventDefault();
-        }
-    }, { passive: false });
+    // Pastikan modal dan body sheet di iOS Safari bisa di-scroll mulus tanpa freeze touch/hit-test
+    (function ensureIosModalTouchStyle() {
+        if (document.getElementById('ios-modal-touch-fix')) return;
+        const st = document.createElement('style');
+        st.id = 'ios-modal-touch-fix';
+        st.textContent = `
+            .detail-overlay, .modal-overlay, .popup-overlay, .kircon-modal-overlay, .olx-modal-overlay {
+                overscroll-behavior: contain;
+                -webkit-overflow-scrolling: touch;
+            }
+            #adm-sheet, .adm-body, .modal-content, .modal-sheet, .modal-body, .modal-sheet-body, .popup-card, .popup-content {
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior: contain;
+                touch-action: pan-y;
+            }
+        `;
+        (document.head || document.documentElement).appendChild(st);
+    })();
 
     function checkAllModalsInDOM() {
         const candidateSelectors = [
