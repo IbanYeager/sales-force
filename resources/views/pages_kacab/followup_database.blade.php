@@ -302,6 +302,19 @@
           </div>
         </div>
 
+        <!-- CHART ROW: UNIT TERJUAL (SPK & DO) PER MODEL -->
+        <div class="fu-chart-card" style="margin-bottom:20px;">
+          <div class="fu-chart-card-head">
+            <div>
+              <h3><i class="fa-solid fa-car-side" style="color:#16a34a;"></i> Grafik Unit Terjual (SPK &amp; DO) per Model</h3>
+              <span class="card-sub">Rincian model unit yang terjual (SPK &amp; DO) dari hasil follow-up database beserta jumlah unitnya</span>
+            </div>
+          </div>
+          <div class="fu-chart-canvas-wrap" style="height:420px;">
+            <canvas id="chartSoldUnits"></canvas>
+          </div>
+        </div>
+
         <!-- CHARTS ROW: MONTHLY TREND (APR - DES) & SALES FOLLOW-UP -->
         <div class="fu-charts-row-2">
           <div class="fu-chart-card">
@@ -797,7 +810,7 @@
   <script src="/custom_alert.js?v=26"></script>
   <script src="/js/kacab_global.js?v=20261209_v4"></script>
   <script src="/js/sales_superpowers.js?v=20261217_kacab_map_v12"></script>
-  <script src="/js/followup_master.js?v=20261209_charts_v2"></script>
+  <script src="/js/followup_master.js?v=20261217_sold_units_v1"></script>
   <script src="/js/pwa-app.js?v=20261021_v20"></script>
 </body>
 </html>

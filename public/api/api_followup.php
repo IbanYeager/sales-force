@@ -1657,6 +1657,35 @@ if ($action === 'dashboard_analytics') {
     usort($modelCounts, fn($a, $b) => $b['potency'] - $a['potency']);
     $topModels = array_slice($modelCounts, 0, 10);
 
+    // 5b. Breakdown by Sold Units (SPK & DO per Model from [SPK Unit: ...])
+    $soldModelCounts = [];
+    foreach ($filtered as $r) {
+        $isSpk = (strtoupper(trim($r['spk'] ?? 'FALSE')) === 'TRUE' || stripos($r['remarks'] ?? '', 'SPK') !== false || ($r['followup_status'] ?? '') === 'Deal / Selesai');
+        $isDo  = (strtoupper(trim($r['do_unit'] ?? 'FALSE')) === 'TRUE' || (!empty($r['all_do']) && trim($r['all_do']) !== '-' && trim($r['all_do']) !== '0'));
+        if (!$isSpk && !$isDo) continue;
+
+        $soldUnit = '';
+        if (preg_match('/\[SPK Unit:\s*([^\]]+)\]/i', $r['reason_followup'] ?? '', $m)) {
+            $soldUnit = strtoupper(trim($m[1]));
+        }
+        if (!$soldUnit) {
+            $soldUnit = strtoupper(trim($r['car_model'] ?? ($r['last_car_model'] ?? 'TOYOTA')));
+        }
+        if (!$soldUnit || $soldUnit === '-' || $soldUnit === 'NO DATA') $soldUnit = 'LAINNYA';
+
+        if (!isset($soldModelCounts[$soldUnit])) {
+            $soldModelCounts[$soldUnit] = ['model' => $soldUnit, 'spk' => 0, 'do' => 0];
+        }
+        if ($isSpk || $isDo) $soldModelCounts[$soldUnit]['spk']++;
+        if ($isDo) $soldModelCounts[$soldUnit]['do']++;
+    }
+    usort($soldModelCounts, function($a, $b) {
+        if ($b['spk'] !== $a['spk']) return $b['spk'] - $a['spk'];
+        if ($b['do'] !== $a['do']) return $b['do'] - $a['do'];
+        return strcmp($a['model'], $b['model']);
+    });
+    $soldModels = array_values($soldModelCounts);
+
     // 6. Settings and Sync Info
     $settingsRows = followup_query("SELECT setting_key, setting_value FROM followup_settings");
     $settings = [];
@@ -1685,6 +1714,7 @@ if ($action === 'dashboard_analytics') {
             'avg_fu_per_sales_per_day' => count($salesPerformance) > 0 ? round($sumAvgPerDay / count($salesPerformance), 1) : 0
         ],
         'top_models' => $topModels,
+        'sold_models' => $soldModels,
         'last_sync' => $settings['last_sync_time'] ?? date('Y-m-d H:i:s'),
         'sheet_url' => !empty($settings['google_sheet_url']) ? $settings['google_sheet_url'] : $defaultSheet
     ]);

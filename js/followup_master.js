@@ -264,6 +264,7 @@ function renderExecutiveDashboardUI(data) {
   renderChartCustomerMigration(data.migration_breakdown || {});
   renderChartResponseDistribution(f.responses || {});
   renderChartTopModels(data.top_models || []);
+  renderChartSoldUnits(data.sold_models || []);
 
   // 3. Render SPV Follow-Up Summary Table (Kacab)
   renderSpvFollowupSummaryTable(data.sales_performance || []);
@@ -1027,6 +1028,55 @@ function renderChartTopModels(models) {
       scales: {
         x: { grid: { display: false }, ticks: { font: { family: 'Plus Jakarta Sans', weight: '700', size: 10 } } },
         y: { grid: { color: '#f1f5f9' }, ticks: { font: { family: 'Plus Jakarta Sans', weight: '600' } } }
+      }
+    }
+  });
+}
+
+function renderChartSoldUnits(soldModels) {
+  const canvas = document.getElementById('chartSoldUnits');
+  if (!canvas) return;
+  if (executiveState.charts.soldUnits) executiveState.charts.soldUnits.destroy();
+
+  const rows = (soldModels || []).filter(m => (m.spk || 0) > 0 || (m.do || 0) > 0);
+  const ctx = canvas.getContext('2d');
+  executiveState.charts.soldUnits = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: rows.map(r => r.model),
+      datasets: [
+        {
+          label: 'SPK (Unit)',
+          data: rows.map(r => r.spk || 0),
+          backgroundColor: '#2563eb',
+          borderRadius: 5
+        },
+        {
+          label: 'DO / Terkirim (Unit)',
+          data: rows.map(r => r.do || 0),
+          backgroundColor: '#16a34a',
+          borderRadius: 5
+        }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { right: 32 } },
+      plugins: {
+        legend: { position: 'top', labels: { font: { family: 'Plus Jakarta Sans', weight: '700', size: 11 }, boxWidth: 12 } },
+        datalabels: {
+          anchor: 'end',
+          align: 'right',
+          color: '#0f172a',
+          font: { family: 'Plus Jakarta Sans', weight: '800', size: 10 },
+          formatter: (v) => v > 0 ? v : ''
+        }
+      },
+      scales: {
+        x: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { stepSize: 1, font: { size: 10 } } },
+        y: { grid: { display: false }, ticks: { font: { family: 'Plus Jakarta Sans', weight: '700', size: 10.5 }, color: '#0f172a' } }
       }
     }
   });
