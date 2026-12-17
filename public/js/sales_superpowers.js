@@ -22,9 +22,6 @@ if (typeof window !== 'undefined' && typeof window.escapeHtml !== 'function') {
       .replace(/'/g, '&#39;');
   };
 }
-const escapeHtml = (typeof window !== 'undefined' && window.escapeHtml)
-  ? window.escapeHtml
-  : (s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'));
 
 const SalesSuperpowers = {
   recognition: null,
