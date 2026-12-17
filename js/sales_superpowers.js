@@ -430,27 +430,33 @@ const SalesSuperpowers = {
     if (this.polregDistricts && this.polregDistricts.length > 0) {
       return this.polregDistricts;
     }
-    const basePaths = [
-      'data/polreg_districts.json',
-      '/data/polreg_districts.json',
-      '../data/polreg_districts.json',
-      '/public/data/polreg_districts.json',
-      'public/data/polreg_districts.json',
-      '../../data/polreg_districts.json'
-    ];
-    for (const p of basePaths) {
-      try {
-        const res = await fetch(p + '?v=' + Date.now());
-        if (res.ok) {
-          const json = await res.json();
-          if (json && json.districts && Array.isArray(json.districts)) {
-            this.polregDistricts = json.districts;
-            return this.polregDistricts;
-          }
-        }
-      } catch (e) {}
+    if (this._polregLoadPromise) {
+      return this._polregLoadPromise;
     }
-    return [];
+    this._polregLoadPromise = (async () => {
+      const basePaths = [
+        '/data/polreg_districts.json',
+        'data/polreg_districts.json',
+        '../data/polreg_districts.json',
+        '/public/data/polreg_districts.json',
+        'public/data/polreg_districts.json',
+        '../../data/polreg_districts.json'
+      ];
+      for (const p of basePaths) {
+        try {
+          const res = await fetch(p + '?v=20261217');
+          if (res.ok) {
+            const json = await res.json();
+            if (json && json.districts && Array.isArray(json.districts)) {
+              this.polregDistricts = json.districts;
+              return this.polregDistricts;
+            }
+          }
+        } catch (e) {}
+      }
+      return [];
+    })();
+    return this._polregLoadPromise;
   },
 
   findPolregDistrict(keyOrName) {
@@ -937,12 +943,7 @@ const SalesSuperpowers = {
     this.currentRadius = isSupervisorView ? 999 : (parseFloat(radiusKm) || 1);
     this.currentDistrict = district && district !== 'all' ? district : ((!isSupervisorView && this.radarMode === 'polreg') ? 'buahbatu' : 'all');
 
-    // Pre-load Polreg polygon districts data
-    try {
-      await this.loadPolregDistrictsData();
-    } catch (e) {}
-
-    // Ensure CSS styles are injected
+    // Ensure CSS styles are injected immediately (non-blocking)
     this.ensureRadarStyles();
 
     if (isSupervisorView) {
@@ -1155,7 +1156,18 @@ const SalesSuperpowers = {
     // Ensure Leaflet JS is loaded
     await this.ensureLeafletLoaded();
 
-    // Fetch customer map data
+    // Render base map IMMEDIATELY so the map appears right away without waiting for API
+    this.radarData = [];
+    this.renderRadarLeafletMap([], this.salesCoords.lat, this.salesCoords.lng);
+
+    // Load Polreg district polygons in parallel (non-blocking) and overlay once ready
+    this.loadPolregDistrictsData().then(() => {
+      if (this.leafletMap && this.radarMode === 'polreg') {
+        this.renderPolregDistrictPolygons(this.currentDistrict || (isSupervisorView ? 'all' : 'buahbatu'));
+      }
+    }).catch(() => {});
+
+    // Fetch customer map data in parallel
     this.fetchRadarData(this.salesCoords.lat, this.salesCoords.lng, this.currentRadius, district);
 
     // Only track device GPS for individual Sales reps
@@ -1648,8 +1660,20 @@ const SalesSuperpowers = {
         show_all: role === 'kacab' ? '1' : '0',
         limit: '0'
       });
-      const res = await fetch(`${this.getApiPrefix()}api_customer_radar.php?${params.toString()}`);
-      const result = await res.json();
+      const cacheKey = `${role}|${spv}|${String(district || 'all')}`;
+      this._radarCache = this._radarCache || {};
+      const cached = this._radarCache[cacheKey];
+      let result = null;
+
+      if (cached && (Date.now() - cached.ts) < 120000) {
+        result = cached.data;
+      } else {
+        const res = await fetch(`${this.getApiPrefix()}api_customer_radar.php?${params.toString()}`);
+        result = await res.json();
+        if (result && result.status === 'success') {
+          this._radarCache[cacheKey] = { ts: Date.now(), data: result };
+        }
+      }
 
       if (result.districts_list && Array.isArray(result.districts_list)) {
         this.districtsList = result.districts_list;
@@ -1804,6 +1828,20 @@ const SalesSuperpowers = {
   renderRadarLeafletMap(leads, centerLat, centerLng) {
     const mapEl = document.getElementById('radarLeafletMapContainer');
     if (!mapEl || !window.L) return;
+
+    const isSupervisorViewEarly = (this.radarRole === 'kacab' || this.radarRole === 'spv');
+    if (this.leafletMap && this.leafletMap.getContainer() === mapEl && this.radarMarkersLayer) {
+      this.updateRadarMapPins();
+      if ((isSupervisorViewEarly || (this.currentRadius >= 500 && this.radarMode !== 'polreg')) && this.radarMarkersLayer.getLayers().length > 0) {
+        try {
+          const initBounds = L.featureGroup(this.radarMarkersLayer.getLayers()).getBounds();
+          if (initBounds && initBounds.isValid()) {
+            this.leafletMap.fitBounds(initBounds.pad(0.08), { maxZoom: 14 });
+          }
+        } catch (e) {}
+      }
+      return;
+    }
 
     if (this.leafletMap) {
       this.leafletMap.remove();
