@@ -781,6 +781,7 @@
         <!-- PAGINATION BAR -->
         <div id="paginationContainer" class="fu-pagination-bar"></div>
       </div>
+      </div> <!-- /#sectionCustomerDatabase -->
 
       <!-- ============================================================== -->
       <!-- SECTION 3: MAPPING RADAR GPS & WILAYAH (KACAB MONITORING)       -->
