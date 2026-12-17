@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -68,7 +68,6 @@
           <a href="wiraniaga.html" id="navWiraniaga"><i class="fa-solid fa-users"></i>Data Wiraniaga</a>
           <a href="target.html" id="navTarget"><i class="fa-solid fa-bullseye"></i>Target DO &amp; SPK Sales</a>
           <a href="aktivitas.html" id="navAktivitas"><i class="fa-solid fa-list-check"></i>Monitoring Aktivitas Sales</a>
-          <a href="ai_sentinel.html" id="navSentinel"><i class="fa-solid fa-shield-halved"></i>AI Sentinel (SPK &amp; DO)</a>
         </div>
 
         <div class="spv-search-empty" id="spvSearchEmpty" style="display:none;">
@@ -148,7 +147,7 @@
 
           <div class="polreg-kpi-card accent-gold">
             <div class="polreg-kpi-info">
-              <span class="lbl">Prioritas EVOLVE (Potensi 🔥)</span>
+              <span class="lbl">Prioritas EVOLVE (Potensi ðŸ”¥)</span>
               <div class="val" id="polregKpiEvolveCount">26 Wilayah</div>
               <span class="sub">Pangsa Rendah &amp; Peluang Prospek</span>
             </div>
@@ -273,7 +272,7 @@
               </div>
               <div class="legend-item">
                 <span class="legend-color-dot low"></span>
-                <span>Rendah (&lt;30% - Target EVOLVE 🔥)</span>
+                <span>Rendah (&lt;30% - Target EVOLVE ðŸ”¥)</span>
               </div>
             </div>
           </div>
@@ -281,7 +280,7 @@
           <!-- Right Side: Floating District Inspector HUD -->
           <div class="polreg-inspector-card" id="polregInspectorCard">
             <div class="pi-header">
-              <span class="pi-zone-tag" id="inspectorZoneTag">KOTA BANDUNG • BANDUNG TENGAH</span>
+              <span class="pi-zone-tag" id="inspectorZoneTag">KOTA BANDUNG â€¢ BANDUNG TENGAH</span>
               <div class="pi-district-title">
                 <span id="inspectorDistrictTitle">Sumur Bandung</span>
                 <span class="pi-urgency-badge maintain" id="inspectorUrgencyBadge">
@@ -330,7 +329,7 @@
                   City Car &amp; LCGC
                 </span>
                 <span id="bcPriceRangeText" style="font-size: 9.5px; color:#64748b; font-weight:700;">
-                  Kelas Harga: Rp 170 Jt – 256 Jt
+                  Kelas Harga: Rp 170 Jt â€“ 256 Jt
                 </span>
               </div>
 
@@ -440,7 +439,7 @@
               </div>
               <div>
                 <h3 class="polreg-car-panel-title">
-                  Analisis Populasi &amp; Komparasi Mobil Terbanyak — Kecamatan <span id="cpDistrictTitle" style="color:#cc1426;">Sumur Bandung</span>
+                  Analisis Populasi &amp; Komparasi Mobil Terbanyak â€” Kecamatan <span id="cpDistrictTitle" style="color:#cc1426;">Sumur Bandung</span>
                 </h3>
                 <p class="polreg-car-panel-subtitle">
                   Menampilkan sebaran model kendaraan terdaftar, rangking volume populasi (banyakan mobil mana), dan perbandingan pangsa pasar Toyota vs kompetitor di wilayah ini.

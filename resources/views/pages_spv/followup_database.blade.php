@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -63,7 +63,6 @@
           <a href="wiraniaga.html" id="navWiraniaga"><i class="fa-solid fa-users"></i>Data Wiraniaga</a>
           <a href="target.html" id="navTarget"><i class="fa-solid fa-bullseye"></i>Target DO &amp; SPK Sales</a>
           <a href="aktivitas.html" id="navAktivitas"><i class="fa-solid fa-list-check"></i>Monitoring Aktivitas Sales</a>
-          <a href="ai_sentinel.html" id="navSentinel"><i class="fa-solid fa-shield-halved"></i>AI Sentinel (SPK &amp; DO)</a>
         </div>
 
         <div class="spv-search-empty" id="spvSearchEmpty" style="display:none;">
@@ -124,7 +123,7 @@
             <div class="fu-sync-info">
               <h4>
                 <span class="fu-sync-pulse"></span>
-                Tunas Toyota Kiara Condong — Ringkasan Hasil Follow-Up Tim SPV
+                Tunas Toyota Kiara Condong â€” Ringkasan Hasil Follow-Up Tim SPV
               </h4>
               <p id="sheetSourceInfo">Ringkasan progres follow-up database yang sudah dilakukan tim beserta konversi ke Hot Prospek, SPK, dan DO</p>
             </div>
@@ -298,7 +297,7 @@
           <div class="fu-chart-card">
             <div class="fu-chart-card-head">
               <div>
-                <h3><i class="fa-solid fa-calendar-check" style="color:#059669;"></i> Tren Bulanan Follow-Up &amp; Hasil DO (April – Desember 2026)</h3>
+                <h3><i class="fa-solid fa-calendar-check" style="color:#059669;"></i> Tren Bulanan Follow-Up &amp; Hasil DO (April â€“ Desember 2026)</h3>
                 <span class="card-sub">Jumlah database yang sudah di-follow up per bulan beserta total hasil DO</span>
               </div>
             </div>
@@ -308,11 +307,11 @@
             <div class="fu-chart-chips-wrap">
               <div class="fu-chart-chip">
                 <span class="fu-chip-dot" style="background:#3b82f6;"></span>
-                <span>Total FU (Apr–Des): <strong id="chipMonthlyTotalFu">0</strong></span>
+                <span>Total FU (Aprâ€“Des): <strong id="chipMonthlyTotalFu">0</strong></span>
               </div>
               <div class="fu-chart-chip">
                 <span class="fu-chip-dot" style="background:#059669;"></span>
-                <span>Total DO (Apr–Des): <strong id="chipMonthlyTotalDo">0 Unit</strong></span>
+                <span>Total DO (Aprâ€“Des): <strong id="chipMonthlyTotalDo">0 Unit</strong></span>
               </div>
             </div>
           </div>
@@ -621,7 +620,7 @@
           </span>
         </div>
         <div style="font-size:11.5px; color:#64748b; font-weight:600;" id="dbSourceSubtitleText">
-          <i class="fa-solid fa-shield-halved" style="color:#0284c7;"></i> Hanya menampilkan database yang dibagikan Kacab kepada tim Anda — bagikan ke wiraniaga tim Anda
+          <i class="fa-solid fa-shield-halved" style="color:#0284c7;"></i> Hanya menampilkan database yang dibagikan Kacab kepada tim Anda â€” bagikan ke wiraniaga tim Anda
         </div>
       </div>
 
@@ -641,7 +640,7 @@
         <div>
           <select id="filterStatusSelect" class="fu-select" onchange="masterState.filters.status = this.value; loadMasterCustomers();">
             <option value="all">Semua Status Follow Up</option>
-            <option value="uncontacted">â­• Belum Diisi (Contacted & Connected Kosong)</option>
+            <option value="uncontacted">Ã¢Â­â€¢ Belum Diisi (Contacted & Connected Kosong)</option>
             <option value="belum_fu">Belum Di-Follow Up</option>
             <option value="sudah_fu">Sudah Di-Follow Up (Semua)</option>
             <option value="Menunggu Respon">Menunggu Respon</option>
@@ -668,11 +667,11 @@
         <div>
           <select id="filterPrioritySelect" class="fu-select" onchange="masterState.filters.priority = this.value; loadMasterCustomers();">
             <option value="all">Semua Priority Territory</option>
-            <option value="Priority 1">🔴 Priority 1 Territory</option>
-            <option value="Priority 2">⚪ Priority 2 Territory</option>
-            <option value="Priority 3">🟡 Priority 3 Territory</option>
-            <option value="Priority 4">🟣 Priority 4 Territory</option>
-            <option value="none">➖ Tanpa Priority (Luar Wilayah)</option>
+            <option value="Priority 1">ðŸ”´ Priority 1 Territory</option>
+            <option value="Priority 2">âšª Priority 2 Territory</option>
+            <option value="Priority 3">ðŸŸ¡ Priority 3 Territory</option>
+            <option value="Priority 4">ðŸŸ£ Priority 4 Territory</option>
+            <option value="none">âž– Tanpa Priority (Luar Wilayah)</option>
           </select>
         </div>
       </div>

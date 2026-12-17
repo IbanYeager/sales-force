@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -58,7 +58,6 @@
           <a href="wiraniaga.html" id="navWiraniaga"><i class="fa-solid fa-users"></i>Data Wiraniaga</a>
           <a href="target.html" id="navTarget"><i class="fa-solid fa-bullseye"></i>Target DO &amp; SPK Sales</a>
           <a href="aktivitas.html" id="navAktivitas"><i class="fa-solid fa-list-check"></i>Monitoring Aktivitas Sales</a>
-          <a href="ai_sentinel.html" id="navSentinel"><i class="fa-solid fa-shield-halved"></i>AI Sentinel (SPK &amp; DO)</a>
         </div>
 
         <div class="spv-search-empty" id="spvSearchEmpty" style="display:none;">
@@ -264,7 +263,7 @@
                   <input type="number" id="modalTargetDO" class="form-control num-input" value="0">
                 </div>
               </div>
-              <span class="field-hint">Dapat diubah manual — mengabaikan nilai default tingkatan</span>
+              <span class="field-hint">Dapat diubah manual â€” mengabaikan nilai default tingkatan</span>
             </div>
 
             <!-- Actual / Realisasi -->

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -88,7 +88,6 @@
           <a href="wiraniaga.html" id="navWiraniaga"><i class="fa-solid fa-users"></i>Data Wiraniaga</a>
           <a href="target.html" id="navTarget"><i class="fa-solid fa-bullseye"></i>Target DO &amp; SPK Sales</a>
           <a href="aktivitas.html" id="navAktivitas"><i class="fa-solid fa-list-check"></i>Monitoring Aktivitas Sales</a>
-          <a href="ai_sentinel.html" id="navSentinel"><i class="fa-solid fa-shield-halved"></i>AI Sentinel (SPK &amp; DO)</a>
         </div>
 
         <div class="spv-search-empty" id="spvSearchEmpty" style="display:none;">
@@ -136,8 +135,8 @@
             <option value="Semua">Semua Tim (Total Cabang - Tanpa Dobel)</option>
             <optgroup label="Tim Pak Ryan (Induk &amp; Coaching)">
               <option value="Ryan">Tim Pak Ryan (Total: 25 Sales)</option>
-              <option value="Rahma">&nbsp;&nbsp;↳ Coaching Bu Rahma - Calon SPV (5 Sales)</option>
-              <option value="Ryan_Direct">&nbsp;&nbsp;↳ Tim Langsung Pak Ryan (20 Sales)</option>
+              <option value="Rahma">&nbsp;&nbsp;â†³ Coaching Bu Rahma - Calon SPV (5 Sales)</option>
+              <option value="Ryan_Direct">&nbsp;&nbsp;â†³ Tim Langsung Pak Ryan (20 Sales)</option>
             </optgroup>
             <option value="Alvin">Tim Pak Alvin (20 Sales)</option>
             <option value="Riva">Tim Pak Riva (14 Sales)</option>

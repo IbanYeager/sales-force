@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -134,7 +134,6 @@
           <a href="wiraniaga.html" id="navWiraniaga"><i class="fa-solid fa-users"></i>Data Wiraniaga</a>
           <a href="target.html" id="navTarget"><i class="fa-solid fa-bullseye"></i>Target DO &amp; SPK Sales</a>
           <a href="aktivitas.html" id="navAktivitas"><i class="fa-solid fa-list-check"></i>Monitoring Aktivitas Sales</a>
-          <a href="ai_sentinel.html" id="navSentinel"><i class="fa-solid fa-shield-halved"></i>AI Sentinel (SPK &amp; DO)</a>
         </div>
 
         <div class="spv-search-empty" id="spvSearchEmpty" style="display:none;">
@@ -376,7 +375,7 @@
     function shareCanvassStrategyWa() {
       const z = currentSelectedZone;
       if (!z) return;
-      const text = `🗺️ *STRATEGI PENUGASAN CANVASSING TIM SALES* 🗺️\nDealer: Tunas Toyota Kiara Condong\n\n📍 *Wilayah Target:* ${z.name} (${z.sub})\n📊 *Market Share Toyota:* ${z.share}\n🚗 *Fokus Unit Jualan:* ${(z.models || []).join(', ')}\n\n📌 *Rekomendasi Titik Lapangan & Rute Maps:* \n${(z.spots || []).map((s, idx) => `${idx+1}. ${s} (https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(s + ', ' + z.name + ', Bandung')})`).join('\n')}\n\nSemua wiraniaga yang ditugaskan wajib check-in GPS dan upload foto di Sales App saat tiba di lokasi. Semangat closing! 🔥`;
+      const text = `ðŸ—ºï¸ *STRATEGI PENUGASAN CANVASSING TIM SALES* ðŸ—ºï¸\nDealer: Tunas Toyota Kiara Condong\n\nðŸ“ *Wilayah Target:* ${z.name} (${z.sub})\nðŸ“Š *Market Share Toyota:* ${z.share}\nðŸš— *Fokus Unit Jualan:* ${(z.models || []).join(', ')}\n\nðŸ“Œ *Rekomendasi Titik Lapangan & Rute Maps:* \n${(z.spots || []).map((s, idx) => `${idx+1}. ${s} (https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(s + ', ' + z.name + ', Bandung')})`).join('\n')}\n\nSemua wiraniaga yang ditugaskan wajib check-in GPS dan upload foto di Sales App saat tiba di lokasi. Semangat closing! ðŸ”¥`;
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     }
 

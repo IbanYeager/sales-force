@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -88,7 +88,6 @@
           <a href="wiraniaga.html" id="navWiraniaga"><i class="fa-solid fa-users"></i>Data Wiraniaga</a>
           <a href="target.html" id="navTarget"><i class="fa-solid fa-bullseye"></i>Target DO &amp; SPK Sales</a>
           <a href="aktivitas.html" id="navAktivitas"><i class="fa-solid fa-list-check"></i>Monitoring Aktivitas Sales</a>
-          <a href="ai_sentinel.html" id="navSentinel"><i class="fa-solid fa-shield-halved"></i>AI Sentinel (SPK &amp; DO)</a>
         </div>
 
         <div class="spv-search-empty" id="spvSearchEmpty" style="display:none;">
@@ -109,7 +108,7 @@
       <div class="spv-topbar">
         <div>
           <h2>SPV Sales Coaching Radar</h2>
-          <p class="page-sub">Analisis rasio konversi tim wiraniaga (Prospek → SPK → DO) &amp; panduan AI Coaching presisi bagi SPV!</p>
+          <p class="page-sub">Analisis rasio konversi tim wiraniaga (Prospek â†’ SPK â†’ DO) &amp; panduan AI Coaching presisi bagi SPV!</p>
         </div>
         <div class="spv-user">
           <div class="avatar-status">

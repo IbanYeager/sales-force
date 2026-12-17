@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -57,7 +57,6 @@
           <a href="wiraniaga.html" id="navWiraniaga"><i class="fa-solid fa-users"></i>Data Wiraniaga</a>
           <a href="target.html" id="navTarget"><i class="fa-solid fa-bullseye"></i>Target DO &amp; SPK Sales</a>
           <a href="aktivitas.html" id="navAktivitas"><i class="fa-solid fa-list-check"></i>Monitoring Aktivitas Sales</a>
-          <a href="ai_sentinel.html" id="navSentinel"><i class="fa-solid fa-shield-halved"></i>AI Sentinel (SPK &amp; DO)</a>
         </div>
 
         <div class="spv-search-empty" id="spvSearchEmpty" style="display:none;">
@@ -77,7 +76,7 @@
     <main class="spv-main">
       <div class="spv-topbar">
         <div>
-          <h2 id="pageTitle">AI Sentinel — Laporan SPK &amp; DO Tim</h2>
+          <h2 id="pageTitle">AI Sentinel â€” Laporan SPK &amp; DO Tim</h2>
           <p class="page-sub">Evaluasi ritme target 5-harian SPK &amp; DO wiraniaga serta kirim pengingat &amp; laporan via WhatsApp</p>
         </div>
         <div class="spv-user">
@@ -104,7 +103,7 @@
               </span>
             </div>
             <p style="font-size:12px; color:#64748b; margin:3px 0 0 0;">
-              Evaluasi target minimal <strong>SPK</strong> per interval 5 hari &amp; laporan DO harian. Jadwal update WhatsApp: 🌅 <strong id="scheduleTextPagi">07:00 Pagi</strong>, ☀️ <strong id="scheduleTextSiang">12:00 Siang</strong>, 🌆 <strong id="scheduleTextSore">17:00 Sore</strong>.
+              Evaluasi target minimal <strong>SPK</strong> per interval 5 hari &amp; laporan DO harian. Jadwal update WhatsApp: ðŸŒ… <strong id="scheduleTextPagi">07:00 Pagi</strong>, â˜€ï¸ <strong id="scheduleTextSiang">12:00 Siang</strong>, ðŸŒ† <strong id="scheduleTextSore">17:00 Sore</strong>.
             </p>
           </div>
 
@@ -148,13 +147,13 @@
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:14px; background:#f8fafc; padding:6px; border-radius:12px; border:1px solid #e2e8f0; width:fit-content; flex-wrap:wrap;">
           <span style="font-size:11.5px; font-weight:800; color:#475569; padding:0 8px;"><i class="fa-solid fa-business-time" style="color:#6366f1;"></i> Sesi Laporan:</span>
           <button type="button" class="sentinel-session-tab active" id="tabSessPagi" onclick="switchSentinelSessionTab('pagi')" style="padding:6px 14px; border-radius:8px; border:none; font-size:12px; font-weight:800; cursor:pointer; background:#6366f1; color:white; display:flex; align-items:center; gap:6px;">
-            <span id="tabLabelPagi">🌅 Pagi (Briefing 07:00)</span>
+            <span id="tabLabelPagi">ðŸŒ… Pagi (Briefing 07:00)</span>
           </button>
           <button type="button" class="sentinel-session-tab" id="tabSessSiang" onclick="switchSentinelSessionTab('siang')" style="padding:6px 14px; border-radius:8px; border:none; font-size:12px; font-weight:800; cursor:pointer; background:#e2e8f0; color:#475569; display:flex; align-items:center; gap:6px;">
-            <span id="tabLabelSiang">☀️ Siang (Update 12:00)</span>
+            <span id="tabLabelSiang">â˜€ï¸ Siang (Update 12:00)</span>
           </button>
           <button type="button" class="sentinel-session-tab" id="tabSessSore" onclick="switchSentinelSessionTab('sore')" style="padding:6px 14px; border-radius:8px; border:none; font-size:12px; font-weight:800; cursor:pointer; background:#e2e8f0; color:#475569; display:flex; align-items:center; gap:6px;">
-            <span id="tabLabelSore">🌆 Sore (Closing 17:00)</span>
+            <span id="tabLabelSore">ðŸŒ† Sore (Closing 17:00)</span>
           </button>
         </div>
 
@@ -174,15 +173,15 @@
               <input type="text" id="kacabWaNumberInput" placeholder="081234567890" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; font-size:12px; font-weight:700; color:#0f172a; box-sizing:border-box;">
             </div>
             <div>
-              <label style="font-size:11px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">🌅 Jam Pagi (Briefing Sales):</label>
+              <label style="font-size:11px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">ðŸŒ… Jam Pagi (Briefing Sales):</label>
               <input type="time" id="kacabSchedulePagiInput" value="07:00" style="width:100%; padding:7px 10px; border-radius:8px; border:1.5px solid #6366f1; font-size:13px; font-weight:800; color:#1e1b4b; background:#eef2ff; box-sizing:border-box; cursor:pointer;">
             </div>
             <div>
-              <label style="font-size:11px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">☀️ Jam Siang (Update SPK/DO):</label>
+              <label style="font-size:11px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">â˜€ï¸ Jam Siang (Update SPK/DO):</label>
               <input type="time" id="kacabScheduleSiangInput" value="12:00" style="width:100%; padding:7px 10px; border-radius:8px; border:1.5px solid #0284c7; font-size:13px; font-weight:800; color:#0c4a6e; background:#f0f9ff; box-sizing:border-box; cursor:pointer;">
             </div>
             <div>
-              <label style="font-size:11px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">🌆 Jam Sore (Closing Harian):</label>
+              <label style="font-size:11px; font-weight:700; color:#475569; display:block; margin-bottom:4px;">ðŸŒ† Jam Sore (Closing Harian):</label>
               <input type="time" id="kacabScheduleSoreInput" value="17:00" style="width:100%; padding:7px 10px; border-radius:8px; border:1.5px solid #d97706; font-size:13px; font-weight:800; color:#78350f; background:#fffbeb; box-sizing:border-box; cursor:pointer;">
             </div>
             <div>

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -70,7 +70,6 @@
           <a href="wiraniaga.html" id="navWiraniaga"><i class="fa-solid fa-users"></i>Data Wiraniaga</a>
           <a href="target.html" id="navTarget"><i class="fa-solid fa-bullseye"></i>Target DO &amp; SPK Sales</a>
           <a href="aktivitas.html" id="navAktivitas"><i class="fa-solid fa-list-check"></i>Monitoring Aktivitas Sales</a>
-          <a href="ai_sentinel.html" id="navSentinel"><i class="fa-solid fa-shield-halved"></i>AI Sentinel (SPK &amp; DO)</a>
         </div>
 
         <div class="spv-search-empty" id="spvSearchEmpty" style="display:none;">
@@ -246,10 +245,10 @@
               <div class="tco-map-controls">
                 <select id="mapFilterStatus" class="tco-select-map-filter" onchange="filterMapByStatus(this.value)">
                   <option value="all">Semua Status Penetrasi</option>
-                  <option value="Tinggi">🟢 Penetrasi Tinggi (Dominan)</option>
-                  <option value="Sedang">🔵 Penetrasi Sedang (Potensial)</option>
-                  <option value="Rendah">🔴 Penetrasi Baru</option>
-                  <option value="Belum Ada">⚪ Belum Ada SPK TCO</option>
+                  <option value="Tinggi">ðŸŸ¢ Penetrasi Tinggi (Dominan)</option>
+                  <option value="Sedang">ðŸ”µ Penetrasi Sedang (Potensial)</option>
+                  <option value="Rendah">ðŸ”´ Penetrasi Baru</option>
+                  <option value="Belum Ada">âšª Belum Ada SPK TCO</option>
                 </select>
 
                 <button type="button" class="tco-map-btn active" id="btnTileRoadmap" onclick="setBaseLayer('roadmap')">

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -65,7 +65,6 @@
           <a href="wiraniaga.html" id="navWiraniaga"><i class="fa-solid fa-users"></i>Data Wiraniaga</a>
           <a href="target.html" id="navTarget"><i class="fa-solid fa-bullseye"></i>Target DO &amp; SPK Sales</a>
           <a href="aktivitas.html" id="navAktivitas"><i class="fa-solid fa-list-check"></i>Monitoring Aktivitas Sales</a>
-          <a href="ai_sentinel.html" id="navSentinel"><i class="fa-solid fa-shield-halved"></i>AI Sentinel (SPK &amp; DO)</a>
         </div>
 
         <div class="spv-search-empty" id="spvSearchEmpty" style="display:none;">
@@ -303,10 +302,10 @@
             <div class="kircon-map-controls">
               <select class="kircon-select-map-filter" id="kirconMapFilterStatus" onchange="KirconDistrictMap.filterByStatus(this.value)">
                 <option value="all">Semua Status Penetrasi</option>
-                <option value="Tinggi">🟢 Penetrasi Tinggi (&ge;15 DO)</option>
-                <option value="Sedang">🔵 Penetrasi Sedang (6-14 DO)</option>
-                <option value="Rendah">🔴 Penetrasi Baru (1-5 DO)</option>
-                <option value="Belum Ada">⚪ Belum Ada Transaksi (0 DO)</option>
+                <option value="Tinggi">ðŸŸ¢ Penetrasi Tinggi (&ge;15 DO)</option>
+                <option value="Sedang">ðŸ”µ Penetrasi Sedang (6-14 DO)</option>
+                <option value="Rendah">ðŸ”´ Penetrasi Baru (1-5 DO)</option>
+                <option value="Belum Ada">âšª Belum Ada Transaksi (0 DO)</option>
               </select>
 
               <button type="button" class="kircon-map-btn active" id="kirconBtnRoadmap" onclick="KirconDistrictMap.setBaseLayer('roadmap')">
@@ -355,7 +354,7 @@
             <div class="kircon-polreg-panel">
               <!-- Inspector HUD -->
               <div class="kircon-inspector-hud" id="kirconInspectorHud">
-                <span class="kircon-hud-tag" id="kirconHudTag">KOTA BANDUNG • BANDUNG TENGAH</span>
+                <span class="kircon-hud-tag" id="kirconHudTag">KOTA BANDUNG â€¢ BANDUNG TENGAH</span>
                 <div class="kircon-hud-title-row">
                   <h3 id="kirconHudTitle">Kiaracondong</h3>
                   <span class="kircon-hud-status-badge high" id="kirconHudBadge">
