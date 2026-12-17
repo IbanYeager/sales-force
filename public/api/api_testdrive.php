@@ -16,7 +16,7 @@ $checkRangga = $conn->query("SELECT id FROM tabel_test_drive_unit WHERE LOWER(mo
 if ($checkRangga && $checkRangga->num_rows === 0) {
     $conn->query("INSERT INTO tabel_test_drive_unit (model, type, warna, tahun, ketersediaan) VALUES ('Toyota Hilux Rangga', '2.4 DSL Standard M/T', 'White', '2026', 'tersedia')");
 }
-$conn->query("UPDATE tabel_test_drive_unit SET ketersediaan = 'tersedia' WHERE (LOWER(model) LIKE '%veloz%' OR LOWER(model) LIKE '%rangga%') AND (ketersediaan IS NULL OR ketersediaan = '')");
+$conn->query("UPDATE tabel_test_drive_unit SET ketersediaan = 'tersedia' WHERE (LOWER(model) LIKE '%veloz%' OR LOWER(model) LIKE '%rangga%') AND LOWER(COALESCE(ketersediaan, '')) != 'tersedia'");
 
 $query = "SELECT id, model, type, warna, tahun, ketersediaan FROM tabel_test_drive_unit WHERE (LOWER(model) LIKE '%veloz%' OR LOWER(model) LIKE '%rangga%') ORDER BY model ASC";
 $result = $conn->query($query);
