@@ -68,8 +68,8 @@ function escapeHtml(str) {
             btnCancel.replaceWith(newBtnCancel);
             btnClose.replaceWith(newBtnClose);
 
-            newBtnCamera.addEventListener('click', () => { hidePicker(); setTimeout(onSelectCamera, 100); });
-            newBtnGallery.addEventListener('click', () => { hidePicker(); setTimeout(onSelectGallery, 100); });
+            newBtnCamera.addEventListener('click', () => { onSelectCamera(); hidePicker(); });
+            newBtnGallery.addEventListener('click', () => { onSelectGallery(); hidePicker(); });
             newBtnCancel.addEventListener('click', () => { hidePicker(); });
             newBtnClose.addEventListener('click', () => { hidePicker(); });
 

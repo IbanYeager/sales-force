@@ -154,7 +154,7 @@
                     </label>
 
                     <div class="photo-grid" id="photoGrid">
-                        <div class="upload-btn-box" id="uploadButtonBox" onclick="document.getElementById('inputFoto_camera').click()">
+                        <div class="upload-btn-box" id="uploadButtonBox" onclick="openPhotoChooser(event, 'inputFoto', 'inputFoto_camera')">
                             <i class="fa-solid fa-camera"></i>
                             <span>Tambah</span>
                         </div>
