@@ -205,7 +205,6 @@
                 ${navLinkSPV('pages_spv/target.html', 'fa-solid fa-bullseye', 'Target DO &amp; SPK Sales')}
                 ${navLinkSPV('pages_spv/aktivitas.html', 'fa-solid fa-list-check', 'Monitoring Aktivitas Sales')}
                 ${navLinkSPV('pages_spv/approval.html', 'fa-solid fa-car-side', 'Approval Test Drive')}
-                ${navLinkSPV('pages_spv/ai_sentinel.html', 'fa-solid fa-shield-halved', 'AI Sentinel (SPK &amp; DO)')}
 
                 <div class="sidebar-search-empty" id="sidebarSearchEmpty" style="display:none;">
                     <i class="fa-solid fa-magnifying-glass"></i>
