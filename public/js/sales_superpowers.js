@@ -2183,6 +2183,8 @@ const SalesSuperpowers = {
     const salesLabelPrefix = hasFollowedUp ? 'Sales FU' : 'PIC';
     const salesDisplayName = effectiveSales || (hasFollowedUp ? 'Sales Cabang' : 'Belum Dibagi / Terbuka');
     const spvDisplayName = c.effective_spv || c.assigned_spv || '';
+    const spkUnitMatch = String(c.reason_followup || '').match(/\[SPK Unit:\s*([^\]]+)\]/i);
+    const spkUnitName = spkUnitMatch ? spkUnitMatch[1].trim() : '';
     const noteText = (c.remarks && String(c.remarks).trim()) || (c.reason_followup && String(c.reason_followup).trim()) || '';
 
     return `
@@ -2217,6 +2219,11 @@ const SalesSuperpowers = {
             <span><i class="fa-solid fa-user-check" style="color:#0284c7;"></i> ${salesLabelPrefix}: <b>${escapeHtml(salesDisplayName)}</b></span>
             ${(this.radarRole === 'kacab' && spvDisplayName) ? `<span style="background:#dcfce7; color:#15803d; padding:0 5px; border-radius:4px; font-weight:700; font-size:9.5px;">SPV: ${escapeHtml(spvDisplayName)}</span>` : ''}
           </div>
+          ${spkUnitName ? `
+            <div style="font-size:10.5px; color:#15803d; margin-top:4px; padding:4px 7px; background:#dcfce7; border:1px solid #86efac; border-radius:6px; font-weight:800;">
+              <i class="fa-solid fa-trophy" style="color:#16a34a;"></i> SPK Unit: ${escapeHtml(spkUnitName)}
+            </div>
+          ` : ''}
           ${noteText ? `
             <div style="font-size:10px; color:#475569; margin-top:4px; line-height:1.3;">
               <i class="fa-solid fa-comment-dots" style="color:#64748b;"></i> ${escapeHtml(noteText)}
@@ -3031,6 +3038,8 @@ const SalesSuperpowers = {
         ? `${salesRoleLabel}: ${effSalesName}`
         : (hasFu ? 'Sudah Di-FU Sales' : 'Belum Dibagi');
       const spvName = item.effective_spv || item.assigned_spv || '';
+      const cardSpkMatch = String(item.reason_followup || '').match(/\[SPK Unit:\s*([^\]]+)\]/i);
+      const cardSpkUnit = cardSpkMatch ? cardSpkMatch[1].trim() : '';
       const fuRemark = (item.remarks && String(item.remarks).trim()) || (item.reason_followup && String(item.reason_followup).trim()) || '';
 
       const waHref = item.phone && item.phone !== '-'
@@ -3067,6 +3076,12 @@ const SalesSuperpowers = {
                 <i class="fa-solid fa-car-side" style="color:#d7123a;"></i>
                 <span><b>Unit:</b> <span style="font-weight:800; color:#0f172a;">${escapeHtml(item.car_model || 'Toyota')}</span> ${item.plate_number ? `<span style="font-size:10.5px; background:#f1f5f9; color:#334155; padding:2px 6px; border-radius:4px; font-weight:800; margin-left:4px;">${escapeHtml(item.plate_number)}</span>` : ''}</span>
               </div>
+              ${cardSpkUnit ? `
+                <div class="radar-vehicle-row" style="margin-top:4px; color:#15803d; font-weight:800;">
+                  <i class="fa-solid fa-trophy" style="color:#16a34a;"></i>
+                  <span><b>SPK Unit:</b> ${escapeHtml(cardSpkUnit)}</span>
+                </div>
+              ` : ''}
               <div class="radar-tags-row">
                 ${/^Priority [1-4]$/i.test(item.priority || '') ? `<span class="radar-tag" style="background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5;"><b>${escapeHtml(item.priority)}</b></span>` : ''}
                 <span class="radar-tag" style="background:${hasSales ? '#eff6ff' : '#f8fafc'}; color:${hasSales ? '#1d4ed8' : '#64748b'}; border:1px solid ${hasSales ? '#bfdbfe' : '#e2e8f0'};"><i class="fa-solid fa-user-check"></i> ${escapeHtml(salesBadgeText)}</span>
