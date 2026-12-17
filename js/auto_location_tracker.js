@@ -15,6 +15,36 @@
     let lastKnownPos = null;
     let heartbeatTimer = null;
 
+    const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    function loadCachedPos() {
+        try {
+            const raw = localStorage.getItem('sales_last_gps_pos');
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.coords && typeof parsed.coords.latitude === 'number') {
+                    return parsed;
+                }
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    function saveCachedPos(pos) {
+        if (!pos || !pos.coords) return;
+        try {
+            localStorage.setItem('sales_last_gps_pos', JSON.stringify({
+                coords: {
+                    latitude: pos.coords.latitude,
+                    longitude: pos.coords.longitude,
+                    accuracy: pos.coords.accuracy || 50
+                },
+                ts: Date.now()
+            }));
+        } catch (e) {}
+    }
+
     // Helper cek status izin GPS (localStorage + cookie fallback)
     function hasGpsPermission() {
         try {
@@ -116,6 +146,7 @@
     // Callback saat posisi diperoleh
     function onPositionSuccess(pos) {
         lastKnownPos = pos;
+        saveCachedPos(pos);
         setGpsPermission();
         hidePermissionModal();
 
@@ -401,9 +432,11 @@
         cleanAllGpsUi();
 
         // 1. Periksa status izin di browser native via Permissions API terlebih dahulu
+        let nativeState = 'unknown';
         if (navigator.permissions && navigator.permissions.query) {
             try {
                 const status = await navigator.permissions.query({ name: 'geolocation' });
+                nativeState = status.state;
                 if (status.state === 'granted') {
                     setGpsPermission();
                     hidePermissionModal();
@@ -419,9 +452,21 @@
             }
         }
 
-        // 2. Jika sudah pernah diizinkan sebelumnya, jalankan senyap
+        // 2. Jika sudah pernah diizinkan sebelumnya:
+        // Di iOS Safari, Permissions API sering mengembalikan 'prompt' setelah refresh sehingga memanggil
+        // getCurrentPosition/watchPosition otomatis akan memunculkan popup native iOS berulang kali.
+        // Gunakan koordinat terakhir yang tersimpan dan kirim ping senyap tanpa memicu popup ulang.
         if (hasGpsPermission()) {
             hidePermissionModal();
+            if (isIOSDevice && nativeState !== 'granted') {
+                lastKnownPos = lastKnownPos || loadCachedPos();
+                sendPing(lastKnownPos || null);
+                if (heartbeatTimer) clearInterval(heartbeatTimer);
+                heartbeatTimer = setInterval(() => {
+                    sendPing(lastKnownPos || null);
+                }, 15000);
+                return;
+            }
             startLiveWatch();
             return;
         }

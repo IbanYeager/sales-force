@@ -1175,8 +1175,24 @@ const SalesSuperpowers = {
     }
   },
 
-  startAutoUserLocationTracking() {
+  async startAutoUserLocationTracking() {
     if (!navigator.geolocation) return;
+
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS && localStorage.getItem('sales_gps_permitted') === 'true') {
+      let iosGranted = false;
+      try {
+        if (navigator.permissions && navigator.permissions.query) {
+          const st = await navigator.permissions.query({ name: 'geolocation' });
+          iosGranted = st.state === 'granted';
+        }
+      } catch (e) {}
+      if (!iosGranted) {
+        // Hindari popup izin lokasi native iOS muncul berulang kali saat refresh; gunakan koordinat tersimpan
+        return;
+      }
+    }
 
     if (this.watchId) {
       navigator.geolocation.clearWatch(this.watchId);
