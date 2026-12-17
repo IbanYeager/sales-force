@@ -384,12 +384,16 @@
             }, 350);
 
             if (navigator.geolocation) {
+                setGpsPermission();
                 navigator.geolocation.getCurrentPosition(
                     (pos) => {
                         onPositionSuccess(pos);
                         startLiveWatch();
                     },
                     (err) => {
+                        if (err && err.code === 1) {
+                            try { localStorage.removeItem('sales_gps_permitted'); } catch (e) {}
+                        }
                         console.warn('[GPS] Initial position lock notice:', err.message);
                     },
                     { enableHighAccuracy: false, timeout: 20000, maximumAge: 60000 }

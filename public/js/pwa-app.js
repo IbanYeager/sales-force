@@ -10,7 +10,7 @@
 
     if (!document.querySelector('script[src*="auto_location_tracker.js"]')) {
         const script = document.createElement('script');
-        const scriptPath = (window.location.pathname.includes('/pages/') || window.location.pathname.includes('/pages_spv/') || window.location.pathname.includes('/pages_kacab/')) ? '../js/auto_location_tracker.js?v=20261021_v20' : 'js/auto_location_tracker.js?v=20261021_v20';
+        const scriptPath = (window.location.pathname.includes('/pages/') || window.location.pathname.includes('/pages_spv/') || window.location.pathname.includes('/pages_kacab/')) ? '../js/auto_location_tracker.js?v=20261217_ios_gps_v2' : 'js/auto_location_tracker.js?v=20261217_ios_gps_v2';
         script.src = scriptPath;
         document.head.appendChild(script);
     }

@@ -871,7 +871,7 @@
     <script src="js/sales_superpowers.js?v=1.0"></script>
     <script src="js/index_dashboard.js?v=20261216_no_jadwal_popup"></script>
 
-    <script src="js/auto_location_tracker.js?v=20261021_v20"></script>
+    <script src="js/auto_location_tracker.js?v={{ time() }}"></script>
     <script src="./js/pwa-app.js?v={{ time() }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
