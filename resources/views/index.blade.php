@@ -71,6 +71,9 @@
                 <a href="pages/customer.html" class="sidebar-nav-link" data-tags="customer crm radar prospek data database">
                     <i class="fa-solid fa-users"></i> Database
                 </a>
+                <a href="pages/testdrive.html" class="sidebar-nav-link" data-tags="test drive veloz rangga pengajuan mobil">
+                    <i class="fa-solid fa-car-side"></i> Test Drive
+                </a>
 
                 <p class="sidebar-nav-label">Stok, Harga &amp; Katalog</p>
                 <a href="pages/inventory.html" class="sidebar-nav-link" data-tags="stok stock live inventory unit mobil t-stock">
@@ -285,6 +288,10 @@
                                 <div class="category-icon"><i class="fa-solid fa-users"></i></div>
                                 <span class="category-text">Database</span>
                             </a>
+                            <a href="pages/testdrive.html" class="category-item">
+                                <div class="category-icon"><i class="fa-solid fa-car-side"></i></div>
+                                <span class="category-text">Test Drive</span>
+                            </a>
                         </div>
                     </div>
 
@@ -392,6 +399,10 @@
                             <a href="pages/customer.html" class="category-item modal-feature-item" data-tags="customer crm radar prospek data database lead">
                                 <div class="category-icon"><i class="fa-solid fa-users"></i></div>
                                 <span class="category-text">Database</span>
+                            </a>
+                            <a href="pages/testdrive.html" class="category-item modal-feature-item" data-tags="test drive veloz rangga pengajuan mobil">
+                                <div class="category-icon"><i class="fa-solid fa-car-side"></i></div>
+                                <span class="category-text">Test Drive</span>
                             </a>
 
                             <!-- SECTION: STOK, HARGA & KATALOG -->

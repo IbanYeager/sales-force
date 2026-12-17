@@ -36,7 +36,10 @@ const salesName = localStorage.getItem('namaSales') || 'Sales';
                 .then(r => r.json())
                 .then(res => {
                     if (res.status === 'success') {
-                        units = res.data.filter(u => u.ketersediaan && u.ketersediaan.toLowerCase() === 'tersedia');
+                        units = res.data.filter(u => {
+                            const m = (u.model || '').toLowerCase();
+                            return (m.includes('veloz') || m.includes('rangga')) && u.ketersediaan && u.ketersediaan.toLowerCase() === 'tersedia';
+                        });
                         renderUnits();
                     }
                 })
@@ -178,16 +181,19 @@ const salesName = localStorage.getItem('namaSales') || 'Sales';
             dataToRender.forEach(item => {
                 let statusClass = 'status-pending';
                 let statusLabel = 'Menunggu SPV';
-                if (item.status === 'Disetujui') {
+                if (item.status === 'Menunggu Kacab') {
+                    statusClass = 'status-pending';
+                    statusLabel = 'Disetujui SPV • Menunggu Kacab';
+                } else if (item.status === 'Disetujui' || item.status === 'Disetujui Kacab') {
                     statusClass = 'status-approved';
-                    statusLabel = 'Disetujui';
-                } else if (item.status === 'Ditolak') {
+                    statusLabel = 'Disetujui Kacab (Siap Test Drive)';
+                } else if ((item.status || '').toLowerCase().includes('tolak')) {
                     statusClass = 'status-rejected';
-                    statusLabel = 'Ditolak';
+                    statusLabel = item.status;
                 }
 
                 let printBtn = '';
-                if (item.status === 'Disetujui') {
+                if (item.status === 'Disetujui' || item.status === 'Disetujui Kacab') {
                     printBtn = `
                         <div style="margin-top:12px; border-top:1px dashed var(--border-color); padding-top:12px; display:flex; gap:8px;">
                             <button class="btn-main" style="flex:1; margin:0; font-size:11.5px; padding:9px 12px; background-color:var(--primary-blue);" onclick="window.location.href='cetak_testdrive.html?id=${item.id}'">

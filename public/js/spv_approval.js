@@ -535,24 +535,27 @@ function renderTestDriveList() {
         <div class="approval-grid">
           ${testDriveData.map(s => {
     let statusClass = 'status-pending';
-    let statusLabel = 'Menunggu';
-    if (s.status === 'Disetujui' || s.status === 'Approved') {
+    let statusLabel = 'Menunggu SPV';
+    if (s.status === 'Menunggu Kacab') {
+      statusClass = 'status-pending';
+      statusLabel = 'Disetujui SPV • Menunggu Kacab';
+    } else if (s.status === 'Disetujui' || s.status === 'Disetujui Kacab' || s.status === 'Approved') {
       statusClass = 'status-approved';
-      statusLabel = 'Disetujui';
-    } else if (s.status === 'Ditolak' || s.status === 'Rejected') {
+      statusLabel = 'Disetujui Kacab';
+    } else if ((s.status || '').toLowerCase().includes('tolak') || s.status === 'Rejected') {
       statusClass = 'status-rejected';
-      statusLabel = 'Ditolak';
+      statusLabel = s.status;
     }
 
     let footerHtml = '';
-    if (s.status === 'Menunggu' || s.status === 'Pending') {
+    if (s.status === 'Menunggu' || s.status === 'Menunggu SPV' || s.status === 'Pending') {
       footerHtml = `
                 <div class="card-footer" style="justify-content: flex-end;">
                   <button class="btn-action btn-reject" onclick="updateTestDriveStatus(${s.id}, 'Rejected', this)">
                     <i class="fa-solid fa-xmark"></i> Tolak
                   </button>
                   <button class="btn-action btn-approve" onclick="updateTestDriveStatus(${s.id}, 'Approved', this)">
-                    <i class="fa-solid fa-check"></i> Setujui
+                    <i class="fa-solid fa-check"></i> Setujui (Kirim ke Kacab)
                   </button>
                 </div>
               `;
@@ -614,14 +617,14 @@ async function updateTestDriveStatus(id, newStatus, btnElement) {
     const res = await fetch('../api/api_spv_approval_testdrive.php', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: id, status: newStatus, spv_nama: spvName })
+      body: JSON.stringify({ id: id, status: newStatus, role: 'spv', spv_nama: spvName })
     });
     const json = await res.json();
     if (json.status === 'success') {
       const item = testDriveData.find(t => t.id == id);
       if (item) {
-        item.status = newStatus;
-        item.spv_approval = spvName;
+        item.status = json.new_status || ((newStatus === 'Approved') ? 'Menunggu Kacab' : 'Ditolak SPV');
+        item.spv_approval = newStatus;
       }
       updateBadges();
       renderTestDriveList();

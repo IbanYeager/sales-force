@@ -6,6 +6,12 @@ header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers
 
 require_once 'koneksi.php';
 
+// Pastikan kolom kacab_approval tersedia untuk alur approval 2 tahap (Sales -> SPV -> Kacab)
+$colCheck = $conn ? $conn->query("SHOW COLUMNS FROM tabel_test_drive_request LIKE 'kacab_approval'") : false;
+if ($colCheck && $colCheck->num_rows === 0) {
+    $conn->query("ALTER TABLE tabel_test_drive_request ADD COLUMN kacab_approval VARCHAR(50) NULL DEFAULT 'Pending'");
+}
+
 $method = $_SERVER['REQUEST_METHOD'];
 
 switch ($method) {
@@ -33,57 +39,7 @@ switch ($method) {
         }
 
         if (empty($data)) {
-            // Fallback Data Demo Test Drive untuk SPV & Kacab Monitoring
-            $data = [
-                [
-                    "id" => 101,
-                    "nama_sales" => "Egy",
-                    "nama_spv" => "Pak Ryan",
-                    "nama_customer" => "Bpk. Hendra Wijaya",
-                    "no_hp" => "081234567890",
-                    "id_unit" => 1,
-                    "model" => "Innova Zenix",
-                    "type" => "V Hybrid CVT",
-                    "warna" => "White Pearl",
-                    "tahun" => "2024",
-                    "jadwal" => "2026-08-09 10:00:00",
-                    "rute" => "Rute Kiara Condong - Buah Batu (Luar Kota / Highway)",
-                    "status" => "Menunggu",
-                    "created_at" => "2026-08-08 09:30:00"
-                ],
-                [
-                    "id" => 102,
-                    "nama_sales" => "Ahmad",
-                    "nama_spv" => "Pak Alvin",
-                    "nama_customer" => "Ibu Ratna Suminar",
-                    "no_hp" => "081987654321",
-                    "id_unit" => 2,
-                    "model" => "Yaris Cross",
-                    "type" => "S GR Sport Hybrid",
-                    "warna" => "Black Mica",
-                    "tahun" => "2024",
-                    "jadwal" => "2026-08-09 14:00:00",
-                    "rute" => "Rute Showroom Event Tunas Toyota Kiara Condong",
-                    "status" => "Disetujui",
-                    "created_at" => "2026-08-08 08:15:00"
-                ],
-                [
-                    "id" => 103,
-                    "nama_sales" => "Ridwan",
-                    "nama_spv" => "Pak Riva",
-                    "nama_customer" => "PT Borwita Citra (Bpk. Denny)",
-                    "no_hp" => "081322334455",
-                    "id_unit" => 3,
-                    "model" => "Fortuner",
-                    "type" => "2.8 VRZ GR Sport 4x2",
-                    "warna" => "Attitude Black",
-                    "tahun" => "2024",
-                    "jadwal" => "2026-08-10 11:00:00",
-                    "rute" => "Rute Test Drive Executive Fleet & Toll Pasteur",
-                    "status" => "Disetujui",
-                    "created_at" => "2026-08-07 16:45:00"
-                ]
-            ];
+            $data = [];
         }
 
         echo json_encode(["status" => "success", "data" => $data]);
@@ -97,21 +53,25 @@ switch ($method) {
         }
 
         $id = (int)$data['id'];
-        $spv_approval_status = $data['status']; // 'Approved' or 'Rejected'
-        $db_status = ($spv_approval_status === 'Approved') ? 'Disetujui' : 'Ditolak';
+        $approval_status = $data['status']; // 'Approved' or 'Rejected'
+        $role = strtolower(trim($data['role'] ?? 'spv'));
         $spv_nama = $data['spv_nama'] ?? 'SPV System';
 
-        $stmt = $conn->prepare("UPDATE tabel_test_drive_request SET status=?, spv_approval=? WHERE id=?");
-        $stmt->bind_param("ssi", $db_status, $spv_approval_status, $id);
+        if ($role === 'kacab') {
+            $kacab_status = ($approval_status === 'Approved') ? 'Approved' : 'Rejected';
+            $db_status = ($approval_status === 'Approved') ? 'Disetujui' : 'Ditolak Kacab';
+            $stmt = $conn->prepare("UPDATE tabel_test_drive_request SET status=?, kacab_approval=? WHERE id=?");
+            $stmt->bind_param("ssi", $db_status, $kacab_status, $id);
+        } else {
+            $spv_status = ($approval_status === 'Approved') ? 'Approved' : 'Rejected';
+            $db_status = ($approval_status === 'Approved') ? 'Menunggu Kacab' : 'Ditolak SPV';
+            $stmt = $conn->prepare("UPDATE tabel_test_drive_request SET status=?, spv_approval=? WHERE id=?");
+            $stmt->bind_param("ssi", $db_status, $spv_status, $id);
+        }
         
         if ($stmt->execute()) {
-            if ($spv_approval_status === 'Approved') {
-                // Update ketersediaan unit menjadi 'tidak tersedia'
-                $update_unit = $conn->prepare("UPDATE tabel_test_drive_unit u JOIN tabel_test_drive_request r ON u.id = r.id_unit SET u.ketersediaan = 'tidak tersedia' WHERE r.id = ?");
-                $update_unit->bind_param("i", $id);
-                $update_unit->execute();
-                
-                // Get Sales phone to send WA
+            if ($role === 'kacab' && $approval_status === 'Approved') {
+                // Get Sales phone to send WA when Kacab approves
                 $q_data = $conn->query("SELECT r.nama_sales, r.nama_customer, u.model, sa.no_hp as hp_sales 
                                         FROM tabel_test_drive_request r 
                                         LEFT JOIN sales_accounts sa ON r.nama_sales = sa.nama_lengkap 
@@ -124,7 +84,7 @@ switch ($method) {
                     $model = $row['model'];
 
                     if (!empty($hp_sales)) {
-                        $wa_msg = "Halo! Pengajuan Test Drive untuk customer *" . $cust . "* (Unit: " . $model . ") telah *DISETUJUI* oleh SPV. Segera siapkan unit!";
+                        $wa_msg = "Halo! Pengajuan Test Drive untuk customer *" . $cust . "* (Unit: " . $model . ") telah *DISETUJUI KACAB*. Silakan cek menu Test Drive!";
                         $wa_url = "http://" . $_SERVER['HTTP_HOST'] . dirname($_SERVER['PHP_SELF']) . "/api_wa_gateway.php";
                         $ch = curl_init($wa_url);
                         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -136,7 +96,7 @@ switch ($method) {
                     }
                 }
             }
-            echo json_encode(["status" => "success", "message" => "Status berhasil diupdate"]);
+            echo json_encode(["status" => "success", "message" => "Status berhasil diupdate", "new_status" => $db_status]);
         } else {
             echo json_encode(["status" => "error", "message" => "Gagal update data: " . $stmt->error]);
         }

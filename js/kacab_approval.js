@@ -247,12 +247,20 @@ function renderTestDriveKacab() {
   const container = document.getElementById('approvalContainer');
   if (!container) return;
 
-  if (kacabTestDriveData.length === 0) {
+  const visibleItems = kacabTestDriveData.filter(item =>
+    item.status === 'Menunggu Kacab' ||
+    item.spv_approval === 'Approved' ||
+    item.status === 'Disetujui' ||
+    item.status === 'Disetujui Kacab' ||
+    item.status === 'Ditolak Kacab'
+  );
+
+  if (visibleItems.length === 0) {
     container.innerHTML = `
       <div class="empty-state" style="padding:40px 0;">
         <div class="es-icon"><i class="fa-solid fa-car-side"></i></div>
         <div class="es-title">Tidak ada jadwal Test Drive</div>
-        <div class="es-text">Belum ada pengajuan Test Drive dari sales consultant di database cabang.</div>
+        <div class="es-text">Belum ada pengajuan Test Drive yang sudah disetujui SPV untuk ditinjau Kacab.</div>
       </div>`;
     return;
   }
@@ -261,18 +269,19 @@ function renderTestDriveKacab() {
     <div style="background:#0f172a; border:1px solid #1e293b; border-radius:16px; padding:16px 20px; color:white; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
       <div>
         <h4 style="font-size:15px; font-weight:800; color:var(--gold); margin:0 0 4px;"><i class="fa-solid fa-car-tunnel"></i> Executive Fleet Monitoring Test Drive Cabang</h4>
-        <p style="font-size:12px; color:#d1d5db; margin:0;">Kapasitas Unit Test Drive Dealer: Innova Zenix, Yaris Cross, Fortuner VRZ (Total ${kacabTestDriveData.length} Pengajuan)</p>
+        <p style="font-size:12px; color:#d1d5db; margin:0;">Unit Test Drive Cabang: Toyota Veloz &amp; Hilux Rangga (Total ${visibleItems.length} Pengajuan dari SPV)</p>
       </div>
       <span style="background:rgba(217,119,6,0.2); color:#f59e0b; padding:4px 12px; border-radius:20px; font-size:11px; font-weight:800; border:1px solid rgba(217,119,6,0.3);">
-        Full Branch Access
+        Approval Kacab
       </span>
     </div>
 
-    ${kacabTestDriveData.map(item => {
-      const isPending = item.status === 'Menunggu';
-      const isApproved = item.status === 'Disetujui';
+    ${visibleItems.map(item => {
+      const isPending = item.status === 'Menunggu Kacab' || (item.spv_approval === 'Approved' && item.status !== 'Disetujui' && item.status !== 'Disetujui Kacab' && item.status !== 'Ditolak Kacab');
+      const isApproved = item.status === 'Disetujui' || item.status === 'Disetujui Kacab';
       const badgeClass = isPending ? 'badge-warn' : (isApproved ? 'badge-success' : 'badge-danger');
       const iconClass = isPending ? 'fa-clock' : (isApproved ? 'fa-circle-check' : 'fa-circle-xmark');
+      const displayStatus = isPending ? 'Menunggu Kacab' : (isApproved ? 'Disetujui Kacab' : item.status);
 
       return `
         <div class="approval-card" style="border-left:4px solid ${isApproved ? '#10b981' : (isPending ? '#f59e0b' : '#ef4444')};">
@@ -286,7 +295,7 @@ function renderTestDriveKacab() {
                 <p class="ac-sub">Sales: <strong>${escapeHtml(item.nama_sales)}</strong> (${escapeHtml(item.nama_spv || 'SPV')}) &middot; Warna: ${escapeHtml(item.warna || '-')}</p>
               </div>
             </div>
-            <span class="status-badge ${badgeClass}"><i class="fa-solid ${iconClass}"></i> ${item.status}</span>
+            <span class="status-badge ${badgeClass}"><i class="fa-solid ${iconClass}"></i> ${displayStatus}</span>
           </div>
 
           <div class="ac-body">
@@ -335,12 +344,15 @@ async function updateTestDriveStatusKacab(id, newStatus, btn) {
     const res = await fetch('../api/api_spv_approval_testdrive.php', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: id, status: newStatus, spv_nama: kcbName })
+      body: JSON.stringify({ id: id, status: newStatus, role: 'kacab', spv_nama: kcbName })
     });
     const json = await res.json();
     if (json.status === 'success') {
       const item = kacabTestDriveData.find(t => t.id == id);
-      if (item) item.status = (newStatus === 'Approved') ? 'Disetujui' : 'Ditolak';
+      if (item) {
+        item.status = json.new_status || ((newStatus === 'Approved') ? 'Disetujui' : 'Ditolak Kacab');
+        item.kacab_approval = newStatus;
+      }
       renderTestDriveKacab();
 
       if (typeof customAlert === 'function') {

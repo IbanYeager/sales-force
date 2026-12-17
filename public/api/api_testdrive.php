@@ -7,7 +7,18 @@ header("Access-Control-Allow-Methods: GET");
 
 require 'koneksi.php';
 
-$query = "SELECT id, model, type, warna, tahun, ketersediaan FROM tabel_test_drive_unit ORDER BY model ASC";
+// Pastikan unit test drive cabang hanya Veloz dan Rangga yang aktif/tersedia
+$checkVeloz = $conn->query("SELECT id FROM tabel_test_drive_unit WHERE LOWER(model) LIKE '%veloz%' LIMIT 1");
+if ($checkVeloz && $checkVeloz->num_rows === 0) {
+    $conn->query("INSERT INTO tabel_test_drive_unit (model, type, warna, tahun, ketersediaan) VALUES ('Toyota Veloz', 'Q TSS CVT', 'Platinum White Pearl', '2026', 'tersedia')");
+}
+$checkRangga = $conn->query("SELECT id FROM tabel_test_drive_unit WHERE LOWER(model) LIKE '%rangga%' LIMIT 1");
+if ($checkRangga && $checkRangga->num_rows === 0) {
+    $conn->query("INSERT INTO tabel_test_drive_unit (model, type, warna, tahun, ketersediaan) VALUES ('Toyota Hilux Rangga', '2.4 DSL Standard M/T', 'White', '2026', 'tersedia')");
+}
+$conn->query("UPDATE tabel_test_drive_unit SET ketersediaan = 'tersedia' WHERE (LOWER(model) LIKE '%veloz%' OR LOWER(model) LIKE '%rangga%') AND (ketersediaan IS NULL OR ketersediaan = '')");
+
+$query = "SELECT id, model, type, warna, tahun, ketersediaan FROM tabel_test_drive_unit WHERE (LOWER(model) LIKE '%veloz%' OR LOWER(model) LIKE '%rangga%') ORDER BY model ASC";
 $result = $conn->query($query);
 
 if ($result) {
