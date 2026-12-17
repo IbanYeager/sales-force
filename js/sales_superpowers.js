@@ -110,9 +110,8 @@ const SalesSuperpowers = {
     const st = String(c.status || '').trim();
     const sfu = String(c.sales_fu_status || '').trim();
     const hasNonDefaultStatus = (st !== '' && st !== 'Belum Dihubungi' && st !== 'belum_fu');
-    const hasSalesFuStatus = (sfu !== '' && sfu !== 'Belum Dihubungi');
-    const hasRemarks = Boolean((c.remarks && String(c.remarks).trim()) || (c.reason_followup && String(c.reason_followup).trim()));
-    return hasNonDefaultStatus || hasSalesFuStatus || Boolean(c.followup_date) || hasRemarks;
+    const hasSalesFuStatus = (sfu !== '' && sfu !== 'Belum Dihubungi' && sfu !== 'belum_fu');
+    return hasNonDefaultStatus || hasSalesFuStatus;
   },
 
   getEffectiveSalesName(c) {
@@ -2591,6 +2590,28 @@ const SalesSuperpowers = {
     const pillTidak = document.querySelector('.radar-status-pill[data-status="Tidak Tertarik"]');
     if (pillTidak) pillTidak.innerHTML = `<span class="status-dot" style="background:#64748b;"></span> Tidak Tertarik (${countTidak.toLocaleString('id-ID')})`;
 
+    const countSpkDeal = segmentLeads.filter(c => {
+      const s = String(c.status || '').toLowerCase();
+      return s.includes('spk') || s.includes('deal') || s.includes('selesai') || s.includes('closing');
+    }).length;
+    const fuPct = countAll > 0 ? Math.round((countSudahFu / countAll) * 100) : 0;
+    const zoneTitle = (this.currentDistrict && this.currentDistrict !== 'all')
+      ? `Kecamatan ${String(this.currentDistrict).replace(/_/g, ' ').toUpperCase()}`
+      : 'Semua Wilayah (Cabang)';
+
+    const elSupZone = document.getElementById('supSumZoneLabel');
+    if (elSupZone) elSupZone.textContent = `DATABASE (${zoneTitle})`;
+    const elSupTot = document.getElementById('supSumTotal');
+    if (elSupTot) elSupTot.innerHTML = `${countAll.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#64748b;">Data</span>`;
+    const elSupFu = document.getElementById('supSumSudahFu');
+    if (elSupFu) elSupFu.innerHTML = `${countSudahFu.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:800; color:#0369a1;">(${fuPct}%)</span>`;
+    const elSupPros = document.getElementById('supSumProspek');
+    if (elSupPros) elSupPros.innerHTML = `${(countMenunggu + countTertarik).toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#b45309;">Data</span>`;
+    const elSupSpk = document.getElementById('supSumSpk');
+    if (elSupSpk) elSupSpk.innerHTML = `${countSpkDeal.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#047857;">Unit</span>`;
+    const elSupBel = document.getElementById('supSumBelum');
+    if (elSupBel) elSupBel.innerHTML = `${countBelum.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#64748b;">Data</span>`;
+
     // 4. Update cards grid
     this.renderRadarCardsGrid(filtered);
 
@@ -2664,24 +2685,24 @@ const SalesSuperpowers = {
     const supervisorSummaryHtml = isSupervisorView ? `
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:12px;">
         <div style="background:#ffffff; border:1.5px solid #e2e8f0; border-radius:12px; padding:10px 14px;">
-          <div style="font-size:10.5px; font-weight:800; color:#64748b; text-transform:uppercase;">Database (${escapeHtml(zoneTitle)})</div>
-          <div style="font-size:20px; font-weight:900; color:#0f172a; margin-top:2px;">${countAll.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#64748b;">Data</span></div>
+          <div id="supSumZoneLabel" style="font-size:10.5px; font-weight:800; color:#64748b; text-transform:uppercase;">Database (${escapeHtml(zoneTitle)})</div>
+          <div id="supSumTotal" style="font-size:20px; font-weight:900; color:#0f172a; margin-top:2px;">${countAll.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#64748b;">Data</span></div>
         </div>
         <div style="background:#f0f9ff; border:1.5px solid #bae6fd; border-radius:12px; padding:10px 14px;">
           <div style="font-size:10.5px; font-weight:800; color:#0369a1; text-transform:uppercase;">Sudah Ter-Follow Up</div>
-          <div style="font-size:20px; font-weight:900; color:#0284c7; margin-top:2px;">${countSudahFu.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:800; color:#0369a1;">(${fuPct}%)</span></div>
+          <div id="supSumSudahFu" style="font-size:20px; font-weight:900; color:#0284c7; margin-top:2px;">${countSudahFu.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:800; color:#0369a1;">(${fuPct}%)</span></div>
         </div>
         <div style="background:#fffbeb; border:1.5px solid #fde68a; border-radius:12px; padding:10px 14px;">
           <div style="font-size:10.5px; font-weight:800; color:#b45309; text-transform:uppercase;">Prospek / Menunggu</div>
-          <div style="font-size:20px; font-weight:900; color:#d97706; margin-top:2px;">${(countMenunggu + countTertarik).toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#b45309;">Data</span></div>
+          <div id="supSumProspek" style="font-size:20px; font-weight:900; color:#d97706; margin-top:2px;">${(countMenunggu + countTertarik).toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#b45309;">Data</span></div>
         </div>
         <div style="background:#ecfdf5; border:1.5px solid #a7f3d0; border-radius:12px; padding:10px 14px;">
           <div style="font-size:10.5px; font-weight:800; color:#047857; text-transform:uppercase;">SPK / Deal / Closing</div>
-          <div style="font-size:20px; font-weight:900; color:#059669; margin-top:2px;">${countSpkDeal.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#047857;">Unit</span></div>
+          <div id="supSumSpk" style="font-size:20px; font-weight:900; color:#059669; margin-top:2px;">${countSpkDeal.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#047857;">Unit</span></div>
         </div>
         <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:12px; padding:10px 14px;">
           <div style="font-size:10.5px; font-weight:800; color:#475569; text-transform:uppercase;">Belum Follow Up</div>
-          <div style="font-size:20px; font-weight:900; color:#334155; margin-top:2px;">${countBelum.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#64748b;">Data</span></div>
+          <div id="supSumBelum" style="font-size:20px; font-weight:900; color:#334155; margin-top:2px;">${countBelum.toLocaleString('id-ID')} <span style="font-size:11px; font-weight:700; color:#64748b;">Data</span></div>
         </div>
       </div>
     ` : '';
