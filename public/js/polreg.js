@@ -2652,7 +2652,7 @@
     } else if (path.includes('pages_spv') || path.startsWith('/spv')) {
       window.location.href = `peta_canvassing.html?location=${encodeURIComponent(kecName)}`;
     } else {
-      window.location.href = `checkin.html?location=Kecamatan+${encodeURIComponent(kecName)}&activity=Canvassing+Wilayah`;
+      window.location.href = `input.html?location=Kecamatan+${encodeURIComponent(kecName)}&activity=Canvassing+Wilayah`;
     }
   };
 
