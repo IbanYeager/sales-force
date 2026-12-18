@@ -383,9 +383,13 @@ if (!function_exists('fetchDecemberDailySpkDoPhp')) {
                 $gapDo = $gapDoRaw !== '' ? intval(preg_replace('/[^\d-]/', '', $gapDoRaw)) : ($aktDo - $tgtDo);
                 $rating = strtoupper(trim((string)($r[9] ?? '')));
                 $review = trim((string)($r[10] ?? ''));
+                $spvTeam = ($gid === '827320635') ? 'Pak Ryan' : 'Pak Alvin';
+                $katagory = trim((string)($r[2] ?? ''));
 
                 $byNorm[$norm] = [
-                    'nama' => strtoupper($nama),
+                    'nama' => strtoupper(trim($nama)),
+                    'spv' => $spvTeam,
+                    'katagory' => $katagory,
                     'tgt_spk' => $tgtSpk,
                     'akt_spk' => $aktSpk,
                     'gap_spk' => $gapSpk,

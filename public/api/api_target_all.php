@@ -371,6 +371,57 @@ if ($method === 'GET') {
         }
     }
 
+    // For December (bulan=12), strictly mirror the December sheet roster (names, SPK, DO) per SPV
+    if ($current_month === 12 && $decDailyData && !empty($decDailyData['by_norm']) && function_exists('normSalesKey')) {
+        $existingByNorm = [];
+        foreach ($data as $dRow) {
+            $nk0 = normSalesKey($dRow['nama_sales'] ?? '');
+            if ($nk0) $existingByNorm[$nk0] = $dRow;
+        }
+        $decRows = [];
+        $idxDec = 1;
+        foreach ($decDailyData['by_norm'] as $nk => $dd) {
+            $ddSpv = $dd['spv'] ?? 'Pak Ryan';
+            if ($spv_lower !== '' && $spv_lower !== 'all' && $spv_lower !== 'semua') {
+                if ((strpos($spv_lower, 'ryan') !== false || strpos($spv_lower, 'feryanto') !== false) && $ddSpv !== 'Pak Ryan') continue;
+                if (strpos($spv_lower, 'alvin') !== false && $ddSpv !== 'Pak Alvin') continue;
+            }
+            $base = $existingByNorm[$nk] ?? [
+                'id' => 9000 + $idxDec,
+                'sales_account_id' => 0,
+                'nama_sales' => $dd['nama'],
+                'nama_spv' => $ddSpv,
+                'tingkatan' => $dd['katagory'] ?: 'Executive',
+                'is_active' => 1,
+                'status_sales' => 'Aktif',
+                'plan_spk' => '',
+                'id_target_bulanan' => 0,
+                'periode_label' => $periode_str,
+                'target_spk_eval' => $dd['tgt_spk'],
+                'realisasi_spk_eval' => $dd['akt_spk'],
+                'target_do_eval' => $dd['tgt_do'],
+                'realisasi_do_eval' => $dd['akt_do']
+            ];
+            $base['nama_sales'] = $dd['nama'];
+            $base['nama_spv'] = $ddSpv;
+            $base['target_spk_bulan'] = $dd['tgt_spk'];
+            $base['realisasi_spk_bulan'] = $dd['akt_spk'];
+            $base['target_spk'] = $dd['tgt_spk'];
+            $base['realisasi_spk'] = $dd['akt_spk'];
+            $base['target_do_bulan'] = $dd['tgt_do'];
+            $base['realisasi_do_bulan'] = $dd['akt_do'];
+            $base['target_do_eval'] = $dd['tgt_do'];
+            $base['realisasi_do_eval'] = $dd['akt_do'];
+            $base['target_do'] = $dd['tgt_do'];
+            $base['realisasi_do'] = $dd['akt_do'];
+            $decRows[] = $base;
+            $idxDec++;
+        }
+        if (!empty($decRows)) {
+            $data = $decRows;
+        }
+    }
+
     // Build SPV & Cabang DO Summary (Per Bulan, Per 4 Bulan, & Setahun) from Target Sales + Controlling Harian Dec
     $monthShortLabels = [1=>'Jan',2=>'Feb',3=>'Mar',4=>'Apr',5=>'Mei',6=>'Jun',7=>'Jul',8=>'Ags',9=>'Sep',10=>'Okt',11=>'Nov',12=>'Des'];
     $initBucket = function($label) use ($monthShortLabels) {
